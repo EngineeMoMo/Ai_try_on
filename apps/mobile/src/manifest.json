@@ -1,0 +1,25 @@
+{
+  "name": "衣序",
+  "appid": "",
+  "description": "私人衣橱、穿搭规划与AI试穿",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "vueVersion": "3",
+  "app-plus": {
+    "usingComponents": true,
+    "compilerVersion": 3,
+    "splashscreen": { "alwaysShowBeforeRender": true, "waiting": true, "autoclose": true, "delay": 0 },
+    "modules": { "Camera": {}, "VideoPlayer": {} },
+    "distribute": {
+      "android": {
+        "permissions": [
+          "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+          "<uses-permission android:name=\"android.permission.CAMERA\"/>"
+        ]
+      }
+    }
+  },
+  "h5": { "title": "衣序 · 私人衣橱", "router": { "mode": "hash" } },
+  "uniStatistics": { "enable": false }
+}

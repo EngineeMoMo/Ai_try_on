@@ -1,0 +1,161 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { demoState } from '../src/domain/demo'
+import { defaultState, type Garment, type WardrobeState } from '../src/domain/schema'
+import { accessoryKind, cycle, lookFromIds, lookGarments, lookIds, pickable, randomLook, reviewLook, slotOf, takeOff, wear, type Look } from '../src/domain/studio'
+import { wardrobe } from '../src/stores/wardrobe'
+import { openInStudio, resetStudio, studio } from '../src/stores/studio'
+
+const state = (): WardrobeState => { const s = demoState(); s.garments.forEach((g) => { g.seasons = ['春', '夏', '秋', '冬'] }); return s }
+const g = (s: WardrobeState, id: string): Garment => s.garments.find((x) => x.id === id)!
+// Demo garments: 0 shirt, 1 knit, 2 tee, 3 jeans, 4 trousers, 5 dress, 6 coat, 7 shoes, 8 bag, 9 scarf, 10 hat
+
+describe('部位规则', () => {
+  it('每类衣物落在对应部位；配饰按类型分：围巾在颈、帽子在头、腰带在腰、其余在配饰位', () => {
+    const s = state()
+    expect(['0', '3', '5', '6', '7', '8', '9', '10'].map((i) => slotOf(g(s, `demo-garment-${i}`)))).toEqual(['top', 'bottom', 'dress', 'outer', 'shoes', 'bag', 'neck', 'head'])
+    const belt = { ...g(s, 'demo-garment-9'), accessory: 'belt' as const }
+    const ring = { ...g(s, 'demo-garment-9'), accessory: 'jewelry' as const }
+    expect([slotOf(belt), slotOf(ring)]).toEqual(['waist', 'extra'])
+  })
+  it('没有填写配饰类型时，按名称猜：围巾、帽子、腰带、首饰', () => {
+    const base = { ...demoState().garments[9]!, accessory: 'other' as const }
+    const named = (name: string) => accessoryKind({ ...base, name })
+    expect([named('格子围巾'), named('棒球帽'), named('真皮皮带'), named('银项链'), named('神秘小物')]).toEqual(['scarf', 'hat', 'belt', 'jewelry', 'other'])
+    expect(accessoryKind({ ...base, name: '格子围巾', accessory: 'hat' })).toBe('hat') // The stored type always wins.
+  })
+})
+
+describe('穿上与取下', () => {
+  it('点一次穿上，再点一次取下；同部位后选的替换先选的', () => {
+    const s = state()
+    let look: Look = wear({}, g(s, 'demo-garment-0'))
+    expect(look.top).toBe('demo-garment-0')
+    look = wear(look, g(s, 'demo-garment-1'))
+    expect(look.top).toBe('demo-garment-1')
+    look = wear(look, g(s, 'demo-garment-1'))
+    expect(look.top).toBeUndefined()
+  })
+  it('连衣裙与上装、下装互斥', () => {
+    const s = state()
+    let look = lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-7'], s.garments)
+    look = wear(look, g(s, 'demo-garment-5'))
+    expect(look).toEqual({ dress: 'demo-garment-5', shoes: 'demo-garment-7' })
+    look = wear(look, g(s, 'demo-garment-4'))
+    expect(look).toEqual({ bottom: 'demo-garment-4', shoes: 'demo-garment-7' })
+  })
+  it('外套、围巾、帽子、包可以叠加，互不影响', () => {
+    const s = state()
+    const look = lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6', 'demo-garment-9', 'demo-garment-10', 'demo-garment-8'], s.garments)
+    expect(Object.keys(look).sort()).toEqual(['bag', 'bottom', 'head', 'neck', 'outer', 'top'])
+  })
+  it('取下某个部位', () => {
+    expect(takeOff({ top: 'a', shoes: 'b' }, 'top')).toEqual({ shoes: 'b' })
+  })
+  it('按身体从上到下的顺序给出编号，保存的搭配就按这个顺序', () => {
+    const s = state()
+    const look = lookFromIds(['demo-garment-7', 'demo-garment-3', 'demo-garment-0', 'demo-garment-9', 'demo-garment-6'], s.garments)
+    expect(lookIds(look)).toEqual(['demo-garment-9', 'demo-garment-6', 'demo-garment-0', 'demo-garment-3', 'demo-garment-7'])
+    expect(lookGarments(look, s.garments).map((x) => x.name)[0]).toBe('玫瑰红羊毛围巾')
+  })
+  it('从已保存的搭配还原：未知编号被跳过；同部位冲突时后者生效', () => {
+    const s = state()
+    expect(lookFromIds(['ghost', 'demo-garment-0', 'demo-garment-1'], s.garments)).toEqual({ top: 'demo-garment-1' })
+  })
+})
+
+describe('挑选范围与换一件', () => {
+  it('默认只看已有衣橱；打开“包含想买的”才会出现想买清单', () => {
+    const s = state(); g(s, 'demo-garment-2').collection = 'wishlist'
+    expect(pickable(s, false).map((x) => x.id)).not.toContain('demo-garment-2')
+    expect(pickable(s, true).map((x) => x.id)).toContain('demo-garment-2')
+  })
+  it('换一件在同部位里循环，跳过洗护和收起的，且不影响其他部位', () => {
+    const s = state(); g(s, 'demo-garment-1').availability = 'laundry'; g(s, 'demo-garment-2').availability = 'ready'
+    let look: Look = { top: 'demo-garment-0', shoes: 'demo-garment-7' }
+    look = cycle(s, look, 'top')
+    expect(look.top).toBe('demo-garment-2') // demo-garment-1 is in the laundry.
+    look = cycle(s, look, 'top')
+    expect(look.top).toBe('demo-garment-0') // Wraps around.
+    expect(look.shoes).toBe('demo-garment-7')
+    expect(cycle(s, look, 'top', -1).top).toBe('demo-garment-2')
+  })
+  it('空部位上“换一件”从第一件开始；没有可选衣物时原样返回', () => {
+    const s = state()
+    expect(cycle(s, {}, 'top').top).toBe('demo-garment-0')
+    expect(cycle(defaultState(), { top: 'x' }, 'top')).toEqual({ top: 'x' })
+  })
+  it('随机一套来自每日推荐，换偏移得到不同的搭配', () => {
+    const s = state()
+    const first = lookIds(randomLook(s, 0, '2026-11-18')), second = lookIds(randomLook(s, 1, '2026-11-18'))
+    expect(first.length).toBeGreaterThan(2)
+    expect(first).not.toEqual(second)
+  })
+})
+
+describe('搭配检查', () => {
+  it('洗护中、已收起、想买的会作为问题提示，想买的说明只能试搭', () => {
+    const s = state(); g(s, 'demo-garment-0').availability = 'laundry'; g(s, 'demo-garment-3').availability = 'stored'; g(s, 'demo-garment-7').collection = 'wishlist'
+    const { problems } = reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-7'], s.garments))
+    expect(problems).toHaveLength(3)
+    expect(problems.some((p) => p.includes('洗护'))).toBe(true)
+    expect(problems.some((p) => p.includes('收起'))).toBe(true)
+    expect(problems.some((p) => p.includes('想买') && p.includes('试搭'))).toBe(true)
+  })
+  it('缺少什么如实说：没有上装、下装、鞋', () => {
+    const s = state()
+    expect(reviewLook(s, lookFromIds(['demo-garment-8'], s.garments)).missing).toEqual(['还没选上装或连衣裙', '还没选下装', '还没选鞋'])
+    expect(reviewLook(s, lookFromIds(['demo-garment-5', 'demo-garment-7'], s.garments)).missing).toEqual([])
+  })
+  it('颜色冲突和协调都会说明；已知冲突如红配绿', () => {
+    const s = state(); g(s, 'demo-garment-0').color = '红色'; g(s, 'demo-garment-3').color = '绿色'
+    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes.some((n) => n.includes('对比很强'))).toBe(true)
+    expect(reviewLook(s, lookFromIds(['demo-garment-4', 'demo-garment-2'], s.garments)).notes).toContain('颜色比较协调。')
+  })
+  it('气温提示：冷天没外套、热天有外套', () => {
+    const s = state()
+    s.settings.temperature = 8
+    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes.some((n) => n.includes('加一件外套'))).toBe(true)
+    s.settings.temperature = 30
+    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6'], s.garments)).notes.some((n) => n.includes('偏热'))).toBe(true)
+  })
+  it('不是当季的衣物会提示；空搭配没有任何提示', () => {
+    const s = state(); s.settings.season = '夏'; g(s, 'demo-garment-1').seasons = ['冬']
+    expect(reviewLook(s, lookFromIds(['demo-garment-1'], s.garments)).notes.some((n) => n.includes('不是夏季'))).toBe(true)
+    expect(reviewLook(s, {})).toEqual({ problems: [], notes: [], missing: [] })
+  })
+})
+
+describe('保存与编辑搭配（store）', () => {
+  beforeEach(() => {
+    if (wardrobe.ui.demo) wardrobe.endDemo()
+    wardrobe.ui.data = defaultState(); wardrobe.ui.loadingError = ''; wardrobe.ui.initialized = true
+    const store = new Map<string, string>()
+    vi.stubGlobal('uni', { getStorageSync: (k: string) => store.get(k) ?? '', setStorageSync: (k: string, v: string) => store.set(k, v), removeStorageSync: (k: string) => store.delete(k) })
+    wardrobe.ui.data = demoState(); wardrobe.ui.data.plans = []; wardrobe.ui.data.outfits = []; wardrobe.ui.data.wearLogs = []
+    resetStudio()
+  })
+  it('更新搭配：换衣物、改名、改场景；日历仍指向它', () => {
+    const outfit = wardrobe.createOutfit(['demo-garment-0', 'demo-garment-3'], '旧名字')
+    wardrobe.schedule(outfit.id, '2026-12-01')
+    const updated = wardrobe.updateOutfit(outfit.id, { name: ' 新名字 ', garmentIds: ['demo-garment-1', 'demo-garment-4', 'demo-garment-7'], occasion: '约会' })
+    expect(updated).toMatchObject({ name: '新名字', occasion: '约会', garmentIds: ['demo-garment-1', 'demo-garment-4', 'demo-garment-7'] })
+    expect(wardrobe.ui.data.plans[0]!.outfitId).toBe(outfit.id)
+  })
+  it('更新搭配：空名字保留原名；不存在的搭配或衣物会拒绝且不改动', () => {
+    const outfit = wardrobe.createOutfit(['demo-garment-0'], '保留')
+    expect(wardrobe.updateOutfit(outfit.id, { name: '   ' }).name).toBe('保留')
+    const before = JSON.stringify(wardrobe.snapshot())
+    expect(() => wardrobe.updateOutfit('ghost', { name: 'x' })).toThrow('不存在')
+    expect(() => wardrobe.updateOutfit(outfit.id, { garmentIds: ['ghost'] })).toThrow('不存在')
+    expect(JSON.stringify(wardrobe.snapshot())).toBe(before)
+  })
+  it('草稿：用已保存的搭配打开，保留名字和场景；含想买衣物时自动打开“包含想买的”', () => {
+    wardrobe.ui.data.garments[2]!.collection = 'wishlist'
+    const outfit = wardrobe.createOutfit(['demo-garment-0', 'demo-garment-2'], '试搭')
+    openInStudio(outfit.garmentIds, outfit)
+    expect(studio).toMatchObject({ name: '试搭', outfitId: outfit.id, includeWishlist: true })
+    expect(Object.values(studio.look)).toContain('demo-garment-2')
+    resetStudio()
+    expect(studio.look).toEqual({}); expect(studio.outfitId).toBe('')
+  })
+})

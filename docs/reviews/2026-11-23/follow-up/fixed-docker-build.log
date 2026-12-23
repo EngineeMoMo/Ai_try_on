@@ -1,0 +1,102 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.73kB done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 395B done
+#3 DONE 0.1s
+
+#4 [internal] load build context
+#4 transferring context: 1.04MB 0.1s done
+#4 DONE 0.2s
+
+#5 [deps 1/3] FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58
+#5 resolve ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58 0.1s done
+#5 DONE 0.1s
+
+#5 [deps 1/3] FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58
+#5 CACHED
+
+#6 [web-prebuilt 1/1] COPY apps/mobile/dist/build/h5 /
+#6 DONE 0.1s
+
+#7 [deps 2/3] COPY services/api/requirements.docker.txt /tmp/requirements.docker.txt
+#7 DONE 0.1s
+
+#8 [deps 3/3] RUN python -m venv /opt/venv  && /opt/venv/bin/pip install --require-hashes --only-binary=:all: -r /tmp/requirements.docker.txt
+#8 2.798 Collecting annotated-doc==0.0.5 (from -r /tmp/requirements.docker.txt (line 3))
+#8 3.453   Downloading annotated_doc-0.0.5-py3-none-any.whl (5.3 kB)
+#8 3.619 Collecting annotated-types==0.8.0 (from -r /tmp/requirements.docker.txt (line 6))
+#8 3.774   Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#8 4.036 Collecting anyio==4.16.0 (from -r /tmp/requirements.docker.txt (line 9))
+#8 4.187   Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#8 4.782 Collecting certifi==2026.10.23 (from -r /tmp/requirements.docker.txt (line 12))
+#8 4.933   Downloading certifi-2026.10.23-py3-none-any.whl (135 kB)
+#8 5.296 Collecting click==8.5.0 (from -r /tmp/requirements.docker.txt (line 15))
+#8 5.451   Downloading click-8.5.0-py3-none-any.whl (125 kB)
+#8 5.962 Collecting fastapi==0.162.0 (from -r /tmp/requirements.docker.txt (line 18))
+#8 6.179   Downloading fastapi-0.162.0-py3-none-any.whl (148 kB)
+#8 6.346 Collecting h11==0.16.0 (from -r /tmp/requirements.docker.txt (line 21))
+#8 6.502   Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#8 6.679 Collecting httpcore==1.0.9 (from -r /tmp/requirements.docker.txt (line 24))
+#8 6.836   Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#8 7.033 Collecting httpx==0.28.1 (from -r /tmp/requirements.docker.txt (line 27))
+#8 7.188   Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#8 7.374 Collecting idna==3.20 (from -r /tmp/requirements.docker.txt (line 30))
+#8 7.525   Downloading idna-3.20-py3-none-any.whl (69 kB)
+#8 7.727 Collecting opentelemetry-api==1.45.2 (from -r /tmp/requirements.docker.txt (line 33))
+#8 7.878   Downloading opentelemetry_api-1.45.2-py3-none-any.whl (60 kB)
+#8 8.467 Collecting pillow==13.0.0 (from -r /tmp/requirements.docker.txt (line 36))
+#8 8.617   Downloading pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (7.1 MB)
+#8 9.473      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.1/7.1 MB 9.8 MB/s eta 0:00:00
+#8 9.714 Collecting pydantic==2.14.2 (from -r /tmp/requirements.docker.txt (line 120))
+#8 9.866   Downloading pydantic-2.14.2-py3-none-any.whl (490 kB)
+#8 10.65 Collecting pydantic_core==2.50.2 (from -r /tmp/requirements.docker.txt (line 123))
+#8 10.81   Downloading pydantic_core-2.50.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.2 MB)
+#8 10.97      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.2/2.2 MB 13.5 MB/s eta 0:00:00
+#8 11.14 Collecting python-multipart==0.0.33 (from -r /tmp/requirements.docker.txt (line 265))
+#8 11.30   Downloading python_multipart-0.0.33-py3-none-any.whl (32 kB)
+#8 11.45 Collecting starlette==1.10.0 (from -r /tmp/requirements.docker.txt (line 268))
+#8 11.61   Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#8 11.77 Collecting typing-inspection==0.4.4 (from -r /tmp/requirements.docker.txt (line 271))
+#8 11.93   Downloading typing_inspection-0.4.4-py3-none-any.whl (14 kB)
+#8 12.08 Collecting typing_extensions==4.16.0 (from -r /tmp/requirements.docker.txt (line 274))
+#8 12.23   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#8 12.40 Collecting uvicorn==0.54.0 (from -r /tmp/requirements.docker.txt (line 277))
+#8 12.55   Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#8 12.60 Installing collected packages: typing_extensions, python-multipart, pillow, idna, h11, click, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, pydantic_core, opentelemetry-api, httpcore, anyio, starlette, pydantic, httpx, fastapi
+#8 13.55 Successfully installed annotated-doc-0.0.5 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.10.23 click-8.5.0 fastapi-0.162.0 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.20 opentelemetry-api-1.45.2 pillow-13.0.0 pydantic-2.14.2 pydantic_core-2.50.2 python-multipart-0.0.33 starlette-1.10.0 typing-inspection-0.4.4 typing_extensions-4.16.0 uvicorn-0.54.0
+#8 DONE 13.7s
+
+#9 [runtime 2/6] RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin yixu  && mkdir -p /data /srv/yixu && chown 10001:10001 /data
+#9 CACHED
+
+#10 [runtime 3/6] COPY --from=deps /opt/venv /opt/venv
+#10 DONE 0.2s
+
+#11 [runtime 4/6] COPY --chown=root:root services/api/app /srv/yixu/app
+#11 DONE 0.1s
+
+#12 [runtime 5/6] COPY --from=webdist --chown=root:root / /srv/yixu/web
+#12 DONE 0.1s
+
+#13 [runtime 6/6] WORKDIR /srv/yixu
+#13 DONE 0.1s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 1.3s done
+#14 exporting manifest sha256:eee20976608f4d764f3c70e2fa0e83c7584af41710f664c3aa070926fcc54821 0.0s done
+#14 exporting config sha256:bbe66f4cdb89f4075e98704f999ba63e3ea6bce5d94225c3b4c329e52800838f 0.0s done
+#14 exporting attestation manifest sha256:1a990e2364e575130f54a9e815185ad1769a204fb1289bf3a9dba5cfda5d4b00 0.0s done
+#14 exporting manifest list sha256:de3bf8675372d0c1e0eada9ff23a87f05ce902f9f46b002bd45e2dfe5e9a5b50
+#14 exporting manifest list sha256:de3bf8675372d0c1e0eada9ff23a87f05ce902f9f46b002bd45e2dfe5e9a5b50 0.0s done
+#14 naming to docker.io/library/yixu:followup-20261123 done
+#14 unpacking to docker.io/library/yixu:followup-20261123
+#14 unpacking to docker.io/library/yixu:followup-20261123 0.3s done
+#14 DONE 1.8s

@@ -1,0 +1,17 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on
+
+stdout | docs/reviews/2026-11-23/full-chain/repro_frontend.test.ts > loses dirty tracking for edits made while signed out; cloud changed=false
+{"finding":"C01","cloudChanged":false,"localName":"My offline edit","newUploads":0,"status":"idle","conflict":null}
+
+stdout | docs/reviews/2026-11-23/full-chain/repro_frontend.test.ts > loses dirty tracking for edits made while signed out; cloud changed=true
+{"finding":"C01","cloudChanged":true,"localName":"Other device edit","newUploads":0,"status":"idle","conflict":null}
+
+ ✓ docs/reviews/2026-11-23/full-chain/repro_frontend.test.ts > loses dirty tracking for edits made while signed out; cloud changed=false 27ms
+ ✓ docs/reviews/2026-11-23/full-chain/repro_frontend.test.ts > loses dirty tracking for edits made while signed out; cloud changed=true 11ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  07:52:34
+   Duration  637ms (transform 181ms, setup 0ms, import 449ms, tests 41ms, environment 0ms)
+

@@ -1,0 +1,66 @@
+[
+  {
+    "path": "services/api/app/accounts.py",
+    "sha256": "51e09d1b16f645d5aabc863ab4b9426294fb88c594d58e8b05f4de6d51591cdf"
+  },
+  {
+    "path": "services/api/app/accounts_api.py",
+    "sha256": "0fd59d2d12aea878056690598e02aa585ab60e452efb3771169a2efc822e46f7"
+  },
+  {
+    "path": "services/api/app/admin_api.py",
+    "sha256": "107acf6c1bfdbc13b79e6e3bf5066c0ceb530477d689a28c19f68343c1890990"
+  },
+  {
+    "path": "services/api/app/database.py",
+    "sha256": "59c181a325dc54c64b941e76c2c930c2a4ff9114d81132562297fea1bc107b79"
+  },
+  {
+    "path": "services/api/app/vault.py",
+    "sha256": "bbd2ef829be72b288f38945146a7d57320e329c8fca2218eb7f8d79d3d5c74f0"
+  },
+  {
+    "path": "services/api/app/s3.py",
+    "sha256": "42e54bbe43dc50812bb3cc350dcbe77217a2641870d52ba401b6ac26e18b1944"
+  },
+  {
+    "path": "services/api/app/main.py",
+    "sha256": "98f8d88ef5a5e4fc70808886fe5bd75a73bfa78f3109e9619223424eca0c248f"
+  },
+  {
+    "path": "apps/mobile/src/platform/vaultSync.ts",
+    "sha256": "cdbadc82c1756670862df970d027a08b896b565ef51c866cf27761369323fcf1"
+  },
+  {
+    "path": "apps/mobile/src/components/VaultPanel.vue",
+    "sha256": "281e1fab87ebe71424578f641299265f333fa6d4de88435fa9b0df4b7429d4c2"
+  },
+  {
+    "path": "services/local-models/fashn-vton/server.py",
+    "sha256": "82f768075a19fc530f5f1d587f041ffca5b118aae8e14937253705071b4aea49"
+  },
+  {
+    "path": "docs/docker-deployment.md",
+    "sha256": "15da833a78a36d706944e6dff2eba1c499342218f5054dbf094cf0a8ac7f05d3"
+  },
+  {
+    "path": "docs/reviews/2026-11-23/follow-up/repro_backend.py",
+    "sha256": "81b2440e1a26c36a44fb0edf263ebba2169e8585b87b7c81ab5debf1df4bab44"
+  },
+  {
+    "path": "docs/reviews/2026-11-23/follow-up/repro_frontend.test.ts",
+    "sha256": "fe3dd202064b9a71df32856759c81459ac4fb1b1f5094e0d1c9e0c42046bca78"
+  },
+  {
+    "path": "docs/reviews/2026-11-23/follow-up/vitest.config.mts",
+    "sha256": "d8928557eea6baa52261880f9c4724e6bd62674857adc33d592a73a0418aefe9"
+  },
+  {
+    "path": "docs/reviews/2026-11-23/follow-up/backend-final.log",
+    "sha256": "4d8d97a8d5d719c64dbaffebc2465b577759f4f1dd3b3c4c19fa7ebab0f58d92"
+  },
+  {
+    "path": "docs/reviews/2026-11-23/follow-up/frontend-final.log",
+    "sha256": "1e9c003776e08a5e87fb1f2de1561b8c84c68b3ba63386505dc3d6217f8b88af"
+  }
+]

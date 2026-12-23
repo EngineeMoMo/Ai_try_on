@@ -1,0 +1,11 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on
+
+ ✓ docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > saves and syncs a previous account result after the account has changed 5659ms
+ ✓ docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > purges the only photo copy while promising local data is unaffected 2886ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  07:49:49
+   Duration  13.39s (transform 68ms, setup 0ms, import 376ms, tests 12.89s, environment 0ms)
+

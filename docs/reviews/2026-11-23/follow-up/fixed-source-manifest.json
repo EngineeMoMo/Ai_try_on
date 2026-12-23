@@ -1,0 +1,102 @@
+[
+  {
+    "path": "services/api/app/accounts.py",
+    "sha256": "6d72c72caa8f96ba7f91afa8f829c27e2a363796cf59c0dadeb24e0d6458b5e6"
+  },
+  {
+    "path": "services/api/app/accounts_api.py",
+    "sha256": "03577809a3650c0ebfa122ef4a8f76220ebb1e52087f6b8bd163764d0ec8dd5a"
+  },
+  {
+    "path": "services/api/app/admin_api.py",
+    "sha256": "d3c9c3c8cd3c9b431c53ae365c05b7f0e31ee63a3d544387fdf4f8ace9222f17"
+  },
+  {
+    "path": "services/api/app/admin_cli.py",
+    "sha256": "bf826207c655b769f68d8b98077b20bbfbd3f9f072760b636ef2d84e3a9362f0"
+  },
+  {
+    "path": "services/api/app/vault.py",
+    "sha256": "bea011a3077e8259059155f03157f55d4dff08b1c1707e4813ba25affa8ecbcc"
+  },
+  {
+    "path": "services/api/app/providers.py",
+    "sha256": "958dabff421c6079a49eff7089291f8d579dda0ab52df32f334d9c4ccd7d0dc9"
+  },
+  {
+    "path": "apps/mobile/src/platform/vaultSync.ts",
+    "sha256": "0e59986fbce12338b78ee93f3c0f6cc892ba02c88131ec3257d286019efa9224"
+  },
+  {
+    "path": "apps/mobile/src/components/VaultPanel.vue",
+    "sha256": "6c4c0482d9814816b444f0c9bee2216568bcc3c23548c9d718ade93913b14ed7"
+  },
+  {
+    "path": "services/local-models/fashn-vton/server.py",
+    "sha256": "4da929298f6351961580be3487b1a9b4802facf8175ceccd3d2d5fb33c10c5c1"
+  },
+  {
+    "path": "services/local-models/fashn-vton/tests/test_server.py",
+    "sha256": "fddfe7827ac2adea802dc6d6de6d5ddad9b3633a2eaadce7c27a16cfd4c2e182"
+  },
+  {
+    "path": "services/local-models/fashn-vton/README.md",
+    "sha256": "889cf318aa746912a54bf96a87051769526f55aa100ca555fca1cffe6f329ca6"
+  },
+  {
+    "path": "services/api/tests/test_followup_fixes.py",
+    "sha256": "ce499930ba11dc743d225cf2cbd6ba167f8d4717f3ef69c7c53fd461a725ec69"
+  },
+  {
+    "path": "services/api/tests/test_upgrade_restore.py",
+    "sha256": "c1fcf01cca040619c8e363bfb418f1391766050c1a11929df91c0b71cfa4875a"
+  },
+  {
+    "path": "services/api/tests/test_providers.py",
+    "sha256": "dbcff41b83b75182fc767430995225d85d9096ddc9b347cf1a8711226769f295"
+  },
+  {
+    "path": "services/api/tests/test_packaging.py",
+    "sha256": "3607a60d9fdce1f65a5096e2fbde20203a9b054c41059caab13d8cfdeef2bbc6"
+  },
+  {
+    "path": "apps/mobile/tests/followupFixes.test.ts",
+    "sha256": "3dd0066fddd1aa3953d29337b8927f8455f4356b4f305415c27a7b09bbe85493"
+  },
+  {
+    "path": "apps/mobile/tests/recheckFixes.test.ts",
+    "sha256": "3727e3e1c8e9d23f37790f88164b9681a40cd077118d13c5f34aa71ff7d2ae33"
+  },
+  {
+    "path": "apps/mobile/tests/vaultSync.test.ts",
+    "sha256": "1c3cef5f77c0ce06762da67e6fb42d5c16edd7536b45e5f1c814cf94d5cd0025"
+  },
+  {
+    "path": "tools/package-delivery.py",
+    "sha256": "85d507f6284953c010ad977cb7e8bff39e8f8349f308b601030056e03607cf87"
+  },
+  {
+    "path": "tools/audit-dependencies.py",
+    "sha256": "323486a565f4a4dbbc7f77348e4f6e69d996f3f8a50630ea2a5c318afea68ab5"
+  },
+  {
+    "path": ".github/workflows/ci.yml",
+    "sha256": "eb09d22c910982f049e264eec741341cee6efb1092a9a6a06f8473341f4a248b"
+  },
+  {
+    "path": "deploy/docker/compose.yml",
+    "sha256": "6142cc0d1d428edaf148407fd84f3b60ddcbc7974b1d043f930ef8ecbbd9594b"
+  },
+  {
+    "path": "docs/docker-deployment.md",
+    "sha256": "ba299e4dd5e8896847e207f0d1b4083d4302240fa2f5afe3c35bf90415cf74e0"
+  },
+  {
+    "path": "README.md",
+    "sha256": "aae8296f78a65a72b4320be879c0ad4f0073dd58783a005a4f37b4d0266f144c"
+  },
+  {
+    "path": "docs/reviews/2026-11-23/follow-up/verify_container.py",
+    "sha256": "7c0b706bf61a651834b0bd883fc26e60a0cd13bbd51586c09b23e5e7c977ea1a"
+  }
+]

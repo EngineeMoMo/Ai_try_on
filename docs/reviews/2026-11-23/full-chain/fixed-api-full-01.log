@@ -1,0 +1,319 @@
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 51%]
+........................................................................ [ 68%]
+...................................F.................................... [ 85%]
+...............................................................          [100%]
+================================== FAILURES ===================================
+__________ test_database_contention_returns_503_not_an_anonymous_500 __________
+  + Exception Group Traceback (most recent call last):
+  |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\_utils.py", line 104, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "D:\ccfile\AI_try_on\services\api\tests\test_security.py", line 292, in test_database_contention_returns_503_not_an_anonymous_500
+    |     response = client.post('/api/media', data={'kind': 'garment_image'}, files={'file': ('a.png', png(), 'image/png')}, headers=HEADERS)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 1198, in post
+    |     return self.request(
+    |            ^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\testclient.py", line 518, in request
+    |     return super().request(
+    |            ^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 791, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 988, in send
+    |     raise exc
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 982, in send
+    |     response.read()
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_models.py", line 890, in read
+    |     self._content = b"".join(self.iter_bytes())
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_models.py", line 906, in iter_bytes
+    |     for raw_bytes in self.iter_raw():
+    |                      ^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_models.py", line 961, in iter_raw
+    |     for raw_stream_bytes in self.stream:
+    |                             ^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 138, in __iter__
+    |     yield from self._stream
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\testclient.py", line 384, in iter_body
+    |     exit_stack.close()
+    |   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 618, in close
+    |     self.__exit__(None, None, None)
+    |   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 610, in __exit__
+    |     raise exc_details[1]
+    |   File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 595, in __exit__
+    |     if cb(*exc_details):
+    |        ^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\testclient.py", line 399, in close_app
+    |     raise exception
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\from_thread.py", line 272, in _call_func
+    |     retval = await retval_or_awaitable
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\testclient.py", line 366, in run_app
+    |     await self.app(scope, receive, send)
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\fastapi\applications.py", line 1194, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    |     raise exc
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    |     await self.simple_response(scope, receive, send, request_headers=headers)
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    |     await self.app(scope, receive, send)
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\app\main.py", line 178, in abuse_protection_and_audit
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\app\main.py", line 128, in private_headers_and_limits
+    |     reservation = await run_in_threadpool(request.app.state.media.reserve_upload, upload_owner, int(content_length or 0))
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2779, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1124, in run
+    |     result = context.run(func, *args)
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\app\media.py", line 77, in reserve_upload
+    |     with self.database.transaction() as connection:
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "D:\ccfile\AI_try_on\services\api\tests\test_security.py", line 290, in busy
+    |     raise sqlite3.OperationalError('database is locked')
+    | sqlite3.OperationalError: database is locked
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\ccfile\AI_try_on\services\api\tests\test_security.py", line 292, in test_database_contention_returns_503_not_an_anonymous_500
+    response = client.post('/api/media', data={'kind': 'garment_image'}, files={'file': ('a.png', png(), 'image/png')}, headers=HEADERS)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 1198, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\testclient.py", line 518, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 791, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 988, in send
+    raise exc
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 982, in send
+    response.read()
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_models.py", line 890, in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_models.py", line 906, in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_models.py", line 961, in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\httpx2\_client.py", line 138, in __iter__
+    yield from self._stream
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\testclient.py", line 384, in iter_body
+    exit_stack.close()
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 618, in close
+    self.__exit__(None, None, None)
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 610, in __exit__
+    raise exc_details[1]
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 595, in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\testclient.py", line 399, in close_app
+    raise exception
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\from_thread.py", line 272, in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\testclient.py", line 366, in run_app
+    await self.app(scope, receive, send)
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\fastapi\applications.py", line 1194, in __call__
+    await super().__call__(scope, receive, send)
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\app\main.py", line 178, in abuse_protection_and_audit
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\app\main.py", line 128, in private_headers_and_limits
+    reservation = await run_in_threadpool(request.app.state.media.reserve_upload, upload_owner, int(content_length or 0))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\app\media.py", line 77, in reserve_upload
+    with self.database.transaction() as connection:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ccfile\AI_try_on\services\api\tests\test_security.py", line 290, in busy
+    raise sqlite3.OperationalError('database is locked')
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('D:/ccfile/AI_try_on/artifacts/full-chain-fixes-api-full-01/test_database_contention_retur0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000027662D6AE40>
+
+    def test_database_contention_returns_503_not_an_anonymous_500(tmp_path, monkeypatch):
+        import sqlite3
+        from app.database import Database
+        client, _ = make_client(tmp_path)
+        with client:
+            real = Database.transaction
+    
+            def busy(self):
+                raise sqlite3.OperationalError('database is locked')
+            monkeypatch.setattr(Database, 'transaction', busy)
+>           response = client.post('/api/media', data={'kind': 'garment_image'}, files={'file': ('a.png', png(), 'image/png')}, headers=HEADERS)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_security.py:292: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\httpx2\_client.py:1198: in post
+    return self.request(
+.venv\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+.venv\Lib\site-packages\httpx2\_client.py:791: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx2\_client.py:988: in send
+    raise exc
+.venv\Lib\site-packages\httpx2\_client.py:982: in send
+    response.read()
+.venv\Lib\site-packages\httpx2\_models.py:890: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx2\_models.py:906: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx2\_models.py:961: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+.venv\Lib\site-packages\httpx2\_client.py:138: in __iter__
+    yield from self._stream
+.venv\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py:618: in close
+    self.__exit__(None, None, None)
+C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py:610: in __exit__
+    raise exc_details[1]
+C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+.venv\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\fastapi\applications.py:1194: in __call__
+    await super().__call__(scope, receive, send)
+.venv\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+.venv\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+.venv\Lib\site-packages\starlette\middleware\cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app\main.py:178: in abuse_protection_and_audit
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app\main.py:128: in private_headers_and_limits
+    reservation = await run_in_threadpool(request.app.state.media.reserve_upload, upload_owner, int(content_length or 0))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\anyio\to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv\Lib\site-packages\anyio\_backends\_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv\Lib\site-packages\anyio\_backends\_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+app\media.py:77: in reserve_upload
+    with self.database.transaction() as connection:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.database.Database object at 0x0000027662D270B0>
+
+    def busy(self):
+>       raise sqlite3.OperationalError('database is locked')
+E       sqlite3.OperationalError: database is locked
+
+tests\test_security.py:290: OperationalError
+=========================== short test summary info ===========================
+FAILED tests/test_security.py::test_database_contention_returns_503_not_an_anonymous_500
+1 failed, 422 passed in 125.90s (0:02:05)

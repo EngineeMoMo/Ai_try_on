@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  04:17:00
+   Duration  563ms (transform 165ms, setup 0ms, import 402ms, tests 44ms, environment 0ms)
+

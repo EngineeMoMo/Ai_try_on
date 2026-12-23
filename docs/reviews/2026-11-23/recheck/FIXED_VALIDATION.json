@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-23",
+  "timezone": "America/New_York",
+  "scope": "Remediation of second-review findings N01-N12 in the current directory snapshot",
+  "business_code_modified": true,
+  "deployed": false,
+  "git_commit_created": false,
+  "database_schema": 8,
+  "fixed_findings": ["N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08", "N09", "N10", "N11", "N12"],
+  "tests": {
+    "api": {"passed": 395, "failed": 0, "log": "fixed-backend-final.log"},
+    "frontend": {"passed": 304, "failed": 0, "files": 22, "log": "fixed-frontend-final.log"},
+    "model_http": {"passed": 14, "failed": 0, "engine": "fake", "log": "fixed-model-http.log"},
+    "browser": {"passed": 97, "failed": 0, "skipped": 7, "log": "fixed-browser-final.log", "skipped_reason": "Opt-in full browser/API/worker/GPU model suite was disabled; an independent real GPU inference smoke test passed."},
+    "total_passed": 810,
+    "total_skipped": 7,
+    "initial_browser_run": {"passed": 96, "failed": 1, "log": "fixed-browser-full.log", "failure": "Admin redeem-code assertion observed the preceding users table during tab transition.", "isolated_retry_passed": 10, "retry_log": "fixed-browser-admin-retry.log", "final_full_run_clean": true},
+    "new_regressions": {"api": 21, "frontend": 9, "model_http": 2, "browser": 2},
+    "meaning": "New tests assert corrected behavior. Original bug reproduction scripts and original review report were preserved."
+  },
+  "typecheck": {"exit_code": 0, "log": "fixed-typecheck.log"},
+  "builds": {
+    "h5": {"passed": true, "log": "fixed-build-h5-final.log"},
+    "app_resources": {"passed": true, "log": "fixed-build-app-final.log", "apk_or_device_test": false},
+    "warnings": ["Existing upstream Zod PURE comment annotations are removed by Rollup."]
+  },
+  "model_dependencies": {
+    "installed": {"torch": "2.13.0+cu130", "torchvision": "0.28.0+cu130", "pip": "26.3", "setuptools": "84.2.1"},
+    "sources": ["https://pypi.org/simple", "https://download.pytorch.org/whl/cu130"],
+    "packages_scanned": 61,
+    "affected_packages": 0,
+    "scan": "fixed-model-osv.json",
+    "pip_check": "passed",
+    "cuda_tensor_and_torchvision_nms": "passed",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "driver": "616.92",
+    "inference": {"passed": true, "input": "Existing upstream public example images", "steps": 10, "runs": 1, "cuda": "13.0", "seconds": 24.74, "output_size": [576, 864], "record": "services/local-models/fashn-vton/evaluation/security-fix-20261123-tops-model.json", "output": "services/local-models/fashn-vton/evaluation/security-fix-20261123-tops-model-run1.png", "warning": "Matplotlib used a temporary cache after default cache access was denied; temporary-cache cleanup reported a permission warning. Inference and image output completed with process exit code 0."}
+  },
+  "source_manifest": "fixed-source-manifest.json",
+  "source_files_in_manifest": 32,
+  "operational_changes": [
+    "API and worker must be updated together for schema 8 and durable media reservations.",
+    "H5 uses one writable wardrobe page per browser storage origin; other pages require closing the writer and refreshing.",
+    "Unknown jobs require an administrator to confirm external completion and actual billing before manual resolution.",
+    "The model environment now requires a CUDA 13-compatible driver."
+  ],
+  "not_validated": ["Real Stripe payments/refunds", "Real S3/MinIO integration", "Android APK/device", "Live Docker/TLS deployment", "Long-duration GPU concurrency and all-category model quality", "Operating-system and container-layer dependency audit"]
+}

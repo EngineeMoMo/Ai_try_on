@@ -1,0 +1,143 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on/apps/mobile
+
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 在“我的”里连接服务：显示 1 项模型能力可用 698ms
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 添加一件衣物（针织衫插画） 242ms
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 试衣间 → AI 试穿 → 添加本人照片，选衣物，勾选同意，生成 1668ms
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 任务由 worker 交给真实模型，约半分钟内完成 30152ms
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 保存 / 查看：结果图是 576×864，标明“AI生成结果”，并能与原照片对比 123ms
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 结果的本机副本可以删除，不影响服务端任务 60ms
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 整个过程没有页面错误、控制台错误或外部请求 0ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 设备 A：连接服务、登录、导入两张照片，开启云存储并拿到恢复码 2180ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 服务器上只有密文：照片不是 JPEG，衣橱数据里读不到名字，管理员也看不到 181ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 设备 B：登录后是锁定的；错误的存储密码解不开；正确的能解开并看到衣橱和照片 3216ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > B 改了名字，几秒后自动同步；A 点“立即同步”就看到 3225ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 两边都改：A 断网时改了，B 同步后，A 联网会看到冲突弹窗，选“保留云端的”后一致 3886ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 忘记存储密码：用恢复码在新设备上解锁 736ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 改存储密码后：旧密码在新设备上失效，新密码有效 5652ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 删除云端数据：服务器清空，A 的本地数据还在 143ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 忘记密码：管理员生成一次性重置码，用户在界面里设置新密码后登录；旧密码失效 1081ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 整个过程没有页面错误、控制台错误或外部请求 0ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 首次打开的空衣橱 318ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 示例衣橱的每个页面 1564ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 对话框 755ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 手机宽度（375px，底部导航） 2064ms
+ × e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 所有屏幕都没有违规（共 16 屏） 4ms
+   → expected { '试衣间·搭配台': [ 'color-contrast' ] } to deeply equal {}
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 只用 Tab：能依次走到页头、导航和页面里的按钮，不会掉到页面外 91ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 焦点所在处有清楚的外框 18ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > Enter 和 空格 都能按下按钮：切换页面 29ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 选择列表（季节）：Enter 打开、方向键移动、Enter 选定，焦点回到原按钮 1027ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 对话框：用键盘打开，焦点进入对话框，Tab 不会跑出去，Esc 关闭并回到原来的按钮 192ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 确认框（删除衣物）：Enter 打开后不会立刻被自己的“抬起”键确认；焦点在里面，Esc 取消，焦点在“删除”上按 Enter 才确认；消息会被朗读 2104ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 整个过程没有页面错误 0ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 打开后是空衣橱，没有示例数据 286ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 通过真实文件选择器导入三件衣物并编辑名称 230ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 选两件保存为搭配，并安排到今天 205ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 计划不计穿着；点“今天穿过了”后才记录 25ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 统计页反映实际穿着：近30天 1 次 53ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 全选后批量设为喜欢，统计更新 150ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 刷新后数据与照片仍在 115ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 导出加密备份：文件里没有明文 1385ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 导出时界面显示进度条；点“取消”会停下，没有下载，也没有改动 1217ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 没有搭配引用的衣物可删除；被引用的受保护 411ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 用错误密码恢复会失败且不改动现有衣橱 1870ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 用正确密码恢复，衣物回到 3 件 1627ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 恢复后遗留的旧照片能被识别并清理 357ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 整个流程没有页面错误、控制台错误或失败请求 0ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 导入三张在不同背景上的衣服照片（床单、桌面、白墙） 753ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 放进搭配台后自动抠图：三件都抠出来，质量不是“差”，并启用 1226ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 抠图只做一次：刷新后直接使用保存好的抠图，不再重做 1603ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > “调整抠图”能打开，显示原照片和抠图效果，并能保存新的设置 384ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 加密备份再恢复后，抠图仍然对应得上，搭配台还在用抠图 3013ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 整个流程没有页面错误、控制台错误、失败请求或外部请求 0ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 选择文件 → 预览（可导入 3，有问题 2，原因说清楚）→ 导入 581ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 标签筛选：点标签只留下有它的；多个标签是“并且”；清除后恢复；搜索也能搜到标签 199ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 在衣物里改标签：新增、去掉，保存后筛选条跟着变；常用标签可以一键加上 239ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 标签太长或太多：不保存并说明 2914ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 批量：给选中的衣物加标签、再移除另一个标签 106ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 导出的表格里有标签列；把导出的文件再导入，全部被识别为重复而跳过 244ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 撤销：导入后立刻撤销，只移除刚导入的 168ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > Excel 在中文系统保存的 GBK 文件也能读 40ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 文件有问题：缺少名称列、引号坏掉、空文件，都给出能照着改的提示，不会导入 130ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > “下载导入模板”：文件里有列名和两件示例 104ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 整个过程没有页面错误、控制台错误或外部请求 0ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 未登录先看到登录页；普通用户不能进入后台 913ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 错误密码有提示；管理员登录进入概览 402ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 创建套餐，创建用户，用户提交申请，管理员确认收款后用户的套餐生效 674ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 标记退款：订单显示已退款，用户的套餐被收回（用户的数据不受影响），再点“收回套餐”入口随之消失 216ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 套餐可以设在线价格；用户行能生成一次性重置码（只显示一次，管理员账号没有这个按钮） 255ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 开关服务器存储和注册方式：保存后公开配置立刻变化 155ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 生成兑换码只显示一次，列表里只有末四位 125ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 审计里有管理员动作，没有任何密码 43ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 异常处理显示数量和等待时间，能够运行到期重试 96ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 退出登录后回到登录页，旧会话不能再用 30ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 整个过程没有页面错误、控制台错误或外部请求 0ms
+ ✓ e2e/full-chain.e2e.ts > rejects an old in-flight result after switching accounts without saving or syncing it 2509ms
+ ✓ e2e/full-chain.e2e.ts > preserves lazy photos locally before deleting the cloud vault 2757ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 衣物卡片上显示前两个标签，更多的显示“+N” 186ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 列出所有标签（含想买清单），大小写不同的算一个 90ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 重命名：所有用到它的衣物（含想买清单）一起改 71ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 改成已有的标签：先提示会合并，确认后两个并成一个 114ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 空的名称被拒绝，什么都不改 324ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 删除：确认后从所有衣物上去掉，衣物还在 319ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 刷新后修改仍在，筛选条也跟着变 97ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 整个过程没有页面错误或外部请求 0ms
+ ✓ e2e/payments.e2e.ts > 在线支付界面 > 开启后：有在线价格的套餐出现“在线支付”按钮，没有价格的套餐只有“申请开通” 494ms
+ ✓ e2e/payments.e2e.ts > 在线支付界面 > 付款后回到应用：自动停在“我的”，提示已提交，地址栏的参数被去掉；取消则提示没有扣款 186ms
+ ✓ e2e/payments.e2e.ts > 在线支付界面 > Webhook：没有签名或签名不对被拒绝；签名正确但订单不存在则只是被确认收到，不会开通任何东西 32ms
+ ✓ e2e/payments.e2e.ts > 在线支付界面 > 整个过程没有页面错误、控制台错误或外部请求（Stripe 没有被联系） 0ms
+ ✓ e2e/offline.e2e.ts > 断网与服务不可用 > 没有网络时页面顶部出现说明，恢复后消失；说明会被读屏软件朗读 195ms
+ ✓ e2e/offline.e2e.ts > 断网与服务不可用 > 断网时本地功能照常：导入照片、编辑、收藏都不受影响 217ms
+ ✓ e2e/offline.e2e.ts > 断网与服务不可用 > 断网时“检查连接”说的是没有网络，而不是让人去查电脑服务 131ms
+ ✓ e2e/offline.e2e.ts > 断网与服务不可用 > 网络是好的但服务连不上：提示检查电脑服务和地址 23ms
+ ✓ e2e/offline.e2e.ts > 断网与服务不可用 > 服务返回 429 / 502 / 503：各有清楚的说法，不是“服务返回错误（xxx）” 67ms
+ ✓ e2e/offline.e2e.ts > 断网与服务不可用 > 登录时断网：说没有网络，输入的内容还在，恢复后可以直接再点登录 81ms
+ ✓ e2e/offline.e2e.ts > 断网与服务不可用 > 断网后重新打开或刷新页面：应用仍能打开（已缓存），并提示没有网络 207ms
+ ✓ e2e/offline.e2e.ts > 断网与服务不可用 > 整个过程没有页面错误或外部请求 1ms
+ ✓ e2e/studio.e2e.ts > 搭配台（示例衣橱） > 试衣间默认是搭配台，衣帽架上有全部衣物 345ms
+ ✓ e2e/studio.e2e.ts > 搭配台（示例衣橱） > 点一下穿上：帽子、围巾、上装、下装、鞋各就各位，并有颜色提示 395ms
+ ✓ e2e/studio.e2e.ts > 搭配台（示例衣橱） > 连衣裙换掉上装和下装；再点一下取下 105ms
+ ✓ e2e/studio.e2e.ts > 搭配台（示例衣橱） > 点人台上的衣服也能取下；“上一件/下一件”在同一部位里换 65ms
+ ✓ e2e/studio.e2e.ts > 搭配台（示例衣橱） > 保存搭配后进入编辑；在计划页的收藏里能看到，并能回到搭配台继续改 209ms
+ ✓ e2e/studio.e2e.ts > 搭配台（示例衣橱） > 今天页的“看上身”把推荐的一整套穿到人台上 79ms
+ ✓ e2e/studio.e2e.ts > 搭配台（用自己的照片） > 导入两张照片，批量设为下装，搭配台里两件都显示出来 545ms
+ ✓ e2e/studio.e2e.ts > 整体 > 没有页面错误、控制台错误、失败请求或外部请求 0ms
+ ✓ e2e/recheck.e2e.ts > holds a single writer lock across tabs and releases it when its page closes 435ms
+ ✓ e2e/recheck.e2e.ts > keeps the wardrobe shell after visiting admin and opening it offline 157ms
+ ✓ e2e/connect.e2e.ts > 第一次连接服务 > 不填口令：说明服务已连上，试穿口令可以稍后再填 60ms
+ ✓ e2e/connect.e2e.ts > 第一次连接服务 > 填了错误的口令：说口令无效，而不是假装连上 54ms
+ ✓ e2e/connect.e2e.ts > 第一次连接服务 > 填了正确的口令：第一次点击就连上，并读到模型能力（这里没有配置模型，所以是 0 项） 287ms
+ ✓ e2e/connect.e2e.ts > 第一次连接服务 > 整个过程没有页面错误 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 所有屏幕都没有违规（共 16 屏）
+AssertionError: expected { '试衣间·搭配台': [ 'color-contrast' ] } to deeply equal {}
+
+- Expected
++ Received
+
+- {}
++ {
++   "试衣间·搭配台": [
++     "color-contrast",
++   ],
++ }
+
+ ❯ e2e/a11y.e2e.ts:88:124
+     86|   it('所有屏幕都没有违规（共 16 屏）', () => {
+     87|     expect(Object.keys(found).length).toBe(16)
+     88|     expect(Object.fromEntries(Object.entries(found).filter(([, v]) => …
+       |                                                                                                                            ^
+     89|   })
+     90| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 13 passed (14)
+      Tests  1 failed | 106 passed (107)
+   Start at  08:33:28
+   Duration  159.32s (transform 174ms, setup 0ms, import 3.44s, tests 154.40s, environment 1ms)
+

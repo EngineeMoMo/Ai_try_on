@@ -1,0 +1,87 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on/apps/mobile
+
+·······················································································································································································································································································································x····xxxx········
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/reviewRegressions.test.ts > purge fences an in-flight first upload by epoch
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/reviewRegressions.test.ts:170:1
+    168| })
+    169|
+    170| it('purge fences an in-flight first upload by epoch', async () => {
+       | ^
+    171|   await sync.setupVault(PASSWORD)
+    172|   await addGarment('first-upload')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/reviewRegressions.test.ts > a server switch during download prevents applying the old server snapshot
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/reviewRegressions.test.ts:221:1
+    219| })
+    220|
+    221| it('a server switch during download prevents applying the old server s…
+       | ^
+    222|   await sync.setupVault(PASSWORD)
+    223|   const secret = await unwrapWithPassword(server.envelope!, PASSWORD)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/reviewRegressions.test.ts > the state response epoch must match the captured key epoch before decryption
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/reviewRegressions.test.ts:242:31
+    240|   await sync.syncNow()
+    241|   expect(wardrobe.ui.data.settings.displayName).not.toBe('must not app…
+    242|   expect(sync.vault.unlocked).toBe(false); expect(sync.vault.status).t…
+       |                               ^
+    243| })
+    244|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/reviewRegressions.test.ts > keep-cloud conflict resolution also preserves edits made during the download
+AssertionError: expected 'idle' to be 'conflict' // Object.is equality
+
+Expected: "conflict"
+Received: "idle"
+
+ ❯ tests/reviewRegressions.test.ts:251:29
+    249|   server.doc = { data: encryptState(secret, JSON.stringify(defaultStat…
+    250|   await sync.syncNow()
+    251|   expect(sync.vault.status).toBe('conflict')
+       |                             ^
+    252|   const reached = deferred(), release = deferred()
+    253|   vi.spyOn(server, 'getState').mockImplementationOnce(async () => { re…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/reviewRegressions.test.ts > purge also fences an in-flight key setup and recovery-code publication
+Error: 正在保存本机照片，请等待完成。
+ ❯ Module.stopSync src/platform/vaultSync.ts:318:23
+    316| /** Stop syncing on this device. Optionally delete everything from the…
+    317| export async function stopSync(deleteCloud: boolean): Promise<void> {
+    318|   if (stopping) throw new Error('正在保存本机照片，请等待完成。')
+       |                       ^
+    319|   const captured = context()
+    320|   stopping = captured; clearTimeout(timer)
+ ❯ tests/reviewRegressions.test.ts:269:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed | 23 passed (24)
+      Tests  5 failed | 323 passed (328)
+   Start at  08:24:22
+   Duration  19.87s (transform 3.94s, setup 0ms, import 10.43s, tests 35.28s, environment 2ms)
+

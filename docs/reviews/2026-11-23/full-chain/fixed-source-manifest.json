@@ -1,0 +1,966 @@
+[
+  {
+    "path": ".claude/launch.json",
+    "sha256": "e218f45ead0891a9e92b190ef6acf58eb033386d68762a4aefb0f7ca41cbd45b"
+  },
+  {
+    "path": ".dockerignore",
+    "sha256": "0d00111d5e649eb9303c8d52c115ab20f6a617e29d09aa49a796f3b1ef89476e"
+  },
+  {
+    "path": ".github/workflows/ci.yml",
+    "sha256": "a7f8e8e9e52cae2fe6b2fd176cb97b68339267126a5ccf66bf94996ff07d98d8"
+  },
+  {
+    "path": ".gitignore",
+    "sha256": "64fbc2d63e362eaa1b51f54cc2b34660210031eaab0c718cd6cf8e1a179127e9"
+  },
+  {
+    "path": "README.md",
+    "sha256": "aae8296f78a65a72b4320be879c0ad4f0073dd58783a005a4f37b4d0266f144c"
+  },
+  {
+    "path": "apps/mobile/e2e/a11y.e2e.ts",
+    "sha256": "a6f3530444f88f6d33aa3b26cd460adf91417563cf6d877156e8520ad5beb7a3"
+  },
+  {
+    "path": "apps/mobile/e2e/admin.e2e.ts",
+    "sha256": "d34c5add7050ffefcde7ed7d9e1f29cb992087b256aed5205fa8abdfe74d3950"
+  },
+  {
+    "path": "apps/mobile/e2e/browser.ts",
+    "sha256": "d98708eb46b308878b09ecf3d15394efd667fce393e37a080c2c963d7e4f74e2"
+  },
+  {
+    "path": "apps/mobile/e2e/connect.e2e.ts",
+    "sha256": "157f8e973e99e7ac4f6d42a1de16d1b699c24bec3773b175f5875bde7ca322ee"
+  },
+  {
+    "path": "apps/mobile/e2e/cutout.e2e.ts",
+    "sha256": "6a52df94399eeb5cb4f7e9922292fe08614aa1f8ce8588bd433a0a5737c3f813"
+  },
+  {
+    "path": "apps/mobile/e2e/flow.e2e.ts",
+    "sha256": "a4c84cf14083dd840eb2b0d2a0b2633bcac4f77b96698afb57cf471a77c4539d"
+  },
+  {
+    "path": "apps/mobile/e2e/full-chain.e2e.ts",
+    "sha256": "1f05d8ff15deb51f42f30ca8041d8d5ad8dc98728516a1836803d377c18b44cd"
+  },
+  {
+    "path": "apps/mobile/e2e/offline.e2e.ts",
+    "sha256": "2a55db1d1820c6921ab4cb7d9c523322b23fcb86fd02ce26635e9cc22c894f31"
+  },
+  {
+    "path": "apps/mobile/e2e/payments.e2e.ts",
+    "sha256": "f9b8366790990fdf62fb972a1a703b67ce3d281f7f9998bca381bae1f40eaf96"
+  },
+  {
+    "path": "apps/mobile/e2e/png.ts",
+    "sha256": "1c0aa086a38f242c582d48d5d6ad251875659c9ab8f61607a226fd8970b91b01"
+  },
+  {
+    "path": "apps/mobile/e2e/recheck.e2e.ts",
+    "sha256": "185864fc3d763c24376b9f0650b9419b869f8454f1343c47656ae190b68c1f2d"
+  },
+  {
+    "path": "apps/mobile/e2e/server.ts",
+    "sha256": "bb0265f0b695c640ec76f606c51c62c9d276cd1f0c126d836f332a182f2ee9d9"
+  },
+  {
+    "path": "apps/mobile/e2e/studio.e2e.ts",
+    "sha256": "b73e1aec6b7cf19cd99ad989c99c442cd1f3c3727a866332ad270e4fdaf6973b"
+  },
+  {
+    "path": "apps/mobile/e2e/tag-manage.e2e.ts",
+    "sha256": "5edc08a0c6945a1483275fdd8a849d98bc48ca1c85878fa5a30bd7c837676b78"
+  },
+  {
+    "path": "apps/mobile/e2e/tags-import.e2e.ts",
+    "sha256": "0243f2d081cc7add8e52e3f09c12cb840e07d40f984b794268345e1d5842c944"
+  },
+  {
+    "path": "apps/mobile/e2e/tryon-model.e2e.ts",
+    "sha256": "ad5bf68def92ffd618ce9700c3432031b04bf128ddf278bead3bb17322372e9a"
+  },
+  {
+    "path": "apps/mobile/e2e/vault.e2e.ts",
+    "sha256": "6d72e902cc27d0a835db47ebf189f34e2e8e3a5088a18ddd191777cc938f586a"
+  },
+  {
+    "path": "apps/mobile/index.html",
+    "sha256": "7ca9cbce54335e897efd87df2577186feea45725341f1ff798ce44542a200c54"
+  },
+  {
+    "path": "apps/mobile/package.json",
+    "sha256": "b375bcf2903e42ec5bea65f70f53adff1bf9ad8f3c5e083aceac919561cb7522"
+  },
+  {
+    "path": "apps/mobile/public/icons/apple-touch-icon.png",
+    "sha256": "1c3b9a6c039c14afbc9d5af85a4be3ba38bdee4876d6b1e5d880268bb090aa28"
+  },
+  {
+    "path": "apps/mobile/public/icons/icon-192.png",
+    "sha256": "a16336cf79a8d3977305760bde6985713dba03c0db72126186d4e3226ca99bf4"
+  },
+  {
+    "path": "apps/mobile/public/icons/icon-512.png",
+    "sha256": "dc08095de89cc171062e23194aa14cfa5426e25021b149e7529510a0f994b040"
+  },
+  {
+    "path": "apps/mobile/public/icons/icon-maskable-512.png",
+    "sha256": "f6c518d47ee399ce08acdf3a999f4dca9dc132ece07876d161646d85782eafdc"
+  },
+  {
+    "path": "apps/mobile/public/manifest.webmanifest",
+    "sha256": "bdeba79398835ac012926db30d5d8df76f818a1be0e41ecb310b7d7d3638374a"
+  },
+  {
+    "path": "apps/mobile/public/sw.js",
+    "sha256": "ef5e9ecc55e73dee28be41af1316e96cd69d3102efdafa368b219d94f29b6f9c"
+  },
+  {
+    "path": "apps/mobile/src/App.vue",
+    "sha256": "a09c0690e97013042e2e2810f368283cb4665d56b00d6d6e9dea038ef5f5bf93"
+  },
+  {
+    "path": "apps/mobile/src/components/AccountPanel.vue",
+    "sha256": "a0fc00da512e441ec170fd5bbfef25230981193b391e060a50e8de8ce3200b3e"
+  },
+  {
+    "path": "apps/mobile/src/components/AppIcon.vue",
+    "sha256": "618f3563e4a3bee93740e73ef5418397c1120f7639c9488dfba32d07865edfd0"
+  },
+  {
+    "path": "apps/mobile/src/components/AssetImage.vue",
+    "sha256": "01ccabd95ef9732a533ccf04e25700bc947f4e7154d39f154c972c0641a81721"
+  },
+  {
+    "path": "apps/mobile/src/components/BatchEditSheet.vue",
+    "sha256": "558e98004b3996f03cace655cbecafa51d6401b02cbe4e285c718246a079aa9b"
+  },
+  {
+    "path": "apps/mobile/src/components/ConflictSheet.vue",
+    "sha256": "69e494f058501bf7c21afe60c51670a97afb51641e06278b77f6a3a382742bf0"
+  },
+  {
+    "path": "apps/mobile/src/components/CsvImportSheet.vue",
+    "sha256": "33ed9d01e546177020269d0969db2f18495a3d1de596e0a5d0d9f715afa9b588"
+  },
+  {
+    "path": "apps/mobile/src/components/CutoutSheet.vue",
+    "sha256": "340506c720d660d6f1b35cde0539e36c460629fd46f2e62280d1e00667390ea4"
+  },
+  {
+    "path": "apps/mobile/src/components/GarmentCard.vue",
+    "sha256": "ab526fce278f668899d9b0a36bc8b2c421f647db952187ca9cc7739d0c501c95"
+  },
+  {
+    "path": "apps/mobile/src/components/GarmentEditor.vue",
+    "sha256": "f28aad925e4ed191fa2be61033e1de921c2d1b36bc3447f35e0829070f411bfb"
+  },
+  {
+    "path": "apps/mobile/src/components/GarmentRack.vue",
+    "sha256": "b3cf8546cc4936a1c35e2ea24d319f6ed4536ced2d5ee72b323f00fdce2a9189"
+  },
+  {
+    "path": "apps/mobile/src/components/MannequinStage.vue",
+    "sha256": "67d67b1a4c37edb9146a02d463008e12350bbd63f0d7557abd0c04abd2cd3a1e"
+  },
+  {
+    "path": "apps/mobile/src/components/ModalSheet.vue",
+    "sha256": "1ebd9dce55ddddfd870962cb3abf1da9f02efd58fd58f5c758fa4370d6e6047c"
+  },
+  {
+    "path": "apps/mobile/src/components/OutfitBoard.vue",
+    "sha256": "52f6a3637878fce955f39d56c9a31466bc6afe3867825017bad6a48a4f29e2de"
+  },
+  {
+    "path": "apps/mobile/src/components/PieceImage.vue",
+    "sha256": "1948a3b1176a3d790fb1a8a2ae2fc22102aee8d7c5e9fcbcb962862fe11c208d"
+  },
+  {
+    "path": "apps/mobile/src/components/TagManageSheet.vue",
+    "sha256": "84d126686bd120de0dc70fe3e97088d0fb23eaf9183890a6f717ae0d044a3e80"
+  },
+  {
+    "path": "apps/mobile/src/components/VaultPanel.vue",
+    "sha256": "2a40ed557ad915febc3557b881599e8b7473128edea70e8fde733cd40a5a3e3f"
+  },
+  {
+    "path": "apps/mobile/src/components/WardrobeStats.vue",
+    "sha256": "8a5a762495de95c8cdfb529a81759a0a040fb31d4e9083b10fe9b2ce8b91b7ae"
+  },
+  {
+    "path": "apps/mobile/src/domain/batch.ts",
+    "sha256": "d8cf85241a89904584c35577abf02c194127eefbe26bf2f429ea23657f2a0fe4"
+  },
+  {
+    "path": "apps/mobile/src/domain/csv.ts",
+    "sha256": "e42070889c7f0d9c4797c31aec4de2763ce7e36382d2a48380c48c0afd13b20c"
+  },
+  {
+    "path": "apps/mobile/src/domain/csvImport.ts",
+    "sha256": "d47828e5f7a2bf804f01cb920ad2b58bb1e6d0bfcf2e886388a8894084d79040"
+  },
+  {
+    "path": "apps/mobile/src/domain/cutout.ts",
+    "sha256": "1c4b3890cbad62c95cc506c7d60a0d5f843d4976e14d81315fd08c27108a7806"
+  },
+  {
+    "path": "apps/mobile/src/domain/demo.ts",
+    "sha256": "5ac16daf712018f86f74fbac53d00150ff91cd06c41e90dcf26ad3ae7d201090"
+  },
+  {
+    "path": "apps/mobile/src/domain/mediaAudit.ts",
+    "sha256": "cc10f9059ee861cf8549c6584bfdc107f32ba03944c0a9f711a9d213b7038baf"
+  },
+  {
+    "path": "apps/mobile/src/domain/outfits.ts",
+    "sha256": "d4864b289f11f5bdc3bd44f8a48e691e7fc12b4e2abb21ebb7b371f2bf2c10d6"
+  },
+  {
+    "path": "apps/mobile/src/domain/recommend.ts",
+    "sha256": "3cc51a20a082c8c41f4de89755e4763e639271937fac005db855856548186815"
+  },
+  {
+    "path": "apps/mobile/src/domain/schema.ts",
+    "sha256": "e8e999fc6473f91abd171dead33e89138ccad05a61f2ab28c54141a7684801e7"
+  },
+  {
+    "path": "apps/mobile/src/domain/stats.ts",
+    "sha256": "74a43ae994853fdaf4bf8d091e1e5baf9fab0ba0aafc767e90009f688afa749f"
+  },
+  {
+    "path": "apps/mobile/src/domain/studio.ts",
+    "sha256": "b95b6a95dd63a551b5a046f87fb7263aaefa18027f9f035c9a7ca72b8868309a"
+  },
+  {
+    "path": "apps/mobile/src/domain/tags.ts",
+    "sha256": "42faba298c9754dfab0ad551173894cc256494bd201439de3264cb154c6bffa1"
+  },
+  {
+    "path": "apps/mobile/src/env.d.ts",
+    "sha256": "4ac51c4204abb7b07b90d0ec511f6ddccb3ae4f98d2c86e51fa41499b5a437e2"
+  },
+  {
+    "path": "apps/mobile/src/main.ts",
+    "sha256": "343f95ed131f2f0ac54d200abcf717d6f703fdbad822bbbcba1be754ed9e875d"
+  },
+  {
+    "path": "apps/mobile/src/manifest.json",
+    "sha256": "5433535e5f8bef400678c86923a94f450ec017b9e255588717d42ad9ec4ff60b"
+  },
+  {
+    "path": "apps/mobile/src/pages.json",
+    "sha256": "67e67db01131cb01fa7a7380284dd346e1ab6a38b5114994281bcb12d1b24613"
+  },
+  {
+    "path": "apps/mobile/src/pages/fitting/FittingPage.vue",
+    "sha256": "94efddb62c198142eeed6eb1ee4622d5224be0c866f31496ecb0ea52c24cc09b"
+  },
+  {
+    "path": "apps/mobile/src/pages/index/index.vue",
+    "sha256": "c56defc75af64005b6289119044e41b8a115f1ee9099c27897a10c5dc889229e"
+  },
+  {
+    "path": "apps/mobile/src/pages/planner/PlannerPage.vue",
+    "sha256": "72e04a40d8008312a82033827eca87ce48c87ecaca52b8271f1a96c603bdb9e2"
+  },
+  {
+    "path": "apps/mobile/src/pages/profile/ProfilePage.vue",
+    "sha256": "e61d2a25012276d8984500f02cd26de1f78a94317c934bbdb8573f569a21f799"
+  },
+  {
+    "path": "apps/mobile/src/pages/studio/StudioPage.vue",
+    "sha256": "1031c195bd36361a72ee536a557c85b814096a78a64cb3d037990af8f68dd055"
+  },
+  {
+    "path": "apps/mobile/src/pages/today/TodayPage.vue",
+    "sha256": "50554acd2936cdc37c2cc3b02244fcabef39fbab99cc9f2f83fdcd5bae36797b"
+  },
+  {
+    "path": "apps/mobile/src/pages/wardrobe/WardrobePage.vue",
+    "sha256": "3c6c50b1a5d8619b884efa056a33d87e486de59e0d84ce969f317a58ab22c9a7"
+  },
+  {
+    "path": "apps/mobile/src/platform/a11y.ts",
+    "sha256": "9f1f435c52c118dc427b86ac76549243ae0a6921d4670715affe51d996789874"
+  },
+  {
+    "path": "apps/mobile/src/platform/account.ts",
+    "sha256": "41532640aa485012de5c2bb634e9478f2098e946a7c2d4c8829ab46f5fac0b33"
+  },
+  {
+    "path": "apps/mobile/src/platform/api.ts",
+    "sha256": "70e4ca90025098d432a58076f19449ab4e1ca3369bb9af3d89f0db4e2562b1d2"
+  },
+  {
+    "path": "apps/mobile/src/platform/backup.ts",
+    "sha256": "530d18ef39b80d487eafb81a173cb0aa53f08c9fbd231c94b58566ff7653c049"
+  },
+  {
+    "path": "apps/mobile/src/platform/cutout.ts",
+    "sha256": "39e908f9db451feb734c49e6c785b2dec7f3aceb156afe79c21f18d3bcb3a05c"
+  },
+  {
+    "path": "apps/mobile/src/platform/files.ts",
+    "sha256": "d1ff13d551a7bbc22d77fb65890d6897fd6069470e025369dfc5196e3dd24ead"
+  },
+  {
+    "path": "apps/mobile/src/platform/media.ts",
+    "sha256": "a0e38227dae3d841afa1bc729107925b96138fa222343022319f4edbbe2e3fe6"
+  },
+  {
+    "path": "apps/mobile/src/platform/network.ts",
+    "sha256": "0b6a2f35d98866b5a4a52db1fec553cf11e35ade13894a92f62c920008a6b0f7"
+  },
+  {
+    "path": "apps/mobile/src/platform/pwa.ts",
+    "sha256": "207b9d7c6c5590574fab0eb5fc049f4615ee23dd8912a560091b912997391ace"
+  },
+  {
+    "path": "apps/mobile/src/platform/submission.ts",
+    "sha256": "d5311200cec07f9bdb63ed360e2a892a8b4ce6409c0c83bf2886da595bd1985b"
+  },
+  {
+    "path": "apps/mobile/src/platform/utils.ts",
+    "sha256": "307cd3a7d1fb113ed5f594cb878c171f4741c667ac4fe23bdb228e01f1e22847"
+  },
+  {
+    "path": "apps/mobile/src/platform/vaultCrypto.ts",
+    "sha256": "5d74ece2072db60f5cbd7581456147997052dd12ede5a578d5370596d3a20209"
+  },
+  {
+    "path": "apps/mobile/src/platform/vaultSync.ts",
+    "sha256": "33843fa7d0217296d45dceb9963272ba4f0bd2372b0c7539642c043c29fb2890"
+  },
+  {
+    "path": "apps/mobile/src/platform/vaultTransport.ts",
+    "sha256": "c53e556e9231c075e9861c3313d5e6d0eb237fd5f32fdaaf4c02994e7ab3831a"
+  },
+  {
+    "path": "apps/mobile/src/repositories/state.ts",
+    "sha256": "eef0b6b72bd1a5c01a10cdce0fb3ae226951a8dedff809366f0352420f693262"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/bag.svg",
+    "sha256": "5d5e5bf21a822f050de70154627bfe423a69cd6559efd7e787fe0724a84ab46b"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/coat.svg",
+    "sha256": "0819954e3f38881e26abd9499db060e82794d44a12c1581f87538456cf7036ca"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/dress.svg",
+    "sha256": "603c3b78286d6611fec280eae0f9b9ff4740dcbb7e95ec33bde65a440f1d624f"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/hat.svg",
+    "sha256": "853bee225490ee72c0e1189da51f89f1cd5178273bab0ce8c850733788e76868"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/jeans.svg",
+    "sha256": "876525b1b6ed342d4543c1d6b4e40990ca63a0e5c9a28e5005cba5b8cfea43c2"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/knit.svg",
+    "sha256": "c1a6baa3aa09c3a7361cc2487b58bfbb18b66e858a79e03918f6b98401264d5f"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/scarf.svg",
+    "sha256": "726b70f624e8d0769e24b6d83684f652f204f8aeed12fba1a1096da0e2fe33a4"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/shirt.svg",
+    "sha256": "3345dbed8fcd66827ad36ce08903ab3dc7a5e93713c886a40be2f5b7b775ddb7"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/shoes.svg",
+    "sha256": "f1dfcdfe2f96caef1837c2bedf7f4b10956f98c14e29d71d9e0453e947c05172"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/tee.svg",
+    "sha256": "84f9ccd25272df8c192c586b6f3232c6751a29d8706dbe9d97ee5abb0d950df9"
+  },
+  {
+    "path": "apps/mobile/src/static/demo/trousers.svg",
+    "sha256": "c51d4ead82168d91bf04703a093db877f0dc68ab5e812065ad4dfcd04d43e3ae"
+  },
+  {
+    "path": "apps/mobile/src/stores/cutouts.ts",
+    "sha256": "1f0c6d8e1bf82e0ae130496b297bbdc7a1fbdf9ba1aea1dc41143a97ea810f63"
+  },
+  {
+    "path": "apps/mobile/src/stores/studio.ts",
+    "sha256": "47c932384dcd42b5af3cd405e2544d93801dd97a1d2bf633f7516b9e7eee2d12"
+  },
+  {
+    "path": "apps/mobile/src/stores/wardrobe.ts",
+    "sha256": "11de0492d66e8e17d4bceb515741b5a7f0e95d9546eab19501e8315c1e1106ea"
+  },
+  {
+    "path": "apps/mobile/src/styles/app.css",
+    "sha256": "60a1f3ade61c396e3d65cbfd97c6cf52233fb586bdf9bc094964cf3517b24ec6"
+  },
+  {
+    "path": "apps/mobile/src/styles/tokens.css",
+    "sha256": "f6d3f1918cd11ee5e19e024cbadc9b96954510e8d20b3fb94bfbd429521f794b"
+  },
+  {
+    "path": "apps/mobile/tests/account.test.ts",
+    "sha256": "1ecae55b513c8fabd19e0980d9abb9ec1a6a18e61d36f721fb44e86fe64fb79b"
+  },
+  {
+    "path": "apps/mobile/tests/backup.test.ts",
+    "sha256": "5a6748ee4436a24f4c2560aa00ad329af6723d84ba68f084ee9f1cfd470ac9a3"
+  },
+  {
+    "path": "apps/mobile/tests/backupV2.test.ts",
+    "sha256": "650698f30c2bf8f9806ed716b69b032796fcdad0a379a1f3f7bc359965912f1e"
+  },
+  {
+    "path": "apps/mobile/tests/batch.test.ts",
+    "sha256": "b4c2757491e79e8300861f0944fd30ff07e3de999c77cdf3450afef091104a20"
+  },
+  {
+    "path": "apps/mobile/tests/csvImport.test.ts",
+    "sha256": "3f63db7151d9dcba7c5ec6f071655358ba2d23efb4a994f7042f29ff20695451"
+  },
+  {
+    "path": "apps/mobile/tests/cutout.test.ts",
+    "sha256": "143ead85fac35507fade05018519b49593d1887da888e2c156a293692244222b"
+  },
+  {
+    "path": "apps/mobile/tests/cutoutStore.test.ts",
+    "sha256": "0c8de00178e10980cd2fed5c8ac8471dd7c6153f726ec998e3fd73bebcb14f7f"
+  },
+  {
+    "path": "apps/mobile/tests/domain.test.ts",
+    "sha256": "71348cbe72115f48c75d659ca94027bc14b65b6c2898f876dcc501e437e927b1"
+  },
+  {
+    "path": "apps/mobile/tests/downloadContext.test.ts",
+    "sha256": "44dec9040a0168d3c441832ff58ccbc841a0e64881e7ea68f9157ac3eca14b88"
+  },
+  {
+    "path": "apps/mobile/tests/followupFixes.test.ts",
+    "sha256": "3dd0066fddd1aa3953d29337b8927f8455f4356b4f305415c27a7b09bbe85493"
+  },
+  {
+    "path": "apps/mobile/tests/mediaAudit.test.ts",
+    "sha256": "857741adf5207f841e962ecc6eec3e7a303a4d00258592e50011e7a45b0169aa"
+  },
+  {
+    "path": "apps/mobile/tests/mediaContext.test.ts",
+    "sha256": "8675c69156db5a05e747b84a5e835716871eb677b88dc669abc6a384d08ab05f"
+  },
+  {
+    "path": "apps/mobile/tests/recheckFixes.test.ts",
+    "sha256": "3727e3e1c8e9d23f37790f88164b9681a40cd077118d13c5f34aa71ff7d2ae33"
+  },
+  {
+    "path": "apps/mobile/tests/recommend.test.ts",
+    "sha256": "9b210719a3bf08c8587f5554a2f1509e1779399365ea4135c667ccb8ed822846"
+  },
+  {
+    "path": "apps/mobile/tests/reviewRegressions.test.ts",
+    "sha256": "e2db781a02867a9caa0a9de5658e16319c9c9f2ea589efb8f0a61d10cd7df553"
+  },
+  {
+    "path": "apps/mobile/tests/scale.test.ts",
+    "sha256": "63524f7bdf359796aacb1e9891486b8e1dca971aaae31647a45e078f7d998510"
+  },
+  {
+    "path": "apps/mobile/tests/stats.test.ts",
+    "sha256": "269978ccf27b770ba8d46b70e4b5c2543e4c0e46cecfe652c7e3c08ca3482810"
+  },
+  {
+    "path": "apps/mobile/tests/studio.test.ts",
+    "sha256": "b82c4ba03794284741abd389b8a3e1d8390d9e933df78a53014615b3bfe40df8"
+  },
+  {
+    "path": "apps/mobile/tests/submission.test.ts",
+    "sha256": "869430194a7174b01d6dec3a1d08afafb29373f6e18b4484135d53e4b9e61a6c"
+  },
+  {
+    "path": "apps/mobile/tests/tagManage.test.ts",
+    "sha256": "b110519043fc80de9e4ca08aa3a5613839c8e6f797e73ee30e45b22d07a92c79"
+  },
+  {
+    "path": "apps/mobile/tests/tags.test.ts",
+    "sha256": "5edb47a55c16346edf08367b5b1c113c333ac8713a2a701c53184c44652e943d"
+  },
+  {
+    "path": "apps/mobile/tests/vaultCrypto.test.ts",
+    "sha256": "d797f9fbbb7a76bff1730fdf470ec5cfea1d3ecedb584c08754ac869d4d76d1f"
+  },
+  {
+    "path": "apps/mobile/tests/vaultSync.test.ts",
+    "sha256": "613fba79e8b35f722a200188462517f2b02a8fdcbbf8510f86e9e18e1b52a4b0"
+  },
+  {
+    "path": "apps/mobile/tests/vaultTransport.test.ts",
+    "sha256": "c611c4ac140a55268fc82fa6ba30dfc1e1e73142a7c28abf9bff5fc5ea7dfb5c"
+  },
+  {
+    "path": "apps/mobile/tests/wardrobe.test.ts",
+    "sha256": "986b504f8f974e45b438797b7f1876f859c3a672566bd5117c965d6ac8347b76"
+  },
+  {
+    "path": "apps/mobile/tsconfig.json",
+    "sha256": "c900b983552248daad668255846e8d0c2e571d5c8fad412f23b0e43785ca8fb5"
+  },
+  {
+    "path": "apps/mobile/vite.config.ts",
+    "sha256": "540d012e5ae03d94794d2428c10f44e7897d8f9aa0bd0cc1f3e88c9026157970"
+  },
+  {
+    "path": "apps/mobile/vitest.config.mts",
+    "sha256": "9197af3fa8c10d4189efad741936b3457b1f569b4ded0312e665f9a206fe8d77"
+  },
+  {
+    "path": "apps/mobile/vitest.e2e.config.mts",
+    "sha256": "874ad441dd027be2d4fa5ca25ed2ac3e61a741a01264cf248ffaa9fcce5b1d67"
+  },
+  {
+    "path": "deploy/docker/Caddyfile.compose",
+    "sha256": "9c082fdc7980a0807a6f7b4f02a2abf222e32e1e215ee87fd033afd9bbf1bed9"
+  },
+  {
+    "path": "deploy/docker/Dockerfile",
+    "sha256": "a34378097fed8619cb980e9d795e2f257f87f722f0059aacf81a55b7a3d4c1a4"
+  },
+  {
+    "path": "deploy/docker/compose.caddy.yml",
+    "sha256": "4ea5d386e9caca3676fe705cc30dadc10a33a8fc798d81e9f8f67f449ff01abf"
+  },
+  {
+    "path": "deploy/docker/compose.s3.yml",
+    "sha256": "3fad41cf7076e5b8196a523cadc280116af0b5fac6a8086a3f097ee90f7a6c52"
+  },
+  {
+    "path": "deploy/docker/compose.stripe.yml",
+    "sha256": "272cb88c8b8bf09ee8e908f87816cad7c67113b151a44e6e60148e259b2bf200"
+  },
+  {
+    "path": "deploy/docker/compose.yml",
+    "sha256": "6142cc0d1d428edaf148407fd84f3b60ddcbc7974b1d043f930ef8ecbbd9594b"
+  },
+  {
+    "path": "docs/accessibility.md",
+    "sha256": "7e6cc447a51e6316b1481df421e27a301bc4b1b7a701509df7d5aa991a6493b8"
+  },
+  {
+    "path": "docs/android-build.md",
+    "sha256": "375886e56536d151756cb21af29b0b3f027c00502df665c9a8a998c40d5d77f6"
+  },
+  {
+    "path": "docs/architecture.md",
+    "sha256": "ca672c56eab914d88c989cf2649cad50833d5a57e9130860d4ca35a9f8309953"
+  },
+  {
+    "path": "docs/commercial-api-integration.md",
+    "sha256": "1a47811a838080c607e8bc656951473cfbe62656873f1a553a6050e575ecd336"
+  },
+  {
+    "path": "docs/deployment.md",
+    "sha256": "7f4bf2646b97e82ae5a9d91c14c6110c97f791b54544af56012ee93de5cda4ac"
+  },
+  {
+    "path": "docs/docker-deployment.md",
+    "sha256": "95ad1d78ad3433248d313b008953b59443f9b6413928bd8ad625997992385880"
+  },
+  {
+    "path": "docs/examples/vendor_adapter_template.py",
+    "sha256": "123e66870d10c5d8f4fe867ae9f43e6534f09a560b013c76b0bb1457e1b59226"
+  },
+  {
+    "path": "docs/licenses.md",
+    "sha256": "52472a0dbb3dd51647d3d6373c56d322e1deb4c11aee6268cf17634e5c2b04db"
+  },
+  {
+    "path": "docs/local-ai.md",
+    "sha256": "ff5811c8a7fb8496fca0de4012dc984a0afa31f3f51c6af21d1b5f1af75226e4"
+  },
+  {
+    "path": "docs/prerequisites.md",
+    "sha256": "4aa1451f2bd017f8889db086b4cbbe42cfc2ee4bb411403d4cedc5a7fdfd3255"
+  },
+  {
+    "path": "docs/privacy.md",
+    "sha256": "472da872a41a16166c38de0c2d2c95b92af441a2feb2c60cb2fde9e4a2ed1bce"
+  },
+  {
+    "path": "docs/product.md",
+    "sha256": "e41dda107a5c3d1517b63c2dd8c3412c3a5f269ed112d5e3a08c5416ec0f57c6"
+  },
+  {
+    "path": "docs/quickstart.md",
+    "sha256": "7afda361b1246b845590595ca7983feffb2b77ea8f2469403e91e2df43db33b6"
+  },
+  {
+    "path": "docs/storage-design.md",
+    "sha256": "55a6b70eddfe88de2a1ca20f7beab7423e192b5041d122d45bcb7fa5580eb5a5"
+  },
+  {
+    "path": "docs/sync-design.md",
+    "sha256": "983f9bfe03dd66010575fde5dcbc995ef0bb6c0c92dab2c879657a99d07e0af7"
+  },
+  {
+    "path": "docs/todo.md",
+    "sha256": "09196e1d92b5c4b144fe63c332cea6b3d6a828cd54cb821f4906e45b845bfb1b"
+  },
+  {
+    "path": "docs/tryon-options.md",
+    "sha256": "2a88bc199f94639b2ec8c5ca3b9d89932687ecc83eee4d211496e80d27d3412e"
+  },
+  {
+    "path": "docs/verification.md",
+    "sha256": "18e7583328128955c351626fe77959f131ad2b011efdfed0da128aeeb4bbefbb"
+  },
+  {
+    "path": "package-lock.json",
+    "sha256": "e58d0af3bf9e92dee7fdea65e31af690929a7534fa895009e5c812655dde91c5"
+  },
+  {
+    "path": "package.json",
+    "sha256": "55d1012cdedb88a6fb64ef8a9bc76a52b3ff22ef3125d444c1dd9625b7d2f1e5"
+  },
+  {
+    "path": "services/api/README.md",
+    "sha256": "c6c290d496f912abc5701dc0d166c3c6833a0fb18113f14c4c022aa862a90e54"
+  },
+  {
+    "path": "services/api/app/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "services/api/app/account_removal.py",
+    "sha256": "4d9643a498b16adbfb8d8f35890bb33c68506b8a707a339d8a373e20ea81cbef"
+  },
+  {
+    "path": "services/api/app/accounts.py",
+    "sha256": "9b07963ef729947bee2e85a2ff5586f230ea07d6e0f5ce9f6544d543421d7b35"
+  },
+  {
+    "path": "services/api/app/accounts_api.py",
+    "sha256": "03577809a3650c0ebfa122ef4a8f76220ebb1e52087f6b8bd163764d0ec8dd5a"
+  },
+  {
+    "path": "services/api/app/admin_api.py",
+    "sha256": "f699e15720bca7143b2918c7535c8d98869e829d269259e2a3cfc9be8f0b9099"
+  },
+  {
+    "path": "services/api/app/admin_cli.py",
+    "sha256": "bf826207c655b769f68d8b98077b20bbfbd3f9f072760b636ef2d84e3a9362f0"
+  },
+  {
+    "path": "services/api/app/adminui/admin.css",
+    "sha256": "12dec93be527e3bcf67faaecc37ebe27ba7179a835b21ea112f26834fb9bb573"
+  },
+  {
+    "path": "services/api/app/adminui/admin.js",
+    "sha256": "a3790f27ee4432acb5e4cb1b4f0e178dedf127a35167b146eb26be2e05aba63a"
+  },
+  {
+    "path": "services/api/app/adminui/index.html",
+    "sha256": "0027852090ef123c0143e8208d0e4b5cacca7bf9fa4d55840669b137b0c95395"
+  },
+  {
+    "path": "services/api/app/appsettings.py",
+    "sha256": "f444f8aba2dc80f11995a520e47fd6153be5f6949eca0e20451c3ebe31c94a7c"
+  },
+  {
+    "path": "services/api/app/auth.py",
+    "sha256": "4ae54494951eb95ca97180c8aac41e3780d746484b44a61b522b8ab6946b5a2d"
+  },
+  {
+    "path": "services/api/app/billing.py",
+    "sha256": "5e9d2bc05f092e4d73ebcd70a3c8ccf728bc9de403ca274414b210b0510462b9"
+  },
+  {
+    "path": "services/api/app/blobstore.py",
+    "sha256": "860ef2e5275ead0de51a9527168e3230b2b77b46ad551697bc9ffea1955fc0da"
+  },
+  {
+    "path": "services/api/app/clock.py",
+    "sha256": "41c3591e0b68c386a4302cf8f01967629f869060deed82e153916a479d966689"
+  },
+  {
+    "path": "services/api/app/config.py",
+    "sha256": "50e3f898181b60125bf49dc8ea0d3aea3b0113824e3d359849f718fceca17c27"
+  },
+  {
+    "path": "services/api/app/database.py",
+    "sha256": "04f96e2320c5df48452040268e1e6f430aa4f9e83b14ff338d963265914d529f"
+  },
+  {
+    "path": "services/api/app/deletions.py",
+    "sha256": "b2785b66f1e37c319afdb001fb43517a8c041c33727b8699538ea14e50b951dc"
+  },
+  {
+    "path": "services/api/app/disk.py",
+    "sha256": "1ede18e70a948d0e10c922ea797b7db4753f8114292ff3bdfce73bbec9a17228"
+  },
+  {
+    "path": "services/api/app/jobs.py",
+    "sha256": "6b582c2f49ad1bb11d0350f41dbd86e4856d1c646de230df66b9c1047e23ac73"
+  },
+  {
+    "path": "services/api/app/main.py",
+    "sha256": "b68d396be461698f4524b062b966075d75b2c23713c513932389566680b5dfaf"
+  },
+  {
+    "path": "services/api/app/maintenance.py",
+    "sha256": "a97520d42e047cf7a6aa8b99b53e67eed862cf27a232babb7f21934f087d1d34"
+  },
+  {
+    "path": "services/api/app/media.py",
+    "sha256": "7b7e31f10aa8bb53df14fcd850c05bbe671c7019d9e02d0854ca412063200c72"
+  },
+  {
+    "path": "services/api/app/ownership.py",
+    "sha256": "70da774eb20c3abc2b95e6f2a2b35e3a66e6a641b7cc4111eebf1c96558938f5"
+  },
+  {
+    "path": "services/api/app/payments.py",
+    "sha256": "458ae90b577ef33ea58db68ded2719e05b6c8c6b3c7843c3f3beed002bf0342e"
+  },
+  {
+    "path": "services/api/app/payments_api.py",
+    "sha256": "69f25e3208818a39e0bc6451a7b8ad07c27a0363fda78d5e1582635351c9b8d5"
+  },
+  {
+    "path": "services/api/app/providers.py",
+    "sha256": "958dabff421c6079a49eff7089291f8d579dda0ab52df32f334d9c4ccd7d0dc9"
+  },
+  {
+    "path": "services/api/app/retention.py",
+    "sha256": "f851eff2da5619b4cd5b1e3f178792acfe76995113ffabf5fd412127b6a7a3a4"
+  },
+  {
+    "path": "services/api/app/s3.py",
+    "sha256": "42e54bbe43dc50812bb3cc350dcbe77217a2641870d52ba401b6ac26e18b1944"
+  },
+  {
+    "path": "services/api/app/schemas.py",
+    "sha256": "4cf23750ab6916d9542c84e350ed0a6188f8ee2b60e1701b62a3cab11b289662"
+  },
+  {
+    "path": "services/api/app/security.py",
+    "sha256": "efdef6c4039fd3e01fb5e439a67e116fe0eb43eedfdffc8e061b6053602116a3"
+  },
+  {
+    "path": "services/api/app/server.py",
+    "sha256": "08d90abfe204727873b7f53d8e66b679f460e3d1cd41f1c2e68d65929887f5d1"
+  },
+  {
+    "path": "services/api/app/stores.py",
+    "sha256": "e21470c66f787486fe70367683ac43674ab8b3c8716a49297e1371d25c011384"
+  },
+  {
+    "path": "services/api/app/vault.py",
+    "sha256": "63265cf0d6739b0182f4a293a4172f619bb6e9b0beccfd7d64d30c1a7a8f93b8"
+  },
+  {
+    "path": "services/api/app/vault_api.py",
+    "sha256": "57f652589f25681dc20f59c4597a8dd4d091dd0f1e77d6f9e09ebb02da4f0bd0"
+  },
+  {
+    "path": "services/api/app/worker.py",
+    "sha256": "cd0131fe8408992dfc830e0e8ed262c2a78cc832307177bd22becab98c9f011f"
+  },
+  {
+    "path": "services/api/pyproject.toml",
+    "sha256": "f8269561c8e6a69f7a02edfb42fc760886283a86ae42aeedf02de6ad935aba3d"
+  },
+  {
+    "path": "services/api/requirements.docker.txt",
+    "sha256": "a1750c00032cc81008886115316e84d12209876afda41e6f40788b08595a33d7"
+  },
+  {
+    "path": "services/api/requirements.lock",
+    "sha256": "16decda9056016fea76ec38b150be4298ce66bcbc5e4c2bd4f18bc2e9132543d"
+  },
+  {
+    "path": "services/api/tests/conftest.py",
+    "sha256": "2c975b3702b0fa35db151d07fbe4039350f7d3d105fffa4a836543715b7fa816"
+  },
+  {
+    "path": "services/api/tests/helpers.py",
+    "sha256": "068f2f5a801901d4a746c3188011fd06ded2cda897237250d67f01436e5a24de"
+  },
+  {
+    "path": "services/api/tests/test_accounts.py",
+    "sha256": "b9cceb2a49309b079e1d5d404b490bcc2abac941274441e5c759e7c08ddd93b1"
+  },
+  {
+    "path": "services/api/tests/test_api.py",
+    "sha256": "2d6dab885dda49df5a53c53bdada12ff0a95cf6d42612dcfaedf2b709ac59d04"
+  },
+  {
+    "path": "services/api/tests/test_followup_fixes.py",
+    "sha256": "ce499930ba11dc743d225cf2cbd6ba167f8d4717f3ef69c7c53fd461a725ec69"
+  },
+  {
+    "path": "services/api/tests/test_full_chain_fixes.py",
+    "sha256": "e5c91d39ab86ac48a566a6effc4dfe3cf2050a9b6a7429eab3087b089c695dbb"
+  },
+  {
+    "path": "services/api/tests/test_packaging.py",
+    "sha256": "3607a60d9fdce1f65a5096e2fbde20203a9b054c41059caab13d8cfdeef2bbc6"
+  },
+  {
+    "path": "services/api/tests/test_payments.py",
+    "sha256": "2c41a25a81411d69634216c094d7e19c4b3e2eccdf3ca81707ef584e0842463f"
+  },
+  {
+    "path": "services/api/tests/test_provider_registry.py",
+    "sha256": "7f7cde9d7cd971aad3e222fa20dc51e689d0bc4127ceed64c848a26e2e30ff0e"
+  },
+  {
+    "path": "services/api/tests/test_providers.py",
+    "sha256": "dbcff41b83b75182fc767430995225d85d9096ddc9b347cf1a8711226769f295"
+  },
+  {
+    "path": "services/api/tests/test_recheck_fixes.py",
+    "sha256": "acbd6b50fb5e2f6b8d5c7d6c7a63959c6960dbbd73fcf8c43637e20f28db8ae4"
+  },
+  {
+    "path": "services/api/tests/test_retention.py",
+    "sha256": "53bea69bbe2dc8049cc058eae42e30f91eb19a761c290291c6077a317b58e2f1"
+  },
+  {
+    "path": "services/api/tests/test_review_fixes.py",
+    "sha256": "187d5a63bf3e4753b42aea133fed275c31e764e93b06a81d8438e99e9d157616"
+  },
+  {
+    "path": "services/api/tests/test_review_regressions.py",
+    "sha256": "316c09431c3ab4bf126b1dbec71d2b5cad5a065347bd5abf81ec8c1aeadd0f09"
+  },
+  {
+    "path": "services/api/tests/test_s3.py",
+    "sha256": "f5f5bd725706b7185b881b5e7eee9ab4d56a546ed200cc3c79b41aab8bb67804"
+  },
+  {
+    "path": "services/api/tests/test_security.py",
+    "sha256": "61837aa29059f673442d6c10cec01173199939b0c5af6a27452bf9be2c015e66"
+  },
+  {
+    "path": "services/api/tests/test_server.py",
+    "sha256": "104c824e2b23a3387fea681f56909dacee745c490d23d9ce3fca28c0e15d3785"
+  },
+  {
+    "path": "services/api/tests/test_upgrade_restore.py",
+    "sha256": "5024ca04417aed8c86603fa983268fc8c52cf9885841582a9ede0b7d608b6234"
+  },
+  {
+    "path": "services/api/tests/test_vault.py",
+    "sha256": "f9f14626197269ab7d57aec6e2f850ea6052957a269be084f332ffc68633f177"
+  },
+  {
+    "path": "services/api/tests/test_vendor_template.py",
+    "sha256": "535e8708eafbbe30e4b5b012b725dcf25eb70633f4f4c42e7be3e9947f0b0cc0"
+  },
+  {
+    "path": "services/api/tests/test_web.py",
+    "sha256": "18a36cf1ed8b1a250efaf176fae8a53b8a7b6a8f50e6ef6da7c06aecd71eea70"
+  },
+  {
+    "path": "services/local-models/README.md",
+    "sha256": "6efe96d750fae45a40c98703689f1e37d7fd233431d6e8c4cbe3d655a8a910ca"
+  },
+  {
+    "path": "services/local-models/fashn-vton/README.md",
+    "sha256": "889cf318aa746912a54bf96a87051769526f55aa100ca555fca1cffe6f329ca6"
+  },
+  {
+    "path": "services/local-models/fashn-vton/e2e_through_api.py",
+    "sha256": "d612491ad2e9066054a724383d32cacf062b63e6a40bd5d318f4762cbeadd66e"
+  },
+  {
+    "path": "services/local-models/fashn-vton/evaluate.py",
+    "sha256": "446eb540fd69574c6e01fa32476e7f6d28cc585eb82cfc5240e0026e89bacb57"
+  },
+  {
+    "path": "services/local-models/fashn-vton/fashn_loader.py",
+    "sha256": "4b66f9d7b045b3c1176650454df7b028d8eef63e6d4c65a1b489cc00ab6c55af"
+  },
+  {
+    "path": "services/local-models/fashn-vton/requirements-gpu.txt",
+    "sha256": "972c6213005648c5bfc8dcda3b7d374d276542bffa9f0b6fd7b65e0029c91310"
+  },
+  {
+    "path": "services/local-models/fashn-vton/requirements.txt",
+    "sha256": "776e90a269f1901341715ac652a55dc978954904e011b5f1633d66a699fd8fa5"
+  },
+  {
+    "path": "services/local-models/fashn-vton/server.py",
+    "sha256": "4da929298f6351961580be3487b1a9b4802facf8175ceccd3d2d5fb33c10c5c1"
+  },
+  {
+    "path": "services/local-models/fashn-vton/tests/test_server.py",
+    "sha256": "fddfe7827ac2adea802dc6d6de6d5ddad9b3633a2eaadce7c27a16cfd4c2e182"
+  },
+  {
+    "path": "services/local-models/fashn-vton/verify_weights.py",
+    "sha256": "c1a894bcc6fc1ce909b1e2fb9d0796d40f932b7c1cde96d7824ffa83707c5a9a"
+  },
+  {
+    "path": "services/worker/README.md",
+    "sha256": "8edc99994880111aeccf98528f7d5d740e8675ce87a88efd57bbb96afe3d8e7b"
+  },
+  {
+    "path": "tools/assets/create-demo.py",
+    "sha256": "43f6b2f0d6379745ab2557d2403508eab43b8f1ff6e9f9f4a82d9e71a8dcc052"
+  },
+  {
+    "path": "tools/assets/create-pwa-icons.py",
+    "sha256": "83f881e5f4d0a20756d737765b7904f344bf1d39b60277a46e72efb3dba036c0"
+  },
+  {
+    "path": "tools/audit-dependencies.py",
+    "sha256": "323486a565f4a4dbbc7f77348e4f6e69d996f3f8a50630ea2a5c318afea68ab5"
+  },
+  {
+    "path": "tools/create-access-token.py",
+    "sha256": "970bb97a8ab9daa02fb07a6db6094a1dc639a2aa2a46ff95e2ab087d08dbdadf"
+  },
+  {
+    "path": "tools/deploy/Caddyfile",
+    "sha256": "63d06710f1394c139d8f9576e47ab360310fd578528159590183cf80cba78d88"
+  },
+  {
+    "path": "tools/dev/check-sigv4.py",
+    "sha256": "683aa6a1c348688103f3a1397ff26fb6566d3bbd7fd9b3c886566b035ae3215a"
+  },
+  {
+    "path": "tools/local-ai/preflight.py",
+    "sha256": "912466bf4945af36f45e26a6961a173b951bfec3796def42b772b296d2b746bf"
+  },
+  {
+    "path": "tools/lock-hashes.py",
+    "sha256": "38ea2a5ba23adeb9c2fec9f14df550097f0f51bd3ebbe580b723f409562fd1fc"
+  },
+  {
+    "path": "tools/package-delivery.py",
+    "sha256": "eda09949b1ac0322b4b9fccd02ada2911b1b2733476a9aaefdef3363216ddd8b"
+  },
+  {
+    "path": "tools/run-api.py",
+    "sha256": "59dcdc11315da7f489b2763686ca8d741588100adffb16c181f06642eb6d57b4"
+  },
+  {
+    "path": "tools/site/capture-screenshots.mjs",
+    "sha256": "7203d0bb4907510eb5767d8b951c2ab3b89954a166c19205b752e675ffe8d4bf"
+  },
+  {
+    "path": "tools/site/render-svg.mjs",
+    "sha256": "a300025b481f7c07fddb422fe859f949755999c43fb858968d6e934fbb68fe21"
+  },
+  {
+    "path": "tools/start-server.py",
+    "sha256": "69b76b58665d2fe88a848c129cb32abdb6cce28d4cd829c45e0467ae8d3091c5"
+  }
+]

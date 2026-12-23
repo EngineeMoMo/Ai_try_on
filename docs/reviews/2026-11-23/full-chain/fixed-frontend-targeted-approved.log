@@ -1,0 +1,54 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on/apps/mobile
+
+ ✓ tests/downloadContext.test.ts > 账号未变化时完成保存 26ms
+ ✓ tests/downloadContext.test.ts > 在info阶段换账号不会提交旧结果 2ms
+ ✓ tests/downloadContext.test.ts > 在download阶段换账号不会提交旧结果 1ms
+ ✓ tests/downloadContext.test.ts > 在stream阶段换账号不会提交旧结果 1ms
+ ✓ tests/downloadContext.test.ts > 在persist阶段换账号不会提交旧结果 1ms
+ ✓ tests/downloadContext.test.ts > 服务切换后再切回也不能继续旧下载 3ms
+ ✓ tests/downloadContext.test.ts > 页面在持久化期间退出会清理未提交的文件 1ms
+ ✓ tests/vaultSync.test.ts > 开启云存储与首次上传 > 设备 A 设置存储密码：照片和衣橱都以密文上传，服务器上看不到明文，并给出恢复码 25ms
+ ✓ tests/vaultSync.test.ts > 开启云存储与首次上传 > 服务器里的衣橱数据不含这台设备的服务地址 10ms
+ ✓ tests/vaultSync.test.ts > 开启云存储与首次上传 > 空衣橱也可以先开启，之后的改动会上传 5ms
+ ✓ tests/vaultSync.test.ts > 开启云存储与首次上传 > 没有写入权限（没开通套餐）时拒绝开启，不改动任何东西 1ms
+ ✓ tests/vaultSync.test.ts > 开启云存储与首次上传 > 云端已经有密钥时不能重复设置 4ms
+ ✓ tests/vaultSync.test.ts > 开启云存储与首次上传 > 存储密码太短被拒绝，云端没有留下密钥 0ms
+ ✓ tests/vaultSync.test.ts > 第二台设备 > 输入存储密码后拉取衣橱；照片在第一次要看时才下载并解密 13ms
+ ✓ tests/vaultSync.test.ts > 第二台设备 > 错误的存储密码：保持锁定，本机数据不变，云端不变 6ms
+ ✓ tests/vaultSync.test.ts > 第二台设备 > 用恢复码也能解锁 4ms
+ ✓ tests/vaultSync.test.ts > 第二台设备 > 本机已有数据、云端也有数据：不自动合并，进入冲突让人选择 5ms
+ ✓ tests/vaultSync.test.ts > 同步与冲突 > 本机没有改动时，云端的新版本被自动拉下来 9ms
+ ✓ tests/vaultSync.test.ts > 同步与冲突 > 两台设备各自改动：后同步的一台进入冲突，两边的数据都没有被改动 9ms
+ ✓ tests/vaultSync.test.ts > 同步与冲突 > 选“保留云端的”：本机变成云端的版本，并回到已同步 10ms
+ ✓ tests/vaultSync.test.ts > 同步与冲突 > 选“保留这台的”：云端被这台的版本替换，照片也补传 12ms
+ ✓ tests/vaultSync.test.ts > 同步与冲突 > 改动写进本机后标记为待同步；防抖后自动同步 5ms
+ ✓ tests/vaultSync.test.ts > 同步与冲突 > 同步中途又有改动：这次结束后再同步一次，不丢 4ms
+ ✓ tests/vaultSync.test.ts > 同步与冲突 > 同时触发多次只跑一次 3ms
+ ✓ tests/vaultSync.test.ts > 出错时 > 空间不足：状态是“空间已满”，本机数据完好，仍标记待同步；空间够了之后能同步 3ms
+ ✓ tests/vaultSync.test.ts > 出错时 > 套餐过期（只读）：不能上传，但能拉取云端数据 5ms
+ ✓ tests/vaultSync.test.ts > 出错时 > 断网：状态是离线，恢复后自动继续 3ms
+ ✓ tests/vaultSync.test.ts > 出错时 > 云端数据被篡改：拒绝应用，本机数据保持原样，并如实说明 7ms
+ ✓ tests/vaultSync.test.ts > 出错时 > 一张照片太大：跳过它并计数，其余照常同步 3ms
+ ✓ tests/vaultSync.test.ts > 出错时 > 示范衣橱不会被同步 3ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 退出期间的编辑持久保留，云端变化=false 6ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 退出期间的编辑持久保留，云端变化=true 5ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 重载后用内容基准发现没有通知过同步器的本机修改 5ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 新设备停止同步前保存全部延迟下载的照片，清空=false 5ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 新设备停止同步前保存全部延迟下载的照片，清空=true 5ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 缺失原图时拒绝清空云端并保留解密密钥 4ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 保存本机副本时发生编辑，不清空云端 5ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 本机不再使用的照片，同步后也从云端删掉 5ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 停止同步并删除云端：服务器被清空，本机数据保留，密钥被清除 3ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 只停止这台设备：云端数据保留 2ms
+ ✓ tests/vaultSync.test.ts > 清理与停止 > 锁定会清除内存中的密钥和记住的密钥 1ms
+ ✓ tests/vaultSync.test.ts > 记住这台设备与改密码 > 勾选“记住”后，下次登录自动解锁并同步；换了账号或服务器则不会 4ms
+ ✓ tests/vaultSync.test.ts > 记住这台设备与改密码 > 不勾选“记住”：下次登录要重新输入存储密码 2ms
+ ✓ tests/vaultSync.test.ts > 记住这台设备与改密码 > 改存储密码：要旧密码；新密码在另一台设备上有效，旧的失效，数据不用重传 9ms
+ ✓ tests/vaultSync.test.ts > 记住这台设备与改密码 > 示例数据不会被误当成真实衣橱上传 0ms
+
+ Test Files  2 passed (2)
+      Tests  45 passed (45)
+   Start at  08:14:52
+   Duration  765ms (transform 281ms, setup 0ms, import 763ms, tests 248ms, environment 0ms)
+

@@ -1,0 +1,76 @@
+# 衣序 Docker 部署。在项目根目录运行：
+#   docker compose -f deploy/docker/compose.yml up -d --build
+# 先创建访问口令文件（见 docs/docker-deployment.md）。
+name: yixu
+
+x-service: &service
+  image: yixu:local
+  build:
+    context: ../..
+    dockerfile: deploy/docker/Dockerfile
+    args:
+      PYTHON_IMAGE: ${YIXU_PYTHON_IMAGE:-python:3.12-slim}
+      NODE_IMAGE: ${YIXU_NODE_IMAGE:-node:22-slim}
+      WEB_STAGE: ${YIXU_WEB_STAGE:-web-built}
+  init: true
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  extra_hosts:
+    # 让容器能用 host.docker.internal 访问宿主机（Docker Desktop 自带；Linux 需要这一行）。只有设置了模型地址才会用到。
+    - "host.docker.internal:host-gateway"
+  pids_limit: 256
+  mem_limit: ${YIXU_MEM_LIMIT:-1g}
+  cpus: ${YIXU_CPUS:-2}
+  volumes:
+    # 必须用命名卷，不要用 Windows/NFS/网络盘的目录挂载：SQLite 的 WAL 模式在那些文件系统上不可靠。
+    - yixu-data:/data
+  secrets:
+    - yixu_access_token
+  environment: &env
+    YIXU_ACCESS_TOKEN_FILE: /run/secrets/yixu_access_token
+    YIXU_RETENTION_DAYS: ${YIXU_RETENTION_DAYS:-30}
+    YIXU_UNATTACHED_MEDIA_HOURS: ${YIXU_UNATTACHED_MEDIA_HOURS:-24}
+    YIXU_MEDIA_QUOTA_MB: ${YIXU_MEDIA_QUOTA_MB:-2048}
+    YIXU_MEDIA_TOTAL_QUOTA_MB: ${YIXU_MEDIA_TOTAL_QUOTA_MB:-10240}
+    YIXU_MEDIA_DISK_RESERVE_MB: ${YIXU_MEDIA_DISK_RESERVE_MB:-64}
+    YIXU_RATE_LIMIT_PER_MINUTE: ${YIXU_RATE_LIMIT_PER_MINUTE:-240}
+    YIXU_UPLOAD_LIMIT_PER_MINUTE: ${YIXU_UPLOAD_LIMIT_PER_MINUTE:-20}
+    YIXU_AUTH_FAILURE_LIMIT: ${YIXU_AUTH_FAILURE_LIMIT:-10}
+    YIXU_CLOUD_CREDIT_LIMIT: ${YIXU_CLOUD_CREDIT_LIMIT:-0}
+    YIXU_TRUST_PROXY: ${YIXU_TRUST_PROXY:-0}
+    YIXU_LOCKOUT_EXEMPTS_VALID_TOKEN: ${YIXU_LOCKOUT_EXEMPTS_VALID_TOKEN:-1}
+    YIXU_LOCAL_MODEL_URL: ${YIXU_LOCAL_MODEL_URL:-}
+    YIXU_LOCAL_MODEL_HTTP_HOSTS: ${YIXU_LOCAL_MODEL_HTTP_HOSTS:-}
+
+services:
+  api:
+    <<: *service
+    ports:
+      # 只发布到本机回环地址。要给手机用，请在本机再放 Tailscale Serve 或 Caddy，不要改成 0.0.0.0。
+      - "127.0.0.1:${YIXU_PORT:-8000}:8000"
+
+  worker:
+    <<: *service
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # 任务进程没有端口：检查任务进程是否仍在运行。
+      # The pattern is built at run time so this check's own command line does not match itself.
+      test: ["CMD", "python", "-c", "import os,sys; w=b'app.'+b'worker'; sys.exit(0 if any(w in open('/proc/'+p+'/cmdline','rb').read() for p in os.listdir('/proc') if p.isdigit()) else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  yixu-data:
+
+secrets:
+  yixu_access_token:
+    file: ${YIXU_TOKEN_FILE:-./secrets/access-token.txt}

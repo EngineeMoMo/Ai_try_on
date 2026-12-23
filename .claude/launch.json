@@ -1,0 +1,30 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "yixu-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "yixu-api-check",
+      "runtimeExecutable": "services/api/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-u", "tools/run-api.py", "--smoke-test"],
+      "port": 8000
+    },
+    {
+      "name": "yixu-site",
+      "runtimeExecutable": "services/api/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8040", "--bind", "127.0.0.1"],
+      "port": 8040,
+      "url": "http://localhost:8040"
+    },
+    {
+      "name": "yixu-single-origin",
+      "runtimeExecutable": "services/api/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-u", "tools/run-api.py", "--smoke-test", "--web-root", "apps/mobile/dist/build/h5", "--port", "8010"],
+      "port": 8010
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# 与 compose.caddy.yml 配合。{$YIXU_SITE_ADDRESS} 例如 https://192.168.1.50 或 https://yixu.example.com
+{$YIXU_SITE_ADDRESS} {
+	# 局域网/IP 地址用 Caddy 自己的 CA 签发；有公网域名时可删除这一行，让 Caddy 自动申请证书。
+	tls internal
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy api:8000
+}

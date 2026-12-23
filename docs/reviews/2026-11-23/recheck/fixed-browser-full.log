@@ -1,0 +1,52 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on/apps/mobile
+
+ ❯ e2e/admin.e2e.ts (10 tests | 1 failed) 6074ms
+     × 生成兑换码只显示一次，列表里只有末四位 145ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  e2e/admin.e2e.ts > 管理员后台 > 生成兑换码只显示一次，列表里只有末四位
+AssertionError: expected '用户\t套餐状态\t已用 / 额度\t最近登录\t操作\nshopper\…' to contain '…W5MT'
+
+- Expected
++ Received
+
+- …W5MT
++ 用户	套餐状态	已用 / 额度	最近登录	操作
++ shopper	未开通	0 KB / 0 KB	2026/11/23 05:24:22	
++ 停用
++ 生成重置码
++ 重置密码
++ 开通所选套餐
++ 指定额度
++
++ plainuser	未开通	0 KB / 0 KB	2026/11/23 05:24:21	
++ 停用
++ 生成重置码
++ 重置密码
++ 开通所选套餐
++ 指定额度
++
++ root 管理员	未开通	0 KB / 0 KB	2026/11/23 05:24:22	
++ 停用
++ 重置密码
++ 开通所选套餐
++ 指定额度
+
+ ❯ e2e/admin.e2e.ts:118:61
+    116|     await tab('用户'); await tab('兑换码与邀请码')
+    117|     expect(await page.locator('pre.codes').count()).toBe(0)
+    118|     expect(await page.locator('table').first().innerText()).toContain(…
+       |                                                             ^
+    119|   })
+    120|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 11 passed | 1 skipped (13)
+      Tests  1 failed | 96 passed | 7 skipped (104)
+   Start at  05:23:13
+   Duration  96.92s (transform 166ms, setup 0ms, import 3.45s, tests 91.82s, environment 1ms)
+

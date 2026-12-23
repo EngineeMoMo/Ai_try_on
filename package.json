@@ -1,0 +1,38 @@
+{
+  "name": "yixu-wardrobe",
+  "private": true,
+  "version": "0.1.0",
+  "engines": { "node": ">=22.12.0" },
+  "overrides": {
+    "@babel/core": "7.29.13",
+    "@intlify/core-base": "11.4.23",
+    "@intlify/message-resolver": "9.1.11",
+    "@vue/server-renderer": "3.5.46",
+    "vue": "3.5.46",
+    "adm-zip": "0.6.1",
+    "body-parser": "1.20.9",
+    "cookie": "0.7.2",
+    "esbuild": "0.25.12",
+    "minimatch@>=7.0.0 <11.0.1": "11.0.9",
+    "path-to-regexp@<0.1.13": "0.1.13",
+    "postcss": "8.5.33",
+    "postcss-selector-parser@<6.1.5": "6.1.6",
+    "qs": "6.17.1",
+    "send@<0.19.0": "0.19.2",
+    "source-map-js": "1.2.4",
+    "vite": "6.4.6",
+    "@vitejs/plugin-legacy": "6.1.1",
+    "@vitejs/plugin-vue-jsx": "4.2.0"
+  },
+  "workspaces": [
+    "apps/mobile"
+  ],
+  "scripts": {
+    "dev": "npm run dev:h5 --workspace @yixu/mobile",
+    "build": "npm run build:h5 --workspace @yixu/mobile",
+    "build:app": "npm run build:app --workspace @yixu/mobile",
+    "typecheck": "npm run typecheck --workspace @yixu/mobile",
+    "test": "npm run test --workspace @yixu/mobile",
+    "test:e2e": "npm run build && npm run test:e2e --workspace @yixu/mobile"
+  }
+}

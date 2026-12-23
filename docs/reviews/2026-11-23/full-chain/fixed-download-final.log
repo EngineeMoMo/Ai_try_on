@@ -1,0 +1,16 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on/apps/mobile
+
+ ✓ tests/downloadContext.test.ts > 账号未变化时完成保存 23ms
+ ✓ tests/downloadContext.test.ts > 在info阶段换账号不会提交旧结果 1ms
+ ✓ tests/downloadContext.test.ts > 在download阶段换账号不会提交旧结果 1ms
+ ✓ tests/downloadContext.test.ts > 在stream阶段换账号不会提交旧结果 1ms
+ ✓ tests/downloadContext.test.ts > 在persist阶段换账号不会提交旧结果 1ms
+ ✓ tests/downloadContext.test.ts > 服务切换后再切回也不能继续旧下载 1ms
+ ✓ tests/downloadContext.test.ts > 页面在持久化期间退出会清理未提交的文件 1ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  08:39:19
+   Duration  498ms (transform 123ms, setup 0ms, import 343ms, tests 30ms, environment 0ms)
+

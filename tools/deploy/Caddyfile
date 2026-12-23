@@ -1,0 +1,17 @@
+# 参考配置：Caddy 在本机终止 TLS，转发到衣序服务（只监听 127.0.0.1:8000）。
+# 与 `python tools/start-server.py --trust-proxy` 配合。详见 docs/deployment.md。
+# 先把下面的地址改成你自己的，再用 `caddy run --config tools/deploy/Caddyfile` 启动。
+
+# 方案一：局域网。给电脑固定内网 IP；Caddy 自签证书，手机必须信任 Caddy 根证书。
+https://192.168.1.50 {
+	tls internal
+	encode gzip
+	reverse_proxy 127.0.0.1:8000
+}
+
+# 方案二：你自己的域名（电脑需要能被公网访问，证书由 Caddy 自动申请续期）。
+# 这会把私人服务放到公网，请先读完 docs/deployment.md 的「上线前检查」。
+# yixu.example.com {
+# 	encode gzip
+# 	reverse_proxy 127.0.0.1:8000
+# }

@@ -1,0 +1,541 @@
+{
+  "source": "https://api.osv.dev/v1/querybatch",
+  "packages_checked": 74,
+  "inventory": [
+    {
+      "name": "annotated-doc",
+      "version": "0.0.5",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "annotated-doc",
+      "version": "0.0.7",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.23",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "click",
+      "version": "8.5.0",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "click",
+      "version": "8.5.1",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "contourpy",
+      "version": "1.4.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "cycler",
+      "version": "0.12.1",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "einops",
+      "version": "0.8.2",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "fashn-human-parser",
+      "version": "0.1.1",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "fastapi",
+      "version": "0.162.0",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "fastapi",
+      "version": "0.165.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "filelock",
+      "version": "4.2.4",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "fonttools",
+      "version": "4.68.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "hf-xet",
+      "version": "1.8.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "httpcore",
+      "version": "1.0.9",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "httpcore2",
+      "version": "2.16.2",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "httpx",
+      "version": "0.28.1",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "httpx2",
+      "version": "2.16.2",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "huggingface-hub",
+      "version": "2.4.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "jinja2",
+      "version": "3.1.6",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "kiwisolver",
+      "version": "1.5.1",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "markdown-it-py",
+      "version": "4.3.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "markupsafe",
+      "version": "3.0.3",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "matplotlib",
+      "version": "3.11.2",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "mpmath",
+      "version": "1.3.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "networkx",
+      "version": "3.7",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.4",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "opencv-python",
+      "version": "5.1.0.95",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.45.2",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pip",
+      "version": "26.3",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "protobuf",
+      "version": "7.36.2",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.2",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.2",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.5",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pygments",
+      "version": "2.21.0",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pyparsing",
+      "version": "3.3.3",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pytest",
+      "version": "9.2.0",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.33",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.34",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.4",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "regex",
+      "version": "2026.11.19",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "rich",
+      "version": "15.0.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "safetensors",
+      "version": "0.8.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "setuptools",
+      "version": "84.2.1",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "shellingham",
+      "version": "1.5.4",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "sympy",
+      "version": "1.14.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "torch",
+      "version": "2.13.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements-gpu.txt"
+      ]
+    },
+    {
+      "name": "torchvision",
+      "version": "0.28.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements-gpu.txt"
+      ]
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "transformers",
+      "version": "5.24.0",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "truststore",
+      "version": "0.10.5",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "typer",
+      "version": "0.29.2",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.4",
+      "locks": [
+        "services/api/requirements.lock"
+      ]
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6",
+      "locks": [
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.54.0",
+      "locks": [
+        "services/api/requirements.lock",
+        "services/local-models/fashn-vton/requirements.txt"
+      ]
+    }
+  ],
+  "affected_packages": [],
+  "scope": "Pinned Python packages; excludes model weights, drivers, operating system, and untracked source checkouts."
+}

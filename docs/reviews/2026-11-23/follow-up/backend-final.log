@@ -1,0 +1,5 @@
+{"finding": "F01", "stale_request_status": 204, "stale_password_accepted": true, "recovered_password_accepted": false, "recovered_session_valid": false}
+.{"finding": "F02", "statuses": [200, 200], "active_admins": 0}
+.{"finding": "F04", "unrelated_writer_blocked_during_existence_probe": true, "reads_available": true, "busy_timeout_ms_for_probe": 25, "real_s3_used": false}
+.
+3 passed in 1.23s

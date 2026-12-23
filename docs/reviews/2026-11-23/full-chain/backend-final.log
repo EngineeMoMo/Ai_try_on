@@ -1,0 +1,5 @@
+{"finding": "C02", "status": "submission_unknown", "output_media_ids": [], "reserved_bytes": 0, "output_deleted_by_retention": true}
+.{"finding": "C03", "simulated_free_above_reserved": 64, "media_status": 507, "vault_status": 201, "local_vault_bytes": 512, "reserved_result_bytes": 3072}
+.{"finding": "C04", "health_finished_while_writer_held": false, "health_delay_seconds": 0.531}
+.
+3 passed in 2.88s

@@ -1,0 +1,17 @@
+page, :root {
+  --paper: #f8fafc;
+  --white: #ffffff;
+  --ink: #172337;
+  --muted: #566479;
+  --accent: #344b9b;
+  --accent-soft: #e6ebf8;
+  --line: #e3e8ef;
+  --success: #287565;
+  --danger: #a9374b;
+  --serif: 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: -apple-system, BlinkMacSystemFont, 'HarmonyOS Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}

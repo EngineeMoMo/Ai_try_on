@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>衣序 · 管理后台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="top">
+    <strong>衣序 · 管理后台</strong>
+    <span id="who" class="muted"></span>
+    <button id="logout" class="link" hidden>退出登录</button>
+  </header>
+
+  <main id="login" class="card narrow" hidden>
+    <h1>管理员登录</h1>
+    <p class="muted">只有管理员账号可以进入。第一个管理员要用命令行创建：<code>python -m app.admin_cli create-admin 用户名</code></p>
+    <form id="login-form" autocomplete="on">
+      <label>用户名<input name="username" autocomplete="username" required maxlength="64"></label>
+      <label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <button class="primary" type="submit">登录</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="agreement" class="card agreement-card" hidden>
+    <h1 tabindex="-1">衣序用户协议</h1>
+    <p>使用账号服务前，请阅读本协议。不同意可以退出登录。</p>
+    <p id="agreement-version" class="muted"></p>
+    <div id="agreement-text"></div>
+    <label class="check"><input id="agreement-check" type="checkbox">我已阅读并同意《衣序用户协议》</label>
+    <button class="primary" id="agreement-accept" disabled>同意并继续</button>
+    <button id="agreement-decline">不同意，退出登录</button>
+    <p class="error" id="agreement-error" role="alert"></p>
+  </main>
+
+  <div id="app" hidden>
+    <nav id="tabs" aria-label="后台栏目"></nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="admin.js" defer></script>
+</body>
+</html>

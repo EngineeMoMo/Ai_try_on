@@ -1,0 +1,102 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on/apps/mobile
+
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 首次打开的空衣橱 355ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 示例衣橱的每个页面 1709ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 对话框 825ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 手机宽度（375px，底部导航） 2192ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 所有屏幕都没有违规（共 16 屏） 1ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 只用 Tab：能依次走到页头、导航和页面里的按钮，不会掉到页面外 122ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 焦点所在处有清楚的外框 27ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > Enter 和 空格 都能按下按钮：切换页面 45ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 选择列表（季节）：Enter 打开、方向键移动、Enter 选定，焦点回到原按钮 1088ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 对话框：用键盘打开，焦点进入对话框，Tab 不会跑出去，Esc 关闭并回到原来的按钮 227ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 确认框（删除衣物）：Enter 打开后不会立刻被自己的“抬起”键确认；焦点在里面，Esc 取消，焦点在“删除”上按 Enter 才确认；消息会被朗读 2152ms
+stdout | e2e/a11y.e2e.ts
+
+
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 整个过程没有页面错误 0ms
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 在“我的”里连接服务：显示 1 项模型能力可用 671ms
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 添加一件衣物（针织衫插画） 287ms
+ × e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 试衣间 → AI 试穿 → 添加本人照片，选衣物，勾选同意，生成 30658ms
+   → locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByText('确认生成') to be visible[22m
+
+ × e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 任务由 worker 交给真实模型，约半分钟内完成 120001ms
+   → Test timed out in 120000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ × e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 保存 / 查看：结果图是 576×864，标明“AI生成结果”，并能与原照片对比 30001ms
+   → locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('uni-button').filter({ hasText: '保存 / 查看' })[22m
+
+ × e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 结果的本机副本可以删除，不影响服务端任务 30003ms
+   → locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('uni-button').filter({ hasText: '返回素材选择' })[22m
+
+ ✓ e2e/tryon-model.e2e.ts > AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型 > 整个过程没有页面错误、控制台错误或外部请求 1ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 设备 A：连接服务、登录、导入两张照片，开启云存储并拿到恢复码 2380ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 服务器上只有密文：照片不是 JPEG，衣橱数据里读不到名字，管理员也看不到 223ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 设备 B：登录后是锁定的；错误的存储密码解不开；正确的能解开并看到衣橱和照片 3350ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > B 改了名字，几秒后自动同步；A 点“立即同步”就看到 3286ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 两边都改：A 断网时改了，B 同步后，A 联网会看到冲突弹窗，选“保留云端的”后一致 4065ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 忘记存储密码：用恢复码在新设备上解锁 771ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 改存储密码后：旧密码在新设备上失效，新密码有效 5751ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 删除云端数据：服务器清空，A 的本地数据还在 233ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 忘记密码：管理员生成一次性重置码，用户在界面里设置新密码后登录；旧密码失效 1236ms
+ ✓ e2e/vault.e2e.ts > 云存储：两台设备 > 整个过程没有页面错误、控制台错误或外部请求 0ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 打开后是空衣橱，没有示例数据 334ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 通过真实文件选择器导入三件衣物并编辑名称 260ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 选两件保存为搭配，并安排到今天 268ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 计划不计穿着；点“今天穿过了”后才记录 26ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 统计页反映实际穿着：近30天 1 次 68ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 全选后批量设为喜欢，统计更新 187ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 刷新后数据与照片仍在 133ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 导出加密备份：文件里没有明文 1479ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 导出时界面显示进度条；点“取消”会停下，没有下载，也没有改动 1231ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 没有搭配引用的衣物可删除；被引用的受保护 484ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 用错误密码恢复会失败且不改动现有衣橱 1641ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 用正确密码恢复，衣物回到 3 件 1621ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 恢复后遗留的旧照片能被识别并清理 135ms
+ ✓ e2e/flow.e2e.ts > 主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统计 → 批量 → 备份恢复 > 整个流程没有页面错误、控制台错误或失败请求 1ms
+ ✓ e2e/full-chain.e2e.ts > rejects an old in-flight result after switching accounts without saving or syncing it 2711ms
+ ✓ e2e/full-chain.e2e.ts > preserves lazy photos locally before deleting the cloud vault 2769ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 导入三张在不同背景上的衣服照片（床单、桌面、白墙） 946ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 放进搭配台后自动抠图：三件都抠出来，质量不是“差”，并启用 1347ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 抠图只做一次：刷新后直接使用保存好的抠图，不再重做 1634ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > “调整抠图”能打开，显示原照片和抠图效果，并能保存新的设置 472ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 加密备份再恢复后，抠图仍然对应得上，搭配台还在用抠图 2926ms
+ ✓ e2e/cutout.e2e.ts > 自动抠图：像手机拍的照片 > 整个流程没有页面错误、控制台错误、失败请求或外部请求 0ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 选择文件 → 预览（可导入 3，有问题 2，原因说清楚）→ 导入 649ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 标签筛选：点标签只留下有它的；多个标签是“并且”；清除后恢复；搜索也能搜到标签 227ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 在衣物里改标签：新增、去掉，保存后筛选条跟着变；常用标签可以一键加上 244ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 标签太长或太多：不保存并说明 2922ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 批量：给选中的衣物加标签、再移除另一个标签 134ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 导出的表格里有标签列；把导出的文件再导入，全部被识别为重复而跳过 295ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 撤销：导入后立刻撤销，只移除刚导入的 119ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > Excel 在中文系统保存的 GBK 文件也能读 47ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 文件有问题：缺少名称列、引号坏掉、空文件，都给出能照着改的提示，不会导入 156ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > “下载导入模板”：文件里有列名和两件示例 105ms
+ ✓ e2e/tags-import.e2e.ts > 从表格导入 > 整个过程没有页面错误、控制台错误或外部请求 0ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 未登录先看到登录页；普通用户不能进入后台 1081ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 错误密码有提示；管理员登录进入概览 414ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 创建套餐，创建用户，用户提交申请，管理员确认收款后用户的套餐生效 724ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 标记退款：订单显示已退款，用户的套餐被收回（用户的数据不受影响），再点“收回套餐”入口随之消失 222ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 套餐可以设在线价格；用户行能生成一次性重置码（只显示一次，管理员账号没有这个按钮） 292ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 开关服务器存储和注册方式：保存后公开配置立刻变化 166ms
+ × e2e/admin.e2e.ts > 管理员后台 > 生成兑换码只显示一次，列表里只有末四位 145ms
+   → expected '用户\t套餐状态\t已用 / 额度\t最近登录\t操作\nshopper\…' to contain '…Q5YZ'
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 审计里有管理员动作，没有任何密码 39ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 异常处理显示数量和等待时间，能够运行到期重试 121ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 退出登录后回到登录页，旧会话不能再用 35ms
+ ✓ e2e/admin.e2e.ts > 管理员后台 > 整个过程没有页面错误、控制台错误或外部请求 1ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 衣物卡片上显示前两个标签，更多的显示“+N” 226ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 列出所有标签（含想买清单），大小写不同的算一个 106ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 重命名：所有用到它的衣物（含想买清单）一起改 87ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 改成已有的标签：先提示会合并，确认后两个并成一个 148ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 空的名称被拒绝，什么都不改 344ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 删除：确认后从所有衣物上去掉，衣物还在 76ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 刷新后修改仍在，筛选条也跟着变 103ms
+ ✓ e2e/tag-manage.e2e.ts > 管理标签 > 整个过程没有页面错误或外部请求 0ms

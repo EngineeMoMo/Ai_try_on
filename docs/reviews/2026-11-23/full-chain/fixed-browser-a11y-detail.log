@@ -1,0 +1,53 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on/apps/mobile
+
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 首次打开的空衣橱 313ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 示例衣橱的每个页面 1541ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 对话框 753ms
+ ✓ e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 手机宽度（375px，底部导航） 2074ms
+ × e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 所有屏幕都没有违规（共 16 屏） 4ms
+   → expected { '试衣间·搭配台': [ 'color-contrast' ] } to deeply equal {}
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 只用 Tab：能依次走到页头、导航和页面里的按钮，不会掉到页面外 93ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 焦点所在处有清楚的外框 17ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > Enter 和 空格 都能按下按钮：切换页面 29ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 选择列表（季节）：Enter 打开、方向键移动、Enter 选定，焦点回到原按钮 1031ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 对话框：用键盘打开，焦点进入对话框，Tab 不会跑出去，Esc 关闭并回到原来的按钮 197ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 确认框（删除衣物）：Enter 打开后不会立刻被自己的“抬起”键确认；焦点在里面，Esc 取消，焦点在“删除”上按 Enter 才确认；消息会被朗读 2105ms
+ ✓ e2e/a11y.e2e.ts > 键盘操作 > 整个过程没有页面错误 0ms
+stdout | e2e/a11y.e2e.ts
+[试衣间·搭配台] serious color-contrast ×1: Elements must meet minimum color contrast ratio thresholds
+    .button-hover.nav-item:nth-child(2) > uni-text > span  <span>衣橱</span>
+      Fix any of the following: |   Element has insufficient color contrast of 4.46 (foreground color: #566479, background color: #dedede, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  e2e/a11y.e2e.ts > 自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践） > 所有屏幕都没有违规（共 16 屏）
+AssertionError: expected { '试衣间·搭配台': [ 'color-contrast' ] } to deeply equal {}
+
+- Expected
++ Received
+
+- {}
++ {
++   "试衣间·搭配台": [
++     "color-contrast",
++   ],
++ }
+
+ ❯ e2e/a11y.e2e.ts:88:124
+     86|   it('所有屏幕都没有违规（共 16 屏）', () => {
+     87|     expect(Object.keys(found).length).toBe(16)
+     88|     expect(Object.fromEntries(Object.entries(found).filter(([, v]) => …
+       |                                                                                                                            ^
+     89|   })
+     90| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 passed (12)
+   Start at  08:36:44
+   Duration  10.07s (transform 36ms, setup 0ms, import 228ms, tests 9.74s, environment 0ms)
+

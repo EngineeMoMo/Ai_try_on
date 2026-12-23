@@ -1,0 +1,130 @@
+[
+  {
+    "path": "services/api/app/database.py",
+    "sha256": "59c181a325dc54c64b941e76c2c930c2a4ff9114d81132562297fea1bc107b79"
+  },
+  {
+    "path": "services/api/app/accounts.py",
+    "sha256": "51e09d1b16f645d5aabc863ab4b9426294fb88c594d58e8b05f4de6d51591cdf"
+  },
+  {
+    "path": "services/api/app/admin_cli.py",
+    "sha256": "651bdd8003f1d8799a894d6859057e5272d47aab98f84bf58ed10998ab65aaa4"
+  },
+  {
+    "path": "services/api/app/main.py",
+    "sha256": "98f8d88ef5a5e4fc70808886fe5bd75a73bfa78f3109e9619223424eca0c248f"
+  },
+  {
+    "path": "services/api/app/config.py",
+    "sha256": "50e3f898181b60125bf49dc8ea0d3aea3b0113824e3d359849f718fceca17c27"
+  },
+  {
+    "path": "services/api/app/media.py",
+    "sha256": "25ac7895f90f3f8a5735bb80226f3d70ee1e88c03239f0a0b11d31875a9fefb9"
+  },
+  {
+    "path": "services/api/app/jobs.py",
+    "sha256": "6b582c2f49ad1bb11d0350f41dbd86e4856d1c646de230df66b9c1047e23ac73"
+  },
+  {
+    "path": "services/api/app/worker.py",
+    "sha256": "00a6cb9993d09260f39640472ca927bca72fcb490bf01c36d48b65bcf81955dd"
+  },
+  {
+    "path": "services/api/app/vault.py",
+    "sha256": "bbd2ef829be72b288f38945146a7d57320e329c8fca2218eb7f8d79d3d5c74f0"
+  },
+  {
+    "path": "services/api/app/vault_api.py",
+    "sha256": "8a69bc285b69e5c00f37ceab9b1b75aabe0fb32b4f268fd06388bac9ee6a77bd"
+  },
+  {
+    "path": "services/api/app/admin_api.py",
+    "sha256": "107acf6c1bfdbc13b79e6e3bf5066c0ceb530477d689a28c19f68343c1890990"
+  },
+  {
+    "path": "services/api/app/schemas.py",
+    "sha256": "4cf23750ab6916d9542c84e350ed0a6188f8ee2b60e1701b62a3cab11b289662"
+  },
+  {
+    "path": "apps/mobile/src/repositories/state.ts",
+    "sha256": "eef0b6b72bd1a5c01a10cdce0fb3ae226951a8dedff809366f0352420f693262"
+  },
+  {
+    "path": "apps/mobile/src/stores/wardrobe.ts",
+    "sha256": "05a7d44f450b41affcb9ec5f1eabc08945af3d68ccb92a9df994576e2cb19041"
+  },
+  {
+    "path": "apps/mobile/src/platform/vaultSync.ts",
+    "sha256": "cdbadc82c1756670862df970d027a08b896b565ef51c866cf27761369323fcf1"
+  },
+  {
+    "path": "apps/mobile/public/sw.js",
+    "sha256": "ef5e9ecc55e73dee28be41af1316e96cd69d3102efdafa368b219d94f29b6f9c"
+  },
+  {
+    "path": "apps/mobile/src/platform/vaultTransport.ts",
+    "sha256": "26a3ef52b148b01a3f32f6dd8b4a4a1fbf52e50670da9be7d93f553f5c40351e"
+  },
+  {
+    "path": "apps/mobile/src/platform/submission.ts",
+    "sha256": "d5311200cec07f9bdb63ed360e2a892a8b4ce6409c0c83bf2886da595bd1985b"
+  },
+  {
+    "path": "apps/mobile/src/pages/fitting/FittingPage.vue",
+    "sha256": "9d53850fe7f511f2449631f651c00f86afdf5bdad8fa9ec61a2d0f2b91e46b99"
+  },
+  {
+    "path": "services/local-models/fashn-vton/server.py",
+    "sha256": "82f768075a19fc530f5f1d587f041ffca5b118aae8e14937253705071b4aea49"
+  },
+  {
+    "path": "services/local-models/fashn-vton/requirements.txt",
+    "sha256": "776e90a269f1901341715ac652a55dc978954904e011b5f1633d66a699fd8fa5"
+  },
+  {
+    "path": "services/local-models/fashn-vton/requirements-gpu.txt",
+    "sha256": "972c6213005648c5bfc8dcda3b7d374d276542bffa9f0b6fd7b65e0029c91310"
+  },
+  {
+    "path": "services/local-models/fashn-vton/README.md",
+    "sha256": "b8a5851fa831dd92566248109aee70c66a030ebc0203588a7d0d96772d8f6b76"
+  },
+  {
+    "path": "services/local-models/fashn-vton/fashn_loader.py",
+    "sha256": "4b66f9d7b045b3c1176650454df7b028d8eef63e6d4c65a1b489cc00ab6c55af"
+  },
+  {
+    "path": "services/api/tests/test_accounts.py",
+    "sha256": "bb52bddb5e386b1866f410759c77f7261d2a65b67c864985e4e7b3782f68f7c2"
+  },
+  {
+    "path": "services/api/tests/test_payments.py",
+    "sha256": "da442e8de1150fcf80acaaa45a8e213f9faa82b0251ab923a1ab42da81c78f02"
+  },
+  {
+    "path": "services/api/tests/test_recheck_fixes.py",
+    "sha256": "acbd6b50fb5e2f6b8d5c7d6c7a63959c6960dbbd73fcf8c43637e20f28db8ae4"
+  },
+  {
+    "path": "apps/mobile/tests/recheckFixes.test.ts",
+    "sha256": "70966a2e5f84ab43e2013659d1dafb9968dab34a1ee5b41ea77cf13ac6b32ab4"
+  },
+  {
+    "path": "apps/mobile/e2e/recheck.e2e.ts",
+    "sha256": "28335c54fea12e009e40ea02a517a52ec83270d789f43c4ce3e1c83fc35aaf51"
+  },
+  {
+    "path": "services/local-models/fashn-vton/tests/test_server.py",
+    "sha256": "9150d66977986caede648f7235094ab7d1bfbb5309c2c5699732567217af571e"
+  },
+  {
+    "path": "docs/deployment.md",
+    "sha256": "7f4bf2646b97e82ae5a9d91c14c6110c97f791b54544af56012ee93de5cda4ac"
+  },
+  {
+    "path": "docs/storage-design.md",
+    "sha256": "5c1cb2f5f0237d746f1824e776cd8d9ba04d57d879e0486af1ac3d1085dc989e"
+  }
+]

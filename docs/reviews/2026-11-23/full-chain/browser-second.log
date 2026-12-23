@@ -1,0 +1,63 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on
+
+ × docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > saves and syncs a previous account result after the account has changed 32515ms
+   → locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('uni-button').filter({ hasText: '完成' }).last()[22m
+[2m    - locator resolved to <uni-button id="" role="button" tabindex="-1" class="primary" disabled="true" data-v-da3998a8="" aria-disabled="true">完成</uni-button>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not enabled[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not enabled[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    59 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is not enabled[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+
+ ✓ docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > purges the only photo copy while promising local data is unaffected 2908ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > saves and syncs a previous account result after the account has changed
+TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('uni-button').filter({ hasText: '完成' }).last()
+    - locator resolved to <uni-button id="" role="button" tabindex="-1" class="primary" disabled="true" data-v-da3998a8="" aria-disabled="true">完成</uni-button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 100ms
+    59 × waiting for element to be visible, enabled and stable
+       - element is not enabled
+     - retrying click action
+       - waiting 500ms
+
+ ❯ docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts:113:37
+    111|     await page.locator('[aria-label="恢复码"]').waitFor()
+    112|     await page.getByText('我已经把恢复码保存好了').click()
+    113|     await button(page, '完成').last().click()
+       |                                     ^
+    114|     releaseDownload()
+    115|     await expect.poll(async () => page.evaluate(() => JSON.parse(local…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { log: [ '  - waiting for locator(\'uni-button\').filter({ hasText: \'完成\' }).last()', '    - locator resolved to <uni-button id="" role="button" tabindex="-1" class="primary" disabled="true" data-v-da3998a8="" aria-disabled="true">完成</uni-button>', '  - attempting click action', '    2 × waiting for element to be visible, enabled and stable', '      - element is not enabled', '    - retrying click action', '    - waiting 20ms', '    2 × waiting for element to be visible, enabled and stable', '      - element is not enabled', '    - retrying click action', '      - waiting 100ms', '    59 × waiting for element to be visible, enabled and stable', '       - element is not enabled', '     - retrying click action', '       - waiting 500ms' ] }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  07:47:59
+   Duration  40.34s (transform 66ms, setup 0ms, import 379ms, tests 39.83s, environment 0ms)
+

@@ -1,0 +1,160 @@
+{
+  "date": "2026-11-23",
+  "timezone": "America/New_York",
+  "kind": "full-chain-remediation",
+  "business_code_modified": true,
+  "deployed_to_existing_service": false,
+  "git_commit_created": false,
+  "fixed_findings": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06"
+  ],
+  "database_schema": 9,
+  "improvements": [
+    "Browser CI with Chromium fallback",
+    "Admin exception queues and recorded payment review",
+    "Paged inventory and bounded S3 verification cache",
+    "Current delivery and deployment documentation",
+    "Navigation pressed-state contrast",
+    "Admin stale-page response protection"
+  ],
+  "tests": {
+    "api": {
+      "passed": 423,
+      "failed": 0,
+      "skipped": 0,
+      "log": "fixed-api-full-02.log"
+    },
+    "frontend": {
+      "passed": 334,
+      "failed": 0,
+      "skipped": 0,
+      "files": 25,
+      "log": "fixed-frontend-final-02.log"
+    },
+    "model_http": {
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "engine": "fake",
+      "log": "fixed-model-http-02.log"
+    },
+    "browser": {
+      "passed": 108,
+      "failed": 0,
+      "skipped": 0,
+      "files": 14,
+      "real_gpu_chain_tests": 7,
+      "model_steps": 10,
+      "log": "fixed-browser-final-02.log"
+    },
+    "total_passed": 883,
+    "total_failed": 0,
+    "total_skipped": 0,
+    "new_vs_previous_baseline": {
+      "api": 13,
+      "frontend": 23,
+      "browser": 4,
+      "total": 40
+    },
+    "meaning": "Regression assertions verify corrected behavior; subset reruns are not counted again."
+  },
+  "typecheck": {
+    "passed": true,
+    "log": "fixed-typecheck-complete.log"
+  },
+  "builds": {
+    "h5": {
+      "passed": true,
+      "log": "fixed-build-h5-final-03.log"
+    },
+    "app_resources": {
+      "passed": true,
+      "log": "fixed-build-app-final-02.log",
+      "apk": false
+    },
+    "docker": {
+      "passed": true,
+      "image": "yixu:fullchain-complete-20261123",
+      "manifest_digest": "sha256:2fe8e7265f06d0255fc27d1a385ef1be5eb6656b6961d59b108451bd4d74ed4e",
+      "log": "fixed-docker-complete.log"
+    }
+  },
+  "container_validation": {
+    "uid": 10001,
+    "schema_8_to_9": "passed",
+    "schema_9_cold_restore": "passed",
+    "login_and_existing_media": "passed",
+    "encrypted_vault": "passed",
+    "reserved_capacity_preserved": "passed",
+    "queued_job_and_idempotency": "passed",
+    "restored_copy_independent": true,
+    "built_h5_and_csp": "passed",
+    "integrity_check": "ok",
+    "network": "none",
+    "provider": "isolated stub; real GPU covered separately",
+    "passed": true,
+    "readonly_root": true,
+    "temporary_memory_data": true,
+    "log": "fixed-container-complete.log",
+    "script": "verify_fixed_container.py"
+  },
+  "browser_observations": [
+    {
+      "finding": "C06",
+      "savedResultCount": 0,
+      "syncedIntoNextAccount": false
+    },
+    {
+      "finding": "C05",
+      "localRecords": 1,
+      "localPhotoFiles": 1,
+      "cloudPhotoFiles": 0,
+      "userVisible": "照片可读"
+    }
+  ],
+  "ci": {
+    "yaml_validated": true,
+    "browser_tests_configured": true,
+    "github_hosted_executed": false,
+    "log": "fixed-ci-validation-final.log"
+  },
+  "dependency_audit": {
+    "rerun": false,
+    "dependency_files_changed": false,
+    "prior_record": "../follow-up/FIXED_VALIDATION.json"
+  },
+  "original_evidence": {
+    "files_checked": 19,
+    "mismatches": []
+  },
+  "source_manifest": "fixed-source-manifest.json",
+  "source_files": 241,
+  "build_manifest": "fixed-build-manifest.json",
+  "build_files": 52,
+  "external_acceptance_unverified": [
+    "Real Stripe test-mode payment/refund and public webhook",
+    "Real S3/MinIO",
+    "Android APK/device",
+    "Public TLS/reverse proxy",
+    "Long-duration GPU load/all-category quality",
+    "GitHub-hosted CI execution"
+  ],
+  "retained_failed_runs": [
+    "Sandbox pytest temporary-directory denial and esbuild spawn EPERM",
+    "Intermediate stop-sync wait incompatibility fixed and retested",
+    "Intermediate database busy response fixed and retested",
+    "Navigation color contrast fixed and retested",
+    "Intermediate local-photo context guard corrected and covered by regression",
+    "Admin stale page response fixed and covered by held-response browser test",
+    "Network-disabled Docker build missed dependency cache; normal build used cached hash-locked dependencies"
+  ],
+  "warnings": [
+    "Upstream Zod Rollup annotation warnings",
+    "Container TestClient httpx deprecation warning"
+  ]
+}

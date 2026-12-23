@@ -1,0 +1,30 @@
+[
+  {
+    "path": "apps/mobile/dist/build/h5/assets/index--Os6xO1L.css",
+    "sha256": "f9a030ac314ffdfaee571f53c5575070cf01f4db410e9a142294fb4009e77358"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/assets/index-BS_Dm5HQ.js",
+    "sha256": "4e946005430b60e22e9b2ec9f8696f134095a494281d9f2f91f4550ac8757f4c"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/assets/index-DGULMAxB.css",
+    "sha256": "cd4bc2c11da0ff51acc2e449c2feb991af78be4ab8bf61b5d85566ae410f7056"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/assets/pages-index-index.C9K_5Tt8.js",
+    "sha256": "2485739eb2fc7aaddab0ec815062ff0b35f2aceeedb0389a41426e5c7f0805be"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/assets/uni.f0bb136f.css",
+    "sha256": "f0bb136f488e13901f0f8aa5dabe71a888e46928b706f70a4c9982da5b12210d"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/index.html",
+    "sha256": "62b7ce33cc59985e19bd30932ca37dbb5732d010229d8bcc2d4fdc07f37d989f"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/sw.js",
+    "sha256": "ef5e9ecc55e73dee28be41af1316e96cd69d3102efdafa368b219d94f29b6f9c"
+  }
+]

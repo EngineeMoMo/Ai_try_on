@@ -1,0 +1,24 @@
+# 云存储（S3 兼容）的访问密钥，只通过 Docker secret 提供，不进数据库、不进环境变量、不在管理后台出现。
+# 用法：先创建两个文件（每个文件一行内容，不要有多余空格），再叠加启动：
+#   docker compose -f deploy/docker/compose.yml -f deploy/docker/compose.s3.yml up -d
+# 其余设置（地址、区域、存储桶）在管理后台「存储与设置」里填。
+# 如果存储桶在你自己的内网（例如 MinIO），再设置 YIXU_S3_ALLOW_PRIVATE_ENDPOINTS=1。
+services:
+  api:
+    secrets: [yixu_s3_access_key_id, yixu_s3_secret_access_key]
+    environment:
+      YIXU_S3_ACCESS_KEY_ID_FILE: /run/secrets/yixu_s3_access_key_id
+      YIXU_S3_SECRET_ACCESS_KEY_FILE: /run/secrets/yixu_s3_secret_access_key
+      YIXU_S3_ALLOW_PRIVATE_ENDPOINTS: ${YIXU_S3_ALLOW_PRIVATE_ENDPOINTS:-0}
+  worker:
+    secrets: [yixu_s3_access_key_id, yixu_s3_secret_access_key]
+    environment:
+      YIXU_S3_ACCESS_KEY_ID_FILE: /run/secrets/yixu_s3_access_key_id
+      YIXU_S3_SECRET_ACCESS_KEY_FILE: /run/secrets/yixu_s3_secret_access_key
+      YIXU_S3_ALLOW_PRIVATE_ENDPOINTS: ${YIXU_S3_ALLOW_PRIVATE_ENDPOINTS:-0}
+
+secrets:
+  yixu_s3_access_key_id:
+    file: ${YIXU_S3_KEY_ID_FILE:-./secrets/s3-access-key-id.txt}
+  yixu_s3_secret_access_key:
+    file: ${YIXU_S3_SECRET_FILE:-./secrets/s3-secret-access-key.txt}

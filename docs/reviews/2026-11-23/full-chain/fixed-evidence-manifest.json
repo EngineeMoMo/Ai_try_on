@@ -1,0 +1,186 @@
+[
+  {
+    "path": "fixed-api-full-01.log",
+    "sha256": "ffe5a3d0e87a7fe9571838015c495c76db4999e5dd0018605a7c03c474ce7403"
+  },
+  {
+    "path": "fixed-api-full-02.log",
+    "sha256": "1dd241840bf4be9bc092588d6785cc3aae11ca02dd928bfa01772c84f3e8e0dc"
+  },
+  {
+    "path": "fixed-api-targeted-02.log",
+    "sha256": "8b4f6d72bbb247495ef9f4a6148e3f99f2e4e1f5ea83b55ee0b59c269ec06965"
+  },
+  {
+    "path": "fixed-api-targeted-approved.log",
+    "sha256": "8d29634d7821a73209732a256b2e6c75c7be29a3d4dad96bf7d61b8dc800fd64"
+  },
+  {
+    "path": "fixed-api-targeted.log",
+    "sha256": "ab95ea678bc6ffa0913ed92425b9505e5212de35282f4b134e502fe1a22d2f87"
+  },
+  {
+    "path": "fixed-browser-a11y-detail.log",
+    "sha256": "5ea6b13ed13f067ee7ac88569dac3b66ea71e2b8711fb36f2e0dc151f57b3a6d"
+  },
+  {
+    "path": "fixed-browser-final-02.log",
+    "sha256": "56122e1f4806d63a26fe6c557981a349e3912a09e0d6c3ec9280c7e17ff08df5"
+  },
+  {
+    "path": "fixed-browser-full-01.log",
+    "sha256": "0593e5327afdf41f0862523ff017a8eb1b0b2626dd9eac17efdf97147f0a3492"
+  },
+  {
+    "path": "fixed-browser-full-final.log",
+    "sha256": "ae70d1266e49831c0770561e0b82b9449d9e13094928c0dc62c3f280bed9ef1b"
+  },
+  {
+    "path": "fixed-browser-observations.json",
+    "sha256": "09fecacdec6bc1f2e0a10d924b11ce55e4e70c87f58875468cae26505a3afd69"
+  },
+  {
+    "path": "fixed-build-app-final-02.log",
+    "sha256": "6725e4d7342e26a6041787f232730faf0785221dc857714d96f1678c891c373e"
+  },
+  {
+    "path": "fixed-build-app-final.log",
+    "sha256": "6725e4d7342e26a6041787f232730faf0785221dc857714d96f1678c891c373e"
+  },
+  {
+    "path": "fixed-build-app.log",
+    "sha256": "1029a5f4a0b930ca81299e7e4133e3d64498a09b30f6c545a31ffd06fd8a3639"
+  },
+  {
+    "path": "fixed-build-h5-01.log",
+    "sha256": "7caba951a253208e0ddddad24d313481570d440f890c58492a7a45e067d94d08"
+  },
+  {
+    "path": "fixed-build-h5-approved.log",
+    "sha256": "af84fa05c6b1a090d42dce16ee7d3022467182c2ffa4a6cdfb335c0e4ee8f4ee"
+  },
+  {
+    "path": "fixed-build-h5-final-02.log",
+    "sha256": "563ba0f5419cdba84e8719f75077a71713c20ffd2458bdbc5b708e01a5e42aae"
+  },
+  {
+    "path": "fixed-build-h5-final-03.log",
+    "sha256": "af84fa05c6b1a090d42dce16ee7d3022467182c2ffa4a6cdfb335c0e4ee8f4ee"
+  },
+  {
+    "path": "fixed-build-h5-final.log",
+    "sha256": "af84fa05c6b1a090d42dce16ee7d3022467182c2ffa4a6cdfb335c0e4ee8f4ee"
+  },
+  {
+    "path": "fixed-build-h5.log",
+    "sha256": "142a6b318517ac05fdfd7e44b974745646eb476ce73765d1aa2035125eb5b00a"
+  },
+  {
+    "path": "fixed-build-manifest.json",
+    "sha256": "cb903da925d04fd8a53e24b2b6e652443133dce2af4ee1ba348e96f07107abe5"
+  },
+  {
+    "path": "fixed-ci-validation-final.log",
+    "sha256": "e8c32b12ab255d5f3cbee7ade4058118d25a7b79c102600020fd63a99e5e177a"
+  },
+  {
+    "path": "fixed-ci-validation.log",
+    "sha256": "f342b4a8715ae91de40e510dcfabb431beb14b0cd86d94db200eb5f1011cf682"
+  },
+  {
+    "path": "fixed-container-complete.log",
+    "sha256": "986402d15784558d38ba4525ccf2c07888719a5b6ff3dda8a7e99323df9b3a9c"
+  },
+  {
+    "path": "fixed-container-final.log",
+    "sha256": "986402d15784558d38ba4525ccf2c07888719a5b6ff3dda8a7e99323df9b3a9c"
+  },
+  {
+    "path": "fixed-container-validation.log",
+    "sha256": "986402d15784558d38ba4525ccf2c07888719a5b6ff3dda8a7e99323df9b3a9c"
+  },
+  {
+    "path": "fixed-docker-build-final-02.log",
+    "sha256": "948033ee9b7048833e9e1bac4706a1add1b4050c10c9d6ffd41deeb0abbeef18"
+  },
+  {
+    "path": "fixed-docker-build-final.log",
+    "sha256": "fd0f602e5f697445f5184dc71d3ef0416094fbdfc3f3fd7f3515829a96c548f6"
+  },
+  {
+    "path": "fixed-docker-build.log",
+    "sha256": "9be4d40f64283adc7b1c377968c66087b096522cb0738305a796af141e2b73ec"
+  },
+  {
+    "path": "fixed-docker-complete.log",
+    "sha256": "980db47ee008d6beb99a8039dfbb74b593e41965426f858d6146f2c87a2679fc"
+  },
+  {
+    "path": "fixed-download-final.log",
+    "sha256": "59b6fb779167ef0d0d05b141e1b3a565ef8924d711ab1d44bab1616ed09bf99c"
+  },
+  {
+    "path": "fixed-frontend-final-02.log",
+    "sha256": "f9bd8b07d2a7fa4dd20e698889ba54fd04a246fd6010deb5d075834e1be717f1"
+  },
+  {
+    "path": "fixed-frontend-final.log",
+    "sha256": "4b1af83d649af5f155617cf0f220c8f8d5744f76f44b6eaf8469061440a86493"
+  },
+  {
+    "path": "fixed-frontend-full-01.log",
+    "sha256": "3943099e5d2992ac0efe3279ecfd8972a57253812effc3003da011f76184f473"
+  },
+  {
+    "path": "fixed-frontend-full-02.log",
+    "sha256": "dd8e11bac25f4f81501c535aa94e4df798ce42383eb1a05703b9a12e3c853ed2"
+  },
+  {
+    "path": "fixed-frontend-full-03.log",
+    "sha256": "0ec2f2c2ae9220c7ad3bc806d87d967911b2622fb8fd641a8ab213c7344dfa87"
+  },
+  {
+    "path": "fixed-frontend-targeted-03.log",
+    "sha256": "66b8e5bc753c3b7092c6eb616fe7cbe07656ff127c9ce0dc73ecd498b1725ea2"
+  },
+  {
+    "path": "fixed-frontend-targeted-approved.log",
+    "sha256": "0678e0c30d5c124c2bbe7d655269db1769ed733f2e41265e621d265ce4c244d3"
+  },
+  {
+    "path": "fixed-frontend-targeted.log",
+    "sha256": "94a171c85f14b00a5382cb6a22feb28acf765f80ac02c2cb2dd4fbddfc8cb6e2"
+  },
+  {
+    "path": "fixed-model-http-02.log",
+    "sha256": "f7952f3a92c7b2769b0b2660709e3e6a6412d8fd82c21f1e8f4aa69c7db71815"
+  },
+  {
+    "path": "fixed-model-http.log",
+    "sha256": "6ca8c0effa15afbe5bb4e3088009f1ec077b76d0d455e0652ffdf8064da2780e"
+  },
+  {
+    "path": "fixed-source-manifest.json",
+    "sha256": "d4be95a5ca4ca7b509d57bb843a4c5b44f185c67ab5fd2ac611e1edc3fa3a4c5"
+  },
+  {
+    "path": "fixed-typecheck-complete.log",
+    "sha256": "6b3e44f29848dd7827daca02e458cb9913c9ec3d7229810451e6db9fe30f9b3b"
+  },
+  {
+    "path": "FIXED_VALIDATION.json",
+    "sha256": "622775c1e9ebc2a7f741f5fd3afeb187bf137c0931c19e45e45ef98c1ae41d58"
+  },
+  {
+    "path": "FIXES.md",
+    "sha256": "43501e0e63a241fb4bacf89e058687ede3e6808c7954fb7236b991a75e6ac396"
+  },
+  {
+    "path": "record_fixed_validation.py",
+    "sha256": "c11f3d5b5817319be63c412822f2503d9f894b1a15d3d1af92aefafc37bf234e"
+  },
+  {
+    "path": "verify_fixed_container.py",
+    "sha256": "7014ab2b9fa834abe6dd91663928fcd1f0b19958931c9df467436bde1d95e5e3"
+  }
+]

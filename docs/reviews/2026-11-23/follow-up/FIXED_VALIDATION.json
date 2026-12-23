@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-23",
+  "timezone": "America/New_York",
+  "scope": "Remediation of F01-F04 plus model admission, deployment documentation, CI, and dependency verification",
+  "business_code_modified": true,
+  "fixed_findings": ["F01", "F02", "F03", "F04"],
+  "database_schema": 8,
+  "deployed_to_existing_service": false,
+  "git_commit_created": false,
+  "tests": {
+    "api": {"passed": 410, "failed": 0, "seconds": 107.23, "log": "fixed-api-full.log"},
+    "frontend": {"passed": 311, "failed": 0, "files": 23, "log": "fixed-frontend.log"},
+    "model_http": {"passed": 18, "failed": 0, "engine": "fake", "log": "fixed-model-http.log"},
+    "browser": {"passed": 104, "failed": 0, "skipped": 0, "files": 13, "seconds": 160.68, "real_gpu_chain_tests": 7, "model_steps": 10, "log": "fixed-browser-full.log"},
+    "total_passed": 843,
+    "total_failed": 0,
+    "total_skipped": 0,
+    "targeted_api_subset": {"passed": 206, "included_in_full_total": true, "log": "fixed-api-targeted.log"},
+    "new_tests": {"api": 15, "frontend": 7, "model_http": 4},
+    "meaning": "Regression tests assert corrected behavior. Original defect reproduction evidence was preserved."
+  },
+  "typecheck": {"passed": true, "log": "fixed-typecheck.log"},
+  "builds": {
+    "h5": {"passed": true, "log": "fixed-build-h5.log"},
+    "app_resources": {"passed": true, "log": "fixed-build-app.log", "apk_or_device_test": false},
+    "docker": {"passed": true, "image": "yixu:followup-20261123", "manifest_digest": "sha256:de3bf8675372d0c1e0eada9ff23a87f05ce902f9f46b002bd45e2dfe5e9a5b50", "log": "fixed-docker-build.log"}
+  },
+  "container_validation": {
+    "passed": true,
+    "uid": 10001,
+    "readonly_root": true,
+    "network": "none",
+    "data": "Synthetic fixtures in temporary memory filesystem",
+    "http": "ASGI TestClient using the packaged application",
+    "schema7_to_8": true,
+    "schema8_cold_restore": true,
+    "checks": ["Login", "Existing media", "Encrypted vault objects and state", "Capacity reservations", "Queued job execution", "Idempotency", "Independent restored copy", "Built H5 and CSP", "SQLite integrity_check"],
+    "log": "fixed-container-validation.log",
+    "script": "verify_container.py"
+  },
+  "dependency_audits": {
+    "python_osv": {"name_version_pairs": 74, "affected_packages": 0, "file": "fixed-python-audit.json"},
+    "npm": {"dependency_count": 593, "vulnerabilities": 0, "file": "fixed-npm-audit.json"}
+  },
+  "ci": {
+    "yaml_validated": true,
+    "executed_on_github": false,
+    "permissions": "contents: read",
+    "persist_checkout_credentials": false,
+    "actions": {
+      "checkout": {"tag": "v7.0.1", "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1"},
+      "setup-node": {"tag": "v7.1.0", "sha": "949feb2413d6458794dcd2491c4babbbce0c15c1"},
+      "setup-python": {"tag": "v7.1.0", "sha": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"}
+    },
+    "verification_source": "Official GitHub API, queried through an unmounted temporary container after host network failure"
+  },
+  "compose": {"yaml_validated": true, "shared_api_worker_quota_and_disk_reserve": true},
+  "original_evidence": {"checked_files": 5, "mismatches": 0},
+  "source_manifest": "fixed-source-manifest.json",
+  "source_files_in_manifest": 25,
+  "unverified_external_acceptance": [
+    "Real Stripe test-mode payment/refund and reachable webhook",
+    "Real S3/MinIO; official Quay pull returned 401, official Docker Hub pull denied access",
+    "Android APK/device",
+    "Public TLS/reverse proxy deployment",
+    "Long-duration GPU load and all-category visual quality",
+    "GitHub-hosted workflow execution"
+  ],
+  "warnings": ["Existing upstream Zod Rollup comment annotations", "Container TestClient emitted a Starlette httpx deprecation warning; validation passed"]
+}

@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-23",
+  "timezone": "America/New_York",
+  "business_code_modified": false,
+  "dependencies_upgraded": false,
+  "findings": {"total": 12, "p1": 3, "p2": 9, "reproduced_implementation_defects": 11, "dependency_match_risks": 1},
+  "baseline_tests": {"api": 374, "frontend": 295, "model_http_fake_engine": 12, "total_passed": 681},
+  "reproductions": {"backend": 9, "frontend": 4, "total_passed": 13, "meaning": "These tests assert the faulty behavior; passing does not mean remediated."},
+  "typecheck": {"exit_code": 0, "log": "typecheck.log"},
+  "h5_build": {"status": "passed", "log": "build-h5.log"},
+  "app_resources_build": {"status": "not_executed", "reason": "Automatic approval review could not complete after a possible cybersecurity-risk flag. This was a review failure, not a determination that the action is unsafe."},
+  "browser_e2e": {"status": "not_executed", "reason": "Automatic approval review could not complete after a possible cybersecurity-risk flag. No existing historical E2E result is counted as a run in this recheck."},
+  "dependency_checks": {
+    "npm_audit": {"dependency_nodes": 593, "vulnerabilities": 0, "file": "npm-audit.json"},
+    "api_osv": {"packages_checked": 28, "affected_packages": 0, "file": "api-osv.json"},
+    "model_osv": {"packages_checked": 61, "affected_packages": 3, "names": ["pip", "setuptools", "torch"], "file": "model-osv.json", "reachability_confirmed": false},
+    "api_pip_check": "passed",
+    "model_pip_check": "passed"
+  },
+  "boundaries": ["No real Stripe/S3 or production data accessed", "No GPU inference or model exploit executed", "No Android APK/device or live Docker/Caddy verification", "No full operating system, container-layer, or third-party model-source audit"]
+}

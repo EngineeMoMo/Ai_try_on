@@ -1,0 +1,14 @@
+[
+  {
+    "finding": "C06",
+    "savedResultCount": 0,
+    "syncedIntoNextAccount": false
+  },
+  {
+    "finding": "C05",
+    "localRecords": 1,
+    "localPhotoFiles": 1,
+    "cloudPhotoFiles": 0,
+    "userVisible": "照片可读"
+  }
+]

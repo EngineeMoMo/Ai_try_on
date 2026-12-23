@@ -1,0 +1,9 @@
+{"case": "disabled_payments_completion", "http_status": 404, "order_status": "pending", "event_saved": false}
+.{"case": "disabled_payments_refund", "http_status": 404, "order_status": "paid", "event_saved": false}
+.{"case": "disabled_queued_job", "provider_calls": 1, "job_status": "submission_unknown", "saved_results": 0}
+.{"case": "disabled_inflight_job", "provider_calls": 1, "job_status": "submission_unknown", "saved_results": 0}
+.{"case": "global_budget_control", "second_account_status": 503}
+.{"case": "dns_rebinding", "dns": [{"host": "review-storage.example", "address": "1.1.1.1"}, {"host": "review-storage.example", "address": "127.0.0.1"}], "attempted_connect": [["127.0.0.1", 443]], "packets_sent": 0}
+.{"case": "unvalidated_virtual_host", "dns": [{"host": "review-storage.example", "address": "1.1.1.1"}, {"host": "review-bucket.review-storage.example", "address": "127.0.0.1"}], "attempted_connect": [["127.0.0.1", 443]], "packets_sent": 0}
+.
+7 passed in 2.95s

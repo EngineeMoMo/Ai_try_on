@@ -1,0 +1,18 @@
+[
+  {
+    "finding": "C01",
+    "cloudChanged": false,
+    "localName": "My offline edit",
+    "newUploads": 0,
+    "status": "idle",
+    "conflict": null
+  },
+  {
+    "finding": "C01",
+    "cloudChanged": true,
+    "localName": "Other device edit",
+    "newUploads": 0,
+    "status": "idle",
+    "conflict": null
+  }
+]

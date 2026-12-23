@@ -1,0 +1,16 @@
+[
+  {
+    "finding": "C06",
+    "currentUser": "download-next",
+    "previousUser": "download-owner",
+    "savedResultCount": 1,
+    "syncedIntoNextAccount": true
+  },
+  {
+    "finding": "C05",
+    "localRecords": 1,
+    "localPhotoFiles": 0,
+    "cloudPhotoFiles": 0,
+    "userVisible": "素材无法读取"
+  }
+]

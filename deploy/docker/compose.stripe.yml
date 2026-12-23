@@ -1,0 +1,23 @@
+# 在线支付（Stripe Checkout）的密钥，只通过 Docker secret 提供，不进数据库、不进环境变量、不在管理后台出现。
+# 用法：先创建两个文件（每个文件一行内容，不要有多余空格）：
+#   deploy/docker/secrets/stripe-secret-key.txt       Stripe 的密钥（sk_live_… 或测试用 sk_test_…）
+#   deploy/docker/secrets/stripe-webhook-secret.txt   Stripe 后台添加 Webhook 后给出的签名密钥（whsec_…）
+# 并在 deploy/docker/.env 里写公开地址（付款后用户回到这里；必须是 https，且 Stripe 能从公网访问到 /api/payments/stripe/webhook）：
+#   YIXU_PUBLIC_URL=https://你的域名
+# 再叠加启动：
+#   docker compose -f deploy/docker/compose.yml -f deploy/docker/compose.stripe.yml up -d
+# 最后在管理后台「存储与设置」里勾选“开启在线支付”，并给套餐填写在线价格。
+# 只有 api 容器需要这些（Webhook 和下单都在 api 里）。
+services:
+  api:
+    secrets: [yixu_stripe_secret_key, yixu_stripe_webhook_secret]
+    environment:
+      YIXU_STRIPE_SECRET_KEY_FILE: /run/secrets/yixu_stripe_secret_key
+      YIXU_STRIPE_WEBHOOK_SECRET_FILE: /run/secrets/yixu_stripe_webhook_secret
+      YIXU_PUBLIC_URL: ${YIXU_PUBLIC_URL:?请在 deploy/docker/.env 里设置 YIXU_PUBLIC_URL（https 公开地址）}
+
+secrets:
+  yixu_stripe_secret_key:
+    file: ${YIXU_STRIPE_KEY_FILE:-./secrets/stripe-secret-key.txt}
+  yixu_stripe_webhook_secret:
+    file: ${YIXU_STRIPE_WEBHOOK_FILE:-./secrets/stripe-webhook-secret.txt}

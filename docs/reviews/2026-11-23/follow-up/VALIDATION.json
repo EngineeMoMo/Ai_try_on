@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-23",
+  "timezone": "America/New_York",
+  "scope": "Follow-up assessment of remaining issues after N01-N12 remediation",
+  "business_code_modified": false,
+  "deployed": false,
+  "git_commit_created": false,
+  "findings": [
+    {"id": "F01", "priority": "P1", "status": "reproduced_unfixed", "description": "An in-flight password change overwrites a completed reset and revokes the recovered session."},
+    {"id": "F02", "priority": "P2", "status": "reproduced_unfixed", "description": "Two administrators can concurrently disable each other, leaving zero active administrators."},
+    {"id": "F03", "priority": "P2", "status": "reproduced_unfixed", "description": "Sync reports success with missing images or a pending remote repair."},
+    {"id": "F04", "priority": "P2", "status": "reproduced_unfixed", "description": "An object existence probe holds the global SQLite writer lock; the S3 implementation performs HTTP HEAD."}
+  ],
+  "reproduction_tests": {
+    "backend": {"passed": 3, "failed": 0, "seconds": 1.23, "log": "backend-final.log"},
+    "frontend": {"passed": 2, "failed": 0, "seconds": 0.548, "log": "frontend-final.log"},
+    "meaning": "Tests assert defective behavior. Passing means reproduced, not remediated.",
+    "sandbox_initial_failures": ["pytest temporary directory ACL", "esbuild spawn EPERM"],
+    "approved_retry_succeeded": true,
+    "full_regression_suite_rerun": false
+  },
+  "prior_fixed_manifest": {"path": "../recheck/fixed-source-manifest.json", "checked": 32, "mismatches": 0},
+  "additional_documentation_mismatch": {"path": "docs/docker-deployment.md", "line": 137, "documented_schema": 7, "actual_schema": 8},
+  "limitations": [
+    "Temporary databases and generated test accounts only",
+    "Frontend sync uses an in-memory transport, not browser E2E",
+    "Writer lock reproduced with a delayed storage substitute and a 25 ms probe timeout, not a real S3 outage",
+    "No real Stripe, S3/MinIO, Android device, deployment, or GPU load validation in this assessment",
+    "Historical Docker and backup validation does not cover the current schema 8 upgrade"
+  ],
+  "source_manifest": "source-manifest.json"
+}

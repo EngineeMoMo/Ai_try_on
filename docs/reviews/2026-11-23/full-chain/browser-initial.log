@@ -1,0 +1,61 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on
+
+ × docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > saves and syncs a previous account result after the account has changed 743ms
+   → locator.click: Error: strict mode violation: locator('uni-button').filter({ hasText: 'AI 试穿' }) resolved to 2 elements:
+    1) <uni-button id="" class="tab" tabindex="0" role="button">AI 试穿</uni-button> aka getByRole('button', { name: 'AI 试穿', exact: true })
+    2) <uni-button id="" tabindex="0" role="button" data-v-341a138c="" class="text-button small">想看真人上身？去 AI 试穿</uni-button> aka getByRole('button', { name: '想看真人上身？去 AI 试穿' })
+
+Call log:
+[2m  - waiting for locator('uni-button').filter({ hasText: 'AI 试穿' })[22m
+
+ × docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > purges the only photo copy while promising local data is unaffected 2586ms
+   → expected '正在同步…' to be '已同步' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > saves and syncs a previous account result after the account has changed
+Error: locator.click: Error: strict mode violation: locator('uni-button').filter({ hasText: 'AI 试穿' }) resolved to 2 elements:
+    1) <uni-button id="" class="tab" tabindex="0" role="button">AI 试穿</uni-button> aka getByRole('button', { name: 'AI 试穿', exact: true })
+    2) <uni-button id="" tabindex="0" role="button" data-v-341a138c="" class="text-button small">想看真人上身？去 AI 试穿</uni-button> aka getByRole('button', { name: '想看真人上身？去 AI 试穿' })
+
+Call log:
+  - waiting for locator('uni-button').filter({ hasText: 'AI 试穿' })
+
+ ❯ docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts:101:33
+     99|   try {
+    100|     await nav(page, '试衣间')
+    101|     await button(page, 'AI 试穿').click()
+       |                                 ^
+    102|     await page.locator('.job-row').first().waitFor()
+    103|     await button(page, '保存 / 查看').click()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { log: [ '  - waiting for locator(\'uni-button\').filter({ hasText: \'AI 试穿\' })' ] }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts > purges the only photo copy while promising local data is unaffected
+AssertionError: expected '正在同步…' to be '已同步' // Object.is equality
+
+Expected: "已同步"
+Received: "正在同步…"
+
+ ❯ docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts:140:83
+    138|     await field(page, '存储密码').fill(storagePassword)
+    139|     await button(page, '解锁并同步').click()
+    140|     await expect.poll(async () => page.locator('.status-line .pill').i…
+       |                                                                                   ^
+    141|     expect(await storedIds(page)).toEqual([])
+    142|     await button(page, '删除云端的全部数据').click()
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ docs/reviews/2026-11-23/full-chain/repro_browser.e2e.ts:140:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  07:46:55
+   Duration  8.78s (transform 66ms, setup 0ms, import 415ms, tests 8.23s, environment 0ms)
+

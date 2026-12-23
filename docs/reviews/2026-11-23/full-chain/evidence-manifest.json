@@ -1,0 +1,78 @@
+[
+  {
+    "path": "backend-final.log",
+    "sha256": "6216858dfb848ea306e2fd2e615544547c7ca8e8310c157fe3c18cfb536c6435"
+  },
+  {
+    "path": "backend-initial.log",
+    "sha256": "5f3c9a6a535f0e3a4689b8f231f36238e5ef2c7f7a422d376e96b75439d175df"
+  },
+  {
+    "path": "browser-final.log",
+    "sha256": "5e4da9b86c52593d95613347707d8f1040faf37e80dea623a6aba64e15d7268b"
+  },
+  {
+    "path": "browser-initial.log",
+    "sha256": "1014c444a6cb2a67f22a7f7fda9f215c9298981df557b3834ef9c4c3a664e1eb"
+  },
+  {
+    "path": "browser-observations.json",
+    "sha256": "40dd0bf1777e9f3b14bf208ea864a8bc79c3f2df51a734e2f6bd786b5c9f390d"
+  },
+  {
+    "path": "browser-second.log",
+    "sha256": "4757fc617f56a489c10ec589189ba5c04de02e964b8e09f9bd5ad317b21916ad"
+  },
+  {
+    "path": "build-manifest.json",
+    "sha256": "012d0e11c40e3ca114bdb88e0c20d5b7218b17efda8bbce7484347903db2cde4"
+  },
+  {
+    "path": "frontend-final.log",
+    "sha256": "f5ca0df6bbe80d49e2a663687f9066f4e777d38c89ad5f63373b3ab468a05d85"
+  },
+  {
+    "path": "frontend-initial.log",
+    "sha256": "ab4869ab7a2283ab70ecdf8c4b536f4a16b873388ef24cf79fe05bc17fcf192e"
+  },
+  {
+    "path": "frontend-observations.json",
+    "sha256": "b02fad367d93268cbb592bfab81ba0d8565aff1e1b09c317b4bdc188181c0de2"
+  },
+  {
+    "path": "record_validation.py",
+    "sha256": "18cd4783fe3dbe313b99880c1679a7b19c3628776acdacd7d1958fd3c1b9246b"
+  },
+  {
+    "path": "REPORT.md",
+    "sha256": "b5b20c42aa38abba1b0c0faa0033800a7a24bf1782edd64465c84752e64567b2"
+  },
+  {
+    "path": "repro_backend.py",
+    "sha256": "e0dc7b1ef798762a7ed6964aba66b9f316d93495e8bc0c22ed1250fad9f6edfb"
+  },
+  {
+    "path": "repro_browser.e2e.ts",
+    "sha256": "1658eca2a46d16bc94a7c22dea003b658e13f2b13ada176d47c3b2f7033c9145"
+  },
+  {
+    "path": "repro_frontend.test.ts",
+    "sha256": "6110f3256504fbe67eee59f19c7f6da800b2e04f2a2fcab9be6ee0455825ef37"
+  },
+  {
+    "path": "source-manifest.json",
+    "sha256": "ea773919cbdd0e26b154995d40f3f767c049fbf250bb092bdf8312469b275b16"
+  },
+  {
+    "path": "VALIDATION.json",
+    "sha256": "b4722ee3cd7d2b37e0706016884b90ce83737f8873e03d1cbafd486810ebc511"
+  },
+  {
+    "path": "vitest.browser.config.mts",
+    "sha256": "205f692a0198b68e0810ea38c260106436b09b0186ce93797abc507d5829af7c"
+  },
+  {
+    "path": "vitest.config.mts",
+    "sha256": "c2b38292f22bd044d98df36e0c221d4708430136bf207d1bb1e3022a0f71b5fa"
+  }
+]

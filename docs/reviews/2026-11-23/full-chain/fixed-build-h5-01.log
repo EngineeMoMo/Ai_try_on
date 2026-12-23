@@ -1,0 +1,5 @@
+Compiler version: 5.34（vue3）
+Compiling...
+failed to load config from D:\ccfile\AI_try_on\apps\mobile\vite.config.ts
+spawn EPERM
+Build failed with errors.

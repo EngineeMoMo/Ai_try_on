@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on/apps/mobile
+
+
+ Test Files  12 passed | 1 skipped (13)
+      Tests  97 passed | 7 skipped (104)
+   Start at  05:36:11
+   Duration  91.01s (transform 151ms, setup 0ms, import 3.16s, tests 86.33s, environment 1ms)
+

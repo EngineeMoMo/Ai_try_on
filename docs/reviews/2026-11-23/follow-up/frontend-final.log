@@ -1,0 +1,17 @@
+
+ RUN  v4.1.12 D:/ccfile/AI_try_on
+
+stdout | docs/reviews/2026-11-23/follow-up/repro_frontend.test.ts > reports a clean successful sync despite both-copies-missing
+{"finding":"F03","scenario":"both-copies-missing","remoteBlobReady":false,"status":"idle","successTimestampUpdated":true,"warning":"","skipped":0}
+
+stdout | docs/reviews/2026-11-23/follow-up/repro_frontend.test.ts > reports a clean successful sync despite repair-pending
+{"finding":"F03","scenario":"repair-pending","remoteBlobReady":false,"status":"idle","successTimestampUpdated":true,"warning":"","skipped":0}
+
+ ✓ docs/reviews/2026-11-23/follow-up/repro_frontend.test.ts > reports a clean successful sync despite both-copies-missing 14ms
+ ✓ docs/reviews/2026-11-23/follow-up/repro_frontend.test.ts > reports a clean successful sync despite repair-pending 6ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  05:56:15
+   Duration  548ms (transform 149ms, setup 0ms, import 412ms, tests 20ms, environment 0ms)
+

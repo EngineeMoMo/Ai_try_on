@@ -1,0 +1,210 @@
+[
+  {
+    "path": "apps/mobile/dist/build/h5/assets/index-BJ3fGZ-M.js",
+    "sha256": "2c863cb56a0fbb5dfdee1f604af84af8333cfd64dbd30fdf26c0b8ed46a3030f"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/assets/index-Cmy3S-Qy.css",
+    "sha256": "be6579c3e9d5f2288f2445569ca9036bf1f246ba947ab43641ccb20529232b50"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/assets/index-DympJ46V.css",
+    "sha256": "15b5b8b026b409080628de8fddc29082a03dfa27ec50a36dd7ccfc20d704237b"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/assets/pages-index-index.Cby9ofuH.js",
+    "sha256": "876522acee081cb49cd3fe6573a320d46887a5c349ea3d29079ecc5d791c4880"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/assets/uni.f0bb136f.css",
+    "sha256": "f0bb136f488e13901f0f8aa5dabe71a888e46928b706f70a4c9982da5b12210d"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/icons/apple-touch-icon.png",
+    "sha256": "1c3b9a6c039c14afbc9d5af85a4be3ba38bdee4876d6b1e5d880268bb090aa28"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/icons/icon-192.png",
+    "sha256": "a16336cf79a8d3977305760bde6985713dba03c0db72126186d4e3226ca99bf4"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/icons/icon-512.png",
+    "sha256": "dc08095de89cc171062e23194aa14cfa5426e25021b149e7529510a0f994b040"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/icons/icon-maskable-512.png",
+    "sha256": "f6c518d47ee399ce08acdf3a999f4dca9dc132ece07876d161646d85782eafdc"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/index.html",
+    "sha256": "6df921c4b9272f6a9b32245c43226d767ca419482dcf45f33ac4f55f2bf07245"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/manifest.webmanifest",
+    "sha256": "bdeba79398835ac012926db30d5d8df76f818a1be0e41ecb310b7d7d3638374a"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/bag.svg",
+    "sha256": "5d5e5bf21a822f050de70154627bfe423a69cd6559efd7e787fe0724a84ab46b"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/coat.svg",
+    "sha256": "0819954e3f38881e26abd9499db060e82794d44a12c1581f87538456cf7036ca"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/dress.svg",
+    "sha256": "603c3b78286d6611fec280eae0f9b9ff4740dcbb7e95ec33bde65a440f1d624f"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/hat.svg",
+    "sha256": "853bee225490ee72c0e1189da51f89f1cd5178273bab0ce8c850733788e76868"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/jeans.svg",
+    "sha256": "876525b1b6ed342d4543c1d6b4e40990ca63a0e5c9a28e5005cba5b8cfea43c2"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/knit.svg",
+    "sha256": "c1a6baa3aa09c3a7361cc2487b58bfbb18b66e858a79e03918f6b98401264d5f"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/scarf.svg",
+    "sha256": "726b70f624e8d0769e24b6d83684f652f204f8aeed12fba1a1096da0e2fe33a4"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/shirt.svg",
+    "sha256": "3345dbed8fcd66827ad36ce08903ab3dc7a5e93713c886a40be2f5b7b775ddb7"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/shoes.svg",
+    "sha256": "f1dfcdfe2f96caef1837c2bedf7f4b10956f98c14e29d71d9e0453e947c05172"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/tee.svg",
+    "sha256": "84f9ccd25272df8c192c586b6f3232c6751a29d8706dbe9d97ee5abb0d950df9"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/static/demo/trousers.svg",
+    "sha256": "c51d4ead82168d91bf04703a093db877f0dc68ab5e812065ad4dfcd04d43e3ae"
+  },
+  {
+    "path": "apps/mobile/dist/build/h5/sw.js",
+    "sha256": "ef5e9ecc55e73dee28be41af1316e96cd69d3102efdafa368b219d94f29b6f9c"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappautomator.js",
+    "sha256": "1c02bf76e4b0b280f6a033961f9b5de1c5d36370c7bc6ff73edd9159e774e68e"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappchooselocation.js",
+    "sha256": "1fe3f6de4940638148eced7cd011f6a66cc51ce004168418a83d6013702dcf88"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniapperror.png",
+    "sha256": "7f8be3263ad01b19844b6a5e6609ac81e2c3c1370c4abd6b7c6083645a038e19"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappopenlocation.js",
+    "sha256": "ab1d65abbb467814a21b060446873a05c3488a4d3a3aa4c3c7db81f6f004d849"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniapppicker.js",
+    "sha256": "0225bf57d33dd83703ef357c998be1e4d29b9cb210bfc15b09aea227939afc27"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappquill.js",
+    "sha256": "b2b5a0dad8c86305b22721b61817ad46a03cdb4f3cc1f1b57d4dbac12b3461cd"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappquillhighlight.js",
+    "sha256": "0d94ca02f4c7cd2187c18cb435d66ccf69c859f6084a6c5a1c54b6f9f7b35777"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappquillimageresize.js",
+    "sha256": "0ced3f913300f4c8177e1953dbf78c740d29b6bfb6ef2094ae1d881855d84ebf"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappscan.js",
+    "sha256": "68ecdd7a6289f286f84f864047096d427ec844c0edb7738a6ea4934bd20104f9"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappsuccess.png",
+    "sha256": "fbb49724e75bed2bf0ecbf45f01dbd093ee80bcff204826de3861fe52a727092"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/__uniappview.html",
+    "sha256": "8eca0c42adc22eebad3dcffb01bce0b92ad08ffbb0267577b32647fb9b205178"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/app-config-service.js",
+    "sha256": "039f98f3f500fd8c3c0e11ebb45ae2192c48ffd1bb33687188c4c67889493bf9"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/app-config.js",
+    "sha256": "0df9a681956d3517ba546fb467fb16450db50fbe22a87f318e12789161f3b78f"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/app-service.js",
+    "sha256": "a73fb2818ae0fe2f08c45211d7039e97157362f82fe8c22e0a2048b7769059f1"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/app.css",
+    "sha256": "0dbfb6337c3e2aaa36f048e8de35814be4ec86ffd7133dd91f127239d5778caf"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/manifest.json",
+    "sha256": "ddc8388a6ddabaa27b19695afc59f7c0c0351ffcac7ae0e6cc8bfdf323dde05b"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/pages/index/index.css",
+    "sha256": "6a62ac4dadd5e30b6fea626419717b5fc30df494eb717be4d9c47b5342e34fb1"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/bag.svg",
+    "sha256": "5d5e5bf21a822f050de70154627bfe423a69cd6559efd7e787fe0724a84ab46b"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/coat.svg",
+    "sha256": "0819954e3f38881e26abd9499db060e82794d44a12c1581f87538456cf7036ca"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/dress.svg",
+    "sha256": "603c3b78286d6611fec280eae0f9b9ff4740dcbb7e95ec33bde65a440f1d624f"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/hat.svg",
+    "sha256": "853bee225490ee72c0e1189da51f89f1cd5178273bab0ce8c850733788e76868"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/jeans.svg",
+    "sha256": "876525b1b6ed342d4543c1d6b4e40990ca63a0e5c9a28e5005cba5b8cfea43c2"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/knit.svg",
+    "sha256": "c1a6baa3aa09c3a7361cc2487b58bfbb18b66e858a79e03918f6b98401264d5f"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/scarf.svg",
+    "sha256": "726b70f624e8d0769e24b6d83684f652f204f8aeed12fba1a1096da0e2fe33a4"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/shirt.svg",
+    "sha256": "3345dbed8fcd66827ad36ce08903ab3dc7a5e93713c886a40be2f5b7b775ddb7"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/shoes.svg",
+    "sha256": "f1dfcdfe2f96caef1837c2bedf7f4b10956f98c14e29d71d9e0453e947c05172"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/tee.svg",
+    "sha256": "84f9ccd25272df8c192c586b6f3232c6751a29d8706dbe9d97ee5abb0d950df9"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/static/demo/trousers.svg",
+    "sha256": "c51d4ead82168d91bf04703a093db877f0dc68ab5e812065ad4dfcd04d43e3ae"
+  },
+  {
+    "path": "apps/mobile/dist/build/app/uni-app-view.umd.js",
+    "sha256": "476adea683c1c1d835962c482b98a93e63c6df3ef93784fd0bd36d6088fb74ec"
+  }
+]

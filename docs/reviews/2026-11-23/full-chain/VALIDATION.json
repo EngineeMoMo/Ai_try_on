@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-23",
+  "timezone": "America/New_York",
+  "kind": "full-chain-assessment",
+  "business_code_modified": false,
+  "deployed_to_existing_service": false,
+  "git_commit_created": false,
+  "confirmed_findings": {
+    "P1": [
+      "C01",
+      "C05",
+      "C06"
+    ],
+    "P2": [
+      "C02",
+      "C03",
+      "C04"
+    ]
+  },
+  "prior_fixed_manifest": {
+    "files_checked": 25,
+    "mismatches": [],
+    "prior_regression_passed": 843,
+    "full_suite_rerun": false
+  },
+  "reproductions": {
+    "backend": {
+      "passed": 3,
+      "log": "backend-final.log",
+      "technique": "Real SQLite, hard-exit subprocess, simulated free-space value"
+    },
+    "frontend": {
+      "passed": 2,
+      "log": "frontend-final.log",
+      "technique": "Real modules with in-memory transport/media; logout and offline edits"
+    },
+    "browser": {
+      "passed": 2,
+      "log": "browser-final.log",
+      "technique": "Real browser, built H5, disposable API/accounts/database; held download response; fake provider"
+    },
+    "total_passed": 7,
+    "meaning": "Assertions demonstrate current bugs, not corrected behavior"
+  },
+  "frontend_observations": [
+    {
+      "finding": "C01",
+      "cloudChanged": false,
+      "localName": "My offline edit",
+      "newUploads": 0,
+      "status": "idle",
+      "conflict": null
+    },
+    {
+      "finding": "C01",
+      "cloudChanged": true,
+      "localName": "Other device edit",
+      "newUploads": 0,
+      "status": "idle",
+      "conflict": null
+    }
+  ],
+  "browser_observations": [
+    {
+      "finding": "C06",
+      "currentUser": "download-next",
+      "previousUser": "download-owner",
+      "savedResultCount": 1,
+      "syncedIntoNextAccount": true
+    },
+    {
+      "finding": "C05",
+      "localRecords": 1,
+      "localPhotoFiles": 0,
+      "cloudPhotoFiles": 0,
+      "userVisible": "素材无法读取"
+    }
+  ],
+  "source_manifest": "source-manifest.json",
+  "build_manifest": "build-manifest.json",
+  "evidence_manifest": "evidence-manifest.json",
+  "external_acceptance_unverified": [
+    "Real Stripe payment/refund webhook",
+    "Real S3/MinIO",
+    "Android APK/device",
+    "Public TLS/reverse proxy",
+    "Long-duration GPU and all-category quality",
+    "GitHub-hosted CI execution"
+  ],
+  "reused_previous_validation": [
+    "843 regression tests including seven real GPU browser chain cases",
+    "H5 and App resources builds",
+    "Schema 8 container upgrade and cold restore",
+    "Dependency audit; no new advisory query"
+  ]
+}

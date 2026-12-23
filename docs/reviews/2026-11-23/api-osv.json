@@ -1,0 +1,204 @@
+{
+  "source": "https://api.osv.dev/v1/querybatch",
+  "packages_checked": 28,
+  "inventory": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "annotated-doc"
+      },
+      "version": "0.0.5"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "annotated-types"
+      },
+      "version": "0.8.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "anyio"
+      },
+      "version": "4.16.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "certifi"
+      },
+      "version": "2026.10.23"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "click"
+      },
+      "version": "8.5.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "colorama"
+      },
+      "version": "0.4.6"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "fastapi"
+      },
+      "version": "0.162.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "h11"
+      },
+      "version": "0.16.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "httpcore"
+      },
+      "version": "1.0.9"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "httpcore2"
+      },
+      "version": "2.16.2"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "httpx"
+      },
+      "version": "0.28.1"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "httpx2"
+      },
+      "version": "2.16.2"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "idna"
+      },
+      "version": "3.20"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "iniconfig"
+      },
+      "version": "2.3.1"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "opentelemetry-api"
+      },
+      "version": "1.45.2"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "packaging"
+      },
+      "version": "26.3"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "pillow"
+      },
+      "version": "13.0.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "pluggy"
+      },
+      "version": "1.7.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "pydantic"
+      },
+      "version": "2.14.2"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "pydantic_core"
+      },
+      "version": "2.50.2"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "Pygments"
+      },
+      "version": "2.21.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "pytest"
+      },
+      "version": "9.2.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "python-multipart"
+      },
+      "version": "0.0.33"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "starlette"
+      },
+      "version": "1.10.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "typing-inspection"
+      },
+      "version": "0.4.4"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "truststore"
+      },
+      "version": "0.10.5"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "typing_extensions"
+      },
+      "version": "4.16.0"
+    },
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "uvicorn"
+      },
+      "version": "0.54.0"
+    }
+  ],
+  "affected_packages": [],
+  "interpretation": "Version matches are not proof that every listed vulnerability is reachable."
+}

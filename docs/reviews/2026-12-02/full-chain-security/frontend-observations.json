@@ -1,0 +1,12 @@
+[
+  {
+    "case": "cleanup_import_race",
+    "reference_present": true,
+    "photo_present": false
+  },
+  {
+    "case": "cleanup_cloud_pull_race",
+    "reference_present": true,
+    "photo_present": false
+  }
+]

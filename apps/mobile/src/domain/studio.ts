@@ -1,0 +1,122 @@
+import type { Category, Garment, WardrobeState, AccessoryType } from './schema'
+import { colorCompatibility, suggestOutfit } from './recommend'
+import { inSeason } from './stats'
+
+/**
+ * The outfit studio ("搭配台"): a look is one garment per body slot, like pieces hung on a mannequin.
+ * This is a layered preview for judging a combination, not an AI try-on and not a fit simulation.
+ */
+export const SLOTS = ['head', 'neck', 'outer', 'top', 'dress', 'waist', 'bottom', 'shoes', 'bag', 'extra'] as const
+export type Slot = typeof SLOTS[number]
+export const SLOT_LABELS: Record<Slot, string> = {
+  head: '帽子', neck: '围巾', outer: '外套', top: '上装', dress: '连衣裙', waist: '腰带', bottom: '下装', shoes: '鞋履', bag: '包袋', extra: '首饰配饰',
+}
+/** A look maps a slot to the garment id worn there. */
+export type Look = Partial<Record<Slot, string>>
+
+const NAME_HINTS: Array<[RegExp, AccessoryType]> = [[/围巾|丝巾|披肩/, 'scarf'], [/帽/, 'hat'], [/腰带|皮带/, 'belt'], [/项链|耳环|耳饰|手链|戒指|胸针|首饰/, 'jewelry']]
+
+/** The stored type wins; an unset one ("other") is guessed from the name so older wardrobes work without editing. */
+export function accessoryKind(garment: Garment): AccessoryType {
+  if (garment.accessory !== 'other') return garment.accessory
+  return NAME_HINTS.find(([pattern]) => pattern.test(garment.name))?.[1] ?? 'other'
+}
+
+export function slotOf(garment: Garment): Slot {
+  const bySlot: Record<Exclude<Category, 'accessories'>, Slot> = { tops: 'top', bottoms: 'bottom', 'one-pieces': 'dress', outerwear: 'outer', shoes: 'shoes', bags: 'bag' }
+  if (garment.category !== 'accessories') return bySlot[garment.category]
+  const kind = accessoryKind(garment)
+  return kind === 'scarf' ? 'neck' : kind === 'hat' ? 'head' : kind === 'belt' ? 'waist' : 'extra'
+}
+
+/** Put a garment on (or take it off if it is already worn). A dress replaces top and bottom, and the other way round. */
+export function wear(look: Look, garment: Garment): Look {
+  const slot = slotOf(garment)
+  const next: Look = { ...look }
+  if (next[slot] === garment.id) { delete next[slot]; return next }
+  next[slot] = garment.id
+  if (slot === 'dress') { delete next.top; delete next.bottom }
+  if (slot === 'top' || slot === 'bottom') delete next.dress
+  return next
+}
+
+export function takeOff(look: Look, slot: Slot): Look {
+  const next = { ...look }
+  delete next[slot]
+  return next
+}
+
+/** Build a look from saved garment ids. Unknown ids are skipped; if two compete for a slot the later one wins. */
+export function lookFromIds(ids: string[], garments: Garment[]): Look {
+  const byId = new Map(garments.map((g) => [g.id, g]))
+  return ids.reduce<Look>((look, id) => { const g = byId.get(id); return g ? wear(look, g) : look }, {})
+}
+
+/** Garment ids in body order, top to bottom: the order a saved outfit lists them in. */
+export function lookIds(look: Look): string[] {
+  return SLOTS.map((slot) => look[slot]).filter((id): id is string => !!id)
+}
+
+export function lookGarments(look: Look, garments: Garment[]): Garment[] {
+  const byId = new Map(garments.map((g) => [g.id, g]))
+  return lookIds(look).map((id) => byId.get(id)).filter((g): g is Garment => !!g)
+}
+
+/** Pieces that can be picked: the wardrobe, optionally with the wish list so a purchase can be tried against what you own. */
+export function pickable(state: WardrobeState, includeWishlist: boolean): Garment[] {
+  return state.garments.filter((g) => g.collection === 'owned' || includeWishlist)
+}
+
+/** Step to the next (or previous) garment for one slot, among wearable ones, to try variations quickly. */
+export function cycle(state: WardrobeState, look: Look, slot: Slot, step = 1, includeWishlist = false): Look {
+  const options = pickable(state, includeWishlist).filter((g) => slotOf(g) === slot && (g.collection === 'wishlist' || g.availability === 'ready'))
+    .sort((a, b) => a.id.localeCompare(b.id))
+  if (!options.length) return look
+  const at = options.findIndex((g) => g.id === look[slot])
+  const next = options[(at < 0 ? (step > 0 ? 0 : options.length - 1) : (at + step + options.length) % options.length)]!
+  return wear({ ...look, [slot]: undefined } as Look, next)
+}
+
+/** Start from the daily suggestion, then "换一套" with a different offset. */
+export function randomLook(state: WardrobeState, offset = 0, today?: string): Look {
+  return lookFromIds(suggestOutfit(state, offset, today).garments.map((g) => g.id), state.garments)
+}
+
+export interface LookReview {
+  /** Things that stop this from being worn for real (laundry, wish list, stored). */
+  problems: string[]
+  /** Plain observations about colour and weather. */
+  notes: string[]
+  /** Slots that would normally be filled but are empty. */
+  missing: string[]
+}
+
+export function reviewLook(state: WardrobeState, look: Look): LookReview {
+  const items = lookGarments(look, state.garments)
+  const review: LookReview = { problems: [], notes: [], missing: [] }
+  if (!items.length) return review
+  const { season, temperature } = state.settings
+  for (const g of items) {
+    if (g.collection === 'wishlist') review.problems.push(`「${g.name}」还在想买清单里，可以试搭，但不能安排穿着。`)
+    else if (g.availability === 'laundry') review.problems.push(`「${g.name}」正在洗护。`)
+    else if (g.availability === 'stored') review.problems.push(`「${g.name}」已收起。`)
+    if (!inSeason(g, season)) review.notes.push(`「${g.name}」不是${season}季的衣服。`)
+  }
+  const core = (['outer', 'top', 'dress', 'bottom', 'shoes'] as const).map((slot) => items.find((g) => slotOf(g) === slot)).filter((g): g is Garment => !!g)
+  let worst: [Garment, Garment, number] | null = null
+  let best = Infinity
+  for (let i = 0; i < core.length; i++) for (let j = i + 1; j < core.length; j++) {
+    const score = colorCompatibility(core[i]!, core[j]!)
+    best = Math.min(best, score)
+    if (!worst || score < worst[2]) worst = [core[i]!, core[j]!, score]
+  }
+  if (worst && worst[2] < 0) review.notes.push(`「${worst[0].name}」和「${worst[1].name}」颜色对比很强，不喜欢可以换一件。`)
+  else if (core.length >= 2 && best >= 1) review.notes.push('颜色比较协调。')
+  const hasOuter = !!look.outer
+  if (temperature <= 12 && !hasOuter) review.notes.push(`气温 ${temperature}℃ 偏低，可以加一件外套。`)
+  if (temperature >= 26 && hasOuter) review.notes.push(`气温 ${temperature}℃ 较高，外套可能偏热。`)
+  if (!look.dress && !look.top) review.missing.push('还没选上装或连衣裙')
+  if (!look.dress && !look.bottom) review.missing.push('还没选下装')
+  if (!look.shoes) review.missing.push('还没选鞋')
+  return review
+}
