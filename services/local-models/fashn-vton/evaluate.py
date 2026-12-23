@@ -4,6 +4,8 @@
     .venv/Scripts/python.exe evaluate.py --garment path.png --person path.jpg --category bottoms --type flat-lay
 
 Only the upstream repository's example photos are used by default (they ship with the Apache-2.0 code). Nothing leaves this machine.
+The upstream example garment is worn by a person, so the default (--type model) needs the human parser (requirements-parser.txt, evaluation use only).
+Flat-lay garment photos (--type flat-lay) do not.
 Results go to evaluation/ together with a JSON record of timings and peak memory.
 """
 from __future__ import annotations
@@ -44,7 +46,7 @@ def main() -> None:
               'python': platform.python_version(), 'steps': args.steps, 'runs': []}
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
-    pipeline, load_seconds = load_pipeline(args.device)
+    pipeline, load_seconds = load_pipeline(args.device, args.photo_type)
     record['load_seconds'] = round(load_seconds, 1)
     record['vram_after_load_gb'] = round(gpu_gb(), 2)
     print(f'loaded in {load_seconds:.1f}s on {pipeline.device}; dtype {pipeline.inference_dtype}; VRAM after load {gpu_gb():.2f} GB', flush=True)

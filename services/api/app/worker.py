@@ -42,16 +42,7 @@ class Worker:
                 )
                 connection.execute("UPDATE budget_reservations SET state='released',actual_cost=0 WHERE job_id=?", (pending['id'],))
                 connection.execute('DELETE FROM media_reservations WHERE job_id=?', (pending['id'],))
-            expired = connection.execute(
-                "SELECT * FROM jobs WHERE status IN ('running','cancel_requested') AND COALESCE(lease_until,0)<?",
-                (current,),
-            ).fetchall()
-            for row in expired:
-                if row['attempt_started'] and not row['remote_id']:
-                    connection.execute(
-                        "UPDATE jobs SET status='submission_unknown',error_code='worker_interrupted',error_message=?,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?",
-                        ('执行进程中断，模型可能已接收任务；为避免重复生成，不会自动重新提交。', now(), row['id']),
-                    )
+            self.settle_interrupted(connection, current)
             # A second worker must not claim another GPU job while a lease is live.
             if connection.execute(
                 "SELECT 1 FROM jobs WHERE status IN ('running','cancel_requested') AND lease_until>=? LIMIT 1", (current,)
@@ -83,6 +74,27 @@ class Worker:
                 (status, self.identity, current + self.lease_seconds, now(), row['id']),
             )
             return connection.execute('SELECT * FROM jobs WHERE id=?', (row['id'],)).fetchone()
+
+    def settle_interrupted(self, connection, current: float) -> None:
+        """Jobs whose worker disappeared after the attempt began, and that have no remote id to ask about. They are never submitted again on their own.
+        Rows a previous version left in 'submission_unknown' are included: for a free local model there is nothing to check, and nobody could ever clear them."""
+        rows = connection.execute(
+            """SELECT * FROM jobs WHERE remote_id IS NULL AND (status='submission_unknown'
+            OR (status IN ('running','cancel_requested') AND attempt_started=1 AND COALESCE(lease_until,0)<?))""", (current,)
+        ).fetchall()
+        for row in rows:
+            spec = self.providers.spec(row['provider_id'])
+            if spec is not None and spec.interruption_is_failure:
+                connection.execute(
+                    "UPDATE jobs SET status='failed',error_code='worker_interrupted',error_message=?,actual_cost=0,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?",
+                    ('生成过程被中断，这次没有得到结果。本地模型不收费，可以重新生成。', now(), row['id']),
+                )
+                connection.execute('DELETE FROM media_reservations WHERE job_id=?', (row['id'],))
+            elif row['status'] != 'submission_unknown':
+                connection.execute(
+                    "UPDATE jobs SET status='submission_unknown',error_code='worker_interrupted',error_message=?,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?",
+                    ('执行进程中断，模型可能已接收任务；为避免重复生成，不会自动重新提交。', now(), row['id']),
+                )
 
     @contextmanager
     def heartbeat(self, job_id: str):
@@ -146,9 +158,9 @@ class Worker:
             current = connection.execute('SELECT * FROM jobs WHERE id=? AND lease_owner=?', (row['id'], self.identity)).fetchone()
             if current is None:
                 return
-            unknown = error.uncertain
-            # Known provider rejection/failure is safe to release; all other remote errors keep the reservation.
             spec = self.providers.spec(row['provider_id'])
+            unknown = error.uncertain and not (spec is not None and spec.interruption_is_failure)
+            # Known provider rejection/failure is safe to release; all other remote errors keep the reservation.
             release = not unknown and (spec is None or not spec.paid or error.code in spec.release_codes)
             connection.execute(
                 'UPDATE jobs SET status=?,error_code=?,error_message=?,actual_cost=?,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?',
@@ -184,12 +196,16 @@ class Worker:
                 inputs = json.loads(row['input_json'])
                 person = self.media.file(self.media.get(inputs['person_media_id'], row['owner'])).read_bytes()
                 garment = self.media.file(self.media.get(inputs['garment_media_id'], row['owner'])).read_bytes()
+                bottoms = self.media.file(self.media.get(inputs['bottoms_media_id'], row['owner'])).read_bytes() if inputs.get('bottoms_media_id') else None
                 if not self.begin_attempt(row['id']):
                     return True
                 spec = self.providers.spec(row['provider_id'])
                 if spec is None:
                     raise ProviderError('unsupported_provider', '未配置该模型服务。')
                 if spec.kind == 'sync':
+                    if bottoms is not None:
+                        # The bottom goes first, so the top falls over its waistband. The other way round, a strip of the old trousers stays visible.
+                        person = self.providers.run(spec.id, person, bottoms, 'bottoms').data
                     self.finish(row, self.providers.run(spec.id, person, garment, inputs['category']))
                 else:
                     remote_id = self.providers.submit(spec.id, person, garment, inputs['category'])
@@ -202,10 +218,10 @@ class Worker:
             except ProviderError as error:
                 self.fail(row, error)
             except (httpx.HTTPError, ValueError, OSError, KeyError, HTTPException):
-                self.fail(row, ProviderError('processing_interrupted', '处理或结果保存中断；未自动重复提交，请核对任务状态。', uncertain=True))
+                self.fail(row, ProviderError('processing_interrupted', '处理或保存结果时中断，这次没有得到结果；不会自动重新提交。', uncertain=True))
             except Exception:
                 # No request payloads, credentials or filesystem paths enter the public error.
-                self.fail(row, ProviderError('worker_error', '执行进程出现异常，任务已暂停以避免重复生成。', uncertain=True))
+                self.fail(row, ProviderError('worker_error', '执行进程出现异常，这次没有得到结果；不会自动重新提交。', uncertain=True))
         return True
 
 

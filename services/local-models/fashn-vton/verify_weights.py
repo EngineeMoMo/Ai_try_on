@@ -4,7 +4,7 @@
 
 What it checks: every file in models/modelscope-manifest.json exists, has the listed size and the listed SHA256 (the values ModelScope
 reports for its copy). It then hard-links the three files the pipeline needs into models/weights/ (no second copy on disk) and writes
-models/SHA256SUMS.txt.
+models/SHA256SUMS.txt. The human parser is optional: it is checked only when its folder exists (see README.md).
 
 What it can NOT check: that ModelScope's copy is byte-identical to the author's Hugging Face upload. ModelScope's `systemd` account
 synchronised these repositories; the author's own hashes live on Hugging Face, which is not reachable from this machine. Compare
@@ -26,6 +26,7 @@ LAYOUT = {
     ('DWPose', 'yolox_l.onnx'): 'dwpose/yolox_l.onnx',
     ('DWPose', 'dw-ll_ucoco_384.onnx'): 'dwpose/dw-ll_ucoco_384.onnx',
 }
+OPTIONAL = {'fashn-human-parser'}
 
 
 def sha256(path: Path) -> str:
@@ -39,8 +40,13 @@ def sha256(path: Path) -> str:
 def main() -> int:
     manifest = json.loads((MODELS / 'modelscope-manifest.json').read_text(encoding='utf-8'))
     failures, lines = 0, []
+    absent = {name for name in OPTIONAL if not (MODELS / name).is_dir()}
+    for name in sorted(absent):
+        print(f'skipped  {name} (only needed for photos of garments worn by a person)')
     for entry in manifest:
         folder = entry['repo'].split('/')[1]
+        if folder in absent:
+            continue
         path = MODELS / folder / entry['path']
         if not path.is_file():
             print(f'MISSING  {folder}/{entry["path"]}'); failures += 1; continue

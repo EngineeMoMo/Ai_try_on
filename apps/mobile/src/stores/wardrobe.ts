@@ -3,6 +3,7 @@ import { defaultState, garmentSchema, outfitSchema, planSchema, stateSchema, val
 import { createRepository, platformStorage } from '../repositories/state'
 import { demoState } from '../domain/demo'
 import { dateKey, outfitWarnings } from '../domain/outfits'
+import { conditions } from '../domain/conditions'
 import { makeId, messageOf } from '../platform/utils'
 import { isMediaProtectedFromCleanup, listStoredIds, removeMedia, removeStoredBlob } from '../platform/media'
 import { auditMedia, type MediaAudit } from '../domain/mediaAudit'
@@ -112,7 +113,7 @@ export const wardrobe = {
     const now = new Date().toISOString()
     const result = assets.map((asset) => garmentSchema.parse({
       id: makeId('garment'), name: asset.name.replace(/\.[^.]+$/, '').slice(0, 80) || '新衣物',
-      category: 'tops', mediaId: asset.id, color: '白色', colorHex: '#F4F4F0', seasons: [ui.data.settings.season], occasions: [],
+      category: 'tops', mediaId: asset.id, color: '白色', colorHex: '#F4F4F0', seasons: [conditions(ui.data.settings).season], occasions: [],
       availability: 'ready', collection, shoppingStatus: collection === 'owned' ? 'purchased' : 'considering', brand: '', size: '',
       tags: [], price: null, location: '', note: '待完善分类与颜色', productUrl: '', favorite: false, createdAt: now, updatedAt: now,
     }))

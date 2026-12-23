@@ -10,6 +10,7 @@ const bodySchema = z.object({
   mode: z.enum(['photo_tryon', 'video_tryon', 'image_to_video']),
   person_media_id: z.string().max(80).optional(),
   garment_media_id: z.string().max(80).optional(),
+  bottoms_media_id: z.string().max(80).optional(),
   source_job_id: z.string().max(80).optional(),
   category: z.string().max(40).optional(),
   duration_seconds: z.number().int().min(1).max(10),

@@ -76,7 +76,7 @@ it('does not intercept admin or arbitrary same-origin pages and preserves the of
   const cacheApi = { open: async () => ({ put: async (key: string, value: Response) => { cache.set(key, value) } }), match: async (key: string) => cache.get(key)?.clone() }
   runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), {
     self: { location: { origin: 'https://test.invalid' }, addEventListener: (name: string, callback: (event: any) => void) => handlers.set(name, callback) },
-    caches: cacheApi, fetch: fetcher, URL, Response,
+    caches: cacheApi, fetch: fetcher, URL, Response, setTimeout, clearTimeout,
   })
   for (const path of ['/admin', '/admin/', '/admin/app.js', '/other-page', '/api/jobs']) {
     const respondWith = vi.fn()

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultState, type Category, type Garment, type WardrobeState } from '../src/domain/schema'
+import { conditions } from '../src/domain/conditions'
 import { colorCompatibility, garmentScore, rankGarments, suggestOutfit } from '../src/domain/recommend'
 
 const TODAY = '2026-11-18'
@@ -14,7 +15,7 @@ function garment(category: Category, name: string, color: string, patch: Partial
 }
 function wardrobe(garments: Garment[], temperature = 18): WardrobeState {
   const s = defaultState()
-  s.settings = { ...s.settings, season: '秋', occasion: '通勤', temperature }
+  s.settings = { ...s.settings, season: '秋', seasonSetOn: TODAY, occasion: '通勤', temperature, temperatureSetOn: TODAY }
   s.garments = garments
   return s
 }
@@ -98,9 +99,9 @@ describe('每日搭配推荐', () => {
 describe('评分', () => {
   it('场景、季节、喜欢加分；近期穿过扣分，扣分随时间减轻', () => {
     const s = wardrobe([garment('tops', 'a', '白色', { occasions: ['通勤'], favorite: true }), garment('tops', 'b', '白色', { occasions: ['运动'] })])
-    const ctx = (state: WardrobeState) => ({ state, today: TODAY, worn: new Map<string, string>() })
-    expect(garmentScore(ctx(s), s.garments[0]!)).toBeGreaterThan(garmentScore(ctx(s), s.garments[1]!))
-    const score = (date: string) => garmentScore({ state: s, today: TODAY, worn: new Map([[s.garments[0]!.id, date]]) }, s.garments[0]!)
+    const ctx = (worn = new Map<string, string>()) => ({ state: s, today: TODAY, worn, now: conditions(s.settings, TODAY) })
+    expect(garmentScore(ctx(), s.garments[0]!)).toBeGreaterThan(garmentScore(ctx(), s.garments[1]!))
+    const score = (date: string) => garmentScore(ctx(new Map([[s.garments[0]!.id, date]])), s.garments[0]!)
     expect(score('2026-11-18')).toBeLessThan(score('2026-11-17'))
     expect(score('2026-11-17')).toBeLessThan(score('2026-11-15'))
     expect(score('2026-11-15')).toBeLessThan(score('2026-11-11'))

@@ -12,7 +12,8 @@ and pixel limited and must decode as JPEG/PNG/WebP. One upload/decode/generation
 Authorized uploads may use temporary multipart files;
 unauthorized requests are rejected before parsing. Images are not logged or kept as persistent files.
 
-Licence note: the human-parser component this model needs allows research or evaluation use only (see docs/tryon-options.md).
+Licence note: the human parser, which may be used for research or evaluation only, is loaded only with YIXU_FASHN_GARMENT_TYPE=model. The default
+(flat-lay) neither loads nor needs it (see docs/tryon-options.md).
 """
 from __future__ import annotations
 
@@ -68,8 +69,8 @@ class Engine:
     def _load(self) -> None:
         try:
             from fashn_loader import load_pipeline
-            self.pipeline, self.loaded_in = load_pipeline()
-            log.info('model ready after %.1fs on %s', self.loaded_in, self.pipeline.device)
+            self.pipeline, self.loaded_in = load_pipeline(garment_type=GARMENT_TYPE)
+            log.info('model ready after %.1fs on %s (%s garment photos)', self.loaded_in, self.pipeline.device, GARMENT_TYPE)
         except Exception as error:  # reported through /health, never with paths of private data
             self.error = f'{type(error).__name__}: {str(error)[:200]}'
             log.error('model failed to load: %s', self.error)

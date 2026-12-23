@@ -9,7 +9,7 @@
 >
 > 其他开源方案的许可线索见 [许可清单](licenses.md) 的“CatVTON 之外的候选”：效果较好的几个（OOTDiffusion、IDM-VTON 等）代码也是 CC BY-NC-SA 4.0（非商用），许可宽松的（ViViD、DCI-VTON）是较早的方案，效果未评估。
 >
-> **2026-11-22 已完成替代方案调研：见 [AI 试穿方案调研](tryon-options.md)。** 结论：自用首选 FASHN VTON v1.5（无遮罩、约 2.5 GB、Apache-2.0，但配套的人体解析模型仅限研究或评估）；对外收费应改用商用云 API。
+> **2026-11-22 已完成替代方案调研：见 [AI 试穿方案调研](tryon-options.md)。** 结论：自用首选 FASHN VTON v1.5（无遮罩、约 2.3 GB、Apache-2.0）；它配套的人体解析模型仅限研究或评估，2026-12-23 起默认模式不再需要它；对外收费首选商用云 API。
 >
 > 下一步需要你来决定（见 [待办清单](todo.md) 的 P2）：等作者重新发布并明确许可、联系作者取得许可，或者重新选型一个许可清楚的试穿方案。在此之前，本文的部署步骤**不要执行**。已验证的 PyTorch/Blackwell 事实和本项目定义的 `/health`、`/photo` 接口仍然有效，与具体模型无关。
 
@@ -47,6 +47,8 @@
 ```
 
 `POST /photo`：multipart `person`、`garment`、`category`（`tops`/`bottoms`/`one-pieces`），成功返回PNG/JPEG字节。类别分别映射CatVTON `upper`/`lower`/`overall`。限制图片大小与像素、单GPU串行、localhost绑定。模型服务不可直接公开到公网。
+
+上装和下装一起试不需要模型服务做任何改动：worker 先用下装调用一次，再把得到的图当作人物图、用上装调用一次。
 
 后端用 `YIXU_LOCAL_MODEL_URL` 指向实际服务，主动检查ready。不配置或连接失败时，衣橱正常，试穿不可用。
 

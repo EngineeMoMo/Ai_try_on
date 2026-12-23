@@ -14,7 +14,7 @@ describe('衣橱数据与推荐',()=>{
   it('示例数据符合真实业务格式并有完整引用',()=>{const state=stateSchema.parse(demoState());expect(()=>validateRelations(state)).not.toThrow()})
   it('推荐排除洗护、收起、想买和季节不符的衣物',()=>{
     const state=demoState();const first=state.garments[0]!;first.collection='wishlist';state.garments[1]!.availability='stored';state.garments[3]!.seasons=['夏'];
-    const ids=suggestOutfit(state).garments.map(g=>g.id)
+    const ids=suggestOutfit(state,0,'2026-11-18').garments.map(g=>g.id)
     expect(ids).not.toContain(first.id);expect(ids).not.toContain('demo-garment-1');expect(ids).not.toContain('demo-garment-2');expect(ids).not.toContain('demo-garment-3')
   })
   it('不会因为安排日历而增加穿着次数',()=>{const state=demoState();expect(state.plans.length).toBeGreaterThan(0);expect(wearCount(state,'demo-garment-0')).toBe(0)})

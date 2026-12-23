@@ -22,6 +22,26 @@ export function isStandalone(): boolean {
   return (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) || (navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 
+/** Ask the service worker whether every file of the app is stored on this device. One from an older build does not know the question and stays silent. */
+export function storedForOffline(worker: Pick<ServiceWorker, 'postMessage'>, patience = 30_000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel()
+    const answer = (ready: boolean) => { clearTimeout(timer); port1.close(); resolve(ready) }
+    const timer = setTimeout(() => answer(false), patience)
+    port1.onmessage = (event) => answer(event.data === true)
+    worker.postMessage('stored-for-offline?', [port2])
+  })
+}
+
+let asked = 0
+/** Only the latest answer counts: a silent older worker must not overrule the one that has just replaced it. */
+async function checkOffline(): Promise<void> {
+  const turn = ++asked
+  const worker = (await navigator.serviceWorker.ready).active
+  const ready = !!worker && await storedForOffline(worker)
+  if (turn === asked) pwa.offlineReady = ready
+}
+
 export function initPwa(): void {
   // #ifdef H5
   if (typeof window === 'undefined') return
@@ -37,10 +57,8 @@ export function initPwa(): void {
   void refreshPersisted()
   // The dev server must never be cached; only the built app registers the worker.
   if (import.meta.env.PROD && pwa.secure && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' })
-      .then(() => navigator.serviceWorker.ready)
-      .then(() => { pwa.offlineReady = true })
-      .catch(() => undefined)
+    navigator.serviceWorker.addEventListener('controllerchange', () => { checkOffline().catch(() => undefined) })
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(checkOffline).catch(() => undefined)
   }
   // #endif
 }

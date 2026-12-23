@@ -5,19 +5,21 @@ import { chooseImages, chooseVideo, mediaUrl, removeMedia } from '../../platform
 import { confirmAction, makeId, messageOf, notify } from '../../platform/utils'
 import { request, upload, downloadResult, hasToken, authHeader, validBaseUrl, captureRequestContext, assertRequestContext, MODE_LABELS, STATUS_LABELS, type Provider, type TryOnMode, type Job, type JobInput } from '../../platform/api'
 import { generationActivity, submissionJournal } from '../../platform/submission'
+import { createPoller, finishedSince, isWorking } from '../../platform/jobPolling'
 import { account } from '../../platform/account'
-import type { MediaAsset } from '../../domain/schema'
+import type { Garment, MediaAsset } from '../../domain/schema'
+import { pickForFitting } from '../../domain/fitting'
 import AppIcon from '../../components/AppIcon.vue'
 import AssetImage from '../../components/AssetImage.vue'
 
 const props = defineProps<{ initialGarmentId?: string }>()
 let active = true
-onUnmounted(() => { active = false })
+onUnmounted(() => { active = false; poller.stop() })
 const emit = defineEmits<{ navigate: [tab: string] }>()
 const mode = ref<TryOnMode>('photo_tryon')
 const providers = ref<Provider[]>([]), jobs = ref<Job[]>([])
 const providerId = ref(wardrobe.ui.data.settings.providerId)
-const personId = ref(''), garmentId = ref(props.initialGarmentId ?? ''), sourceJobId = ref('')
+const personId = ref(''), picked = ref<string[]>(props.initialGarmentId ? [props.initialGarmentId] : []), sourceJobId = ref('')
 const busy = toRef(generationActivity, 'busy')
 const error = ref(''), stage = ref(''), videoSrc = ref(''), resultId = ref(''), resultVideo = ref('')
 const subjectConsent = ref(false), cloudConsent = ref(false), pending = ref(false), compareOriginal = ref(false)
@@ -28,7 +30,14 @@ const capability = computed(() => selectedProvider.value?.modes.find(m => m.mode
 const garments = computed(() => wardrobe.ui.data.garments.filter(g => ['tops', 'bottoms', 'one-pieces'].includes(g.category)))
 const people = computed(() => wardrobe.ui.data.people.filter(p => p.kind === (mode.value === 'video_tryon' ? 'video' : 'image')))
 const person = computed(() => people.value.find(p => p.id === personId.value))
-const garment = computed(() => garments.value.find(g => g.id === garmentId.value))
+const pairs = computed(() => !!capability.value?.pairs)
+/** One garment, or a top and a bottom. A service that does one at a time gets the first of a pair; the pair is back when a service can do it again. */
+const chosen = computed(() => {
+  const list = picked.value.map(id => garments.value.find(g => g.id === id)).filter((g): g is Garment => !!g)
+  return pairs.value ? list : list.slice(0, 1)
+})
+const chosenIds = computed(() => chosen.value.map(g => g.id))
+const waiting = computed(() => jobs.value.some(isWorking))
 const photoJobs = computed(() => jobs.value.filter(j => j.mode === 'photo_tryon' && j.status === 'succeeded'))
 const savedResults = computed(() => wardrobe.ui.data.media.filter(m => m.kind === 'result'))
 const selectedResult = computed(() => savedResults.value.find(m => m.id === resultId.value))
@@ -44,11 +53,11 @@ const blocked = computed(() => {
   return capability.value?.available ? '' : capability.value?.reason || '该模式尚未配置可用的模型。'
 })
 
-watch(() => props.initialGarmentId, value => { if (value) garmentId.value = value })
+watch(() => props.initialGarmentId, value => { if (value) picked.value = [value] })
 watch([mode, people], () => {
   if (!people.value.some(p => p.id === personId.value)) personId.value = people.value[0]?.id ?? ''
 }, { immediate: true })
-watch([mode, personId, garmentId, providerId], () => {
+watch([mode, personId, () => chosenIds.value.join(), providerId], () => {
   resultId.value = ''; compareOriginal.value = false; cloudConsent.value = false
 })
 let videoVersion = 0
@@ -74,17 +83,30 @@ function readPending() {
   try { const journal = submissionJournal(); pending.value = !!journal.load(); legacyPending.value = journal.hasLegacy() }
   catch (e) { pending.value = true; error.value = messageOf(e) }
 }
+let jobsVersion = 0
+/** Only the newest question counts: a slow answer to an earlier one must not bring back an older list, or the list of another account. */
+async function loadJobs() {
+  const version = ++jobsVersion
+  const latest = (await request<{ jobs: Job[] }>('/api/jobs')).jobs
+  if (!active || version !== jobsVersion) return
+  const finished = finishedSince(jobs.value, latest)
+  jobs.value = latest
+  if (finished.some(j => j.status === 'succeeded')) notify('试穿完成，可以在下方的试穿记录里查看')
+  else if (finished.some(j => j.status !== 'canceled')) notify('试穿没有完成，原因写在下方的试穿记录里')
+}
+const poller = createPoller({ needed: () => hasToken() && waiting.value, load: loadJobs })
+watch(jobs, () => { poller.update() })
 async function refresh() {
   readPending()
   if (wardrobe.ui.demo || !wardrobe.ui.data.settings.serverUrl || !hasToken()) return
   try {
-    const [c, j] = await Promise.all([request<{ providers: Provider[] }>('/api/capabilities'), request<{ jobs: Job[] }>('/api/jobs')])
-    providers.value = c.providers; jobs.value = j.jobs
+    const [c] = await Promise.all([request<{ providers: Provider[] }>('/api/capabilities'), loadJobs()])
+    providers.value = c.providers
     if (!providers.value.some(p => p.id === providerId.value)) providerId.value = providers.value[0]?.id ?? ''
   } catch (e) { providers.value = []; error.value = messageOf(e) }
 }
 onMounted(() => { void refresh() })
-watch(() => account.me?.user.id, () => { jobs.value = []; void refresh() })
+watch(() => account.me?.user.id, () => { jobsVersion++; jobs.value = []; void refresh() })
 
 async function addPerson() {
   if (busy.value) return
@@ -114,9 +136,13 @@ async function generate() {
     const provider = selectedProvider.value
     if (!provider) throw new Error('请选择处理服务。')
     if (provider.location === 'cloud' && !cloudConsent.value) throw new Error('请同意将本次素材发送给选定云服务。')
-    const selectedMode = mode.value, category = garment.value?.category, source = sourceJobId.value
+    const selectedMode = mode.value, category = chosen.value[0]?.category, source = sourceJobId.value
     const personAsset = wardrobe.ui.data.media.find(m => m.id === person.value?.mediaId)
-    const garmentAsset = wardrobe.ui.data.media.find(m => m.id === garment.value?.mediaId)
+    const [garmentAsset, bottomsAsset] = chosen.value.map(g => {
+      const asset = wardrobe.ui.data.media.find(m => m.id === g.mediaId)
+      if (!asset && selectedMode !== 'image_to_video') throw new Error(`「${g.name}」还没有照片，先在衣橱里补一张。`)
+      return asset
+    })
     if (selectedMode !== 'image_to_video' && (!personAsset || !garmentAsset)) throw new Error('请选择本人素材和衣物照片。')
     if (selectedMode === 'image_to_video' && !source) throw new Error('请选择已完成的照片试穿结果。')
     origin = validBaseUrl(wardrobe.ui.data.settings.serverUrl)
@@ -133,17 +159,22 @@ async function generate() {
       ensureOrigin()
       const g = await upload(garmentAsset!, 'garment_image')
       uploaded.push(g.id); input.garment_media_id = g.id; input.category = category
+      if (bottomsAsset) {
+        ensureOrigin()
+        const b = await upload(bottomsAsset, 'garment_image')
+        uploaded.push(b.id); input.bottoms_media_id = b.id
+      }
     }
     ensureOrigin()
     const estimate = await request<{ can_submit: boolean; reason: string | null; estimate: { amount: number; unit: string } | null }>('/api/jobs/estimate', 'POST', input)
     if (!estimate.can_submit) throw new Error(estimate.reason || '当前服务不能提交该任务。')
     const cost = estimate.estimate ? `${estimate.estimate.amount} ${estimate.estimate.unit}` : '无云端计费；本机运算可能较慢'
-    if (!await confirmAction('确认生成', `${MODE_LABELS[selectedMode]} · ${provider.name}\n预估：${cost}\n结果仅供视觉参考，不保证尺码合身。`, '开始生成')) return
+    if (!await confirmAction('确认生成', `${MODE_LABELS[selectedMode]} · ${provider.name}\n${input.bottoms_media_id ? '上装和下装先后生成，大约需要单件的两倍时间。\n' : ''}预估：${cost}\n结果仅供视觉参考，不保证尺码合身。`, '开始生成')) return
     ensureOrigin(); stage.value = '正在提交任务'
     const job = await journal.submit({ ...input, idempotency_key: makeId('job-request'), consent: { subject_authorized: true, cloud_processing: provider.location === 'cloud' } })
     accepted = true
     if (personAsset) jobPeople.set(job.id, personAsset.id)
-    await refresh(); notify('任务已提交，可离开页面稍后查看')
+    await refresh(); notify('任务已提交，状态会自动更新')
   } catch (e) { error.value = messageOf(e) }
   finally {
     let unresolved = true
@@ -228,7 +259,7 @@ async function deleteSaved(id: string) {
     <button class="secondary" :disabled="busy" @click="refresh"><AppIcon name="shuffle" :size="17" />刷新状态</button>
   </view>
   <view class="tabs"><button v-for="(label,key) in MODE_LABELS" :key="key" class="tab" :class="{active:mode===key}" :disabled="busy" @click="mode=key">{{label}}</button></view>
-  <view class="notice">{{mode==='photo_tryon'?'一张本人照片，加一件衣服图。结果只用于视觉搭配参考，不保证真实尺码与面料效果。':mode==='video_tryon'?'保留原视频动作的换装实验。请选10秒以内单人视频；模型未通过实测前不会标记为可用。':'用已完成的试穿照片生成新的短动态。不是原视频换装，没拍到的角度可能由模型补画。'}}</view>
+  <view class="notice">{{mode==='photo_tryon'?`一张本人照片，加一件衣服图${pairs?'，或者一件上装配一件下装':''}。结果只用于视觉搭配参考，不保证真实尺码与面料效果。`:mode==='video_tryon'?'保留原视频动作的换装实验。请选10秒以内单人视频；模型未通过实测前不会标记为可用。':'用已完成的试穿照片生成新的短动态。不是原视频换装，没拍到的角度可能由模型补画。'}}</view>
   <view v-if="pending" class="notice warning pending-notice"><text>有一次提交尚待核对。原请求编号已保存，关闭页面后也可以恢复。</text><button class="secondary" :disabled="busy||!hasToken()" @click="recover">恢复原请求</button></view>
   <view v-if="legacyPending && !pending" class="notice warning pending-notice"><text>保留了一份旧版请求记录。请登录原账号核对，核对过程不会重新生成。</text><button class="secondary" :disabled="busy||!hasToken()" @click="recover">核对旧请求</button></view>
   <view class="fitting-layout">
@@ -255,9 +286,10 @@ async function deleteSaved(id: string) {
     </view>
     <view class="fitting-controls">
       <text class="section-title">{{mode==='image_to_video'?'选择试穿照片':'今天想试哪件？'}}</text>
+      <text v-if="pairs&&garments.length" class="small muted pair-hint">可以同时选一件上装和一件下装，一次看整套；再点一下取消。</text>
       <view v-if="mode==='image_to_video'" class="field" style="margin-top:18px"><picker :range="photoJobs" range-key="id" :disabled="busy" @change="sourceJobId=photoJobs[Number($event.detail.value)]?.id??''"><view class="field-select">{{sourceJobId?'已选择试穿结果':'选择已完成的照片试穿'}}</view></picker><text class="small muted">{{photoJobs.length?'只使用成功的照片任务':'还没有成功的照片试穿任务。'}}</text></view>
       <view v-else class="fitting-garments">
-        <button v-for="g in garments" :key="g.id" class="fitting-item" :class="{selected:g.id===garmentId}" :disabled="busy" @click="garmentId=g.id"><view class="fitting-thumb"><AssetImage :media-id="g.mediaId" :label="g.name" /></view><text>{{g.name}}</text></button>
+        <button v-for="g in garments" :key="g.id" class="fitting-item" :class="{selected:chosenIds.includes(g.id)}" :aria-pressed="chosenIds.includes(g.id)" :disabled="busy" @click="picked=pickForFitting(chosenIds,g,garments,pairs)"><view class="fitting-thumb"><AssetImage :media-id="g.mediaId" :label="g.name" /></view><text>{{g.name}}</text></button>
         <view v-if="!garments.length" class="small muted">先在衣橱添加上装、下装或连衣裙照片。</view>
       </view>
       <view class="divider" />
@@ -273,10 +305,10 @@ async function deleteSaved(id: string) {
       <text class="small muted" style="display:block;margin-top:12px">不会在本地失败后自动转云，也不会自动充值。</text>
     </view>
   </view>
-  <view class="section-heading"><text class="section-title">试穿记录</text><text class="small muted">任务保存在你的服务中</text></view>
+  <view class="section-heading"><text class="section-title">试穿记录</text><text class="small muted">{{waiting?'正在处理，状态会自动更新':'任务保存在你的服务中'}}</text></view>
   <view v-if="!jobs.length" class="history-empty">还没有试穿任务。连接服务后，每次生成的状态和结果都会保留在这里。</view>
   <view v-for="job in jobs" :key="job.id" class="job-row">
-    <view><text class="job-name">{{MODE_LABELS[job.mode]}} <text class="pill">{{STATUS_LABELS[job.status]||job.status}}</text></text><text class="small muted">{{new Date(job.created_at).toLocaleString('zh-CN')}}</text><text v-if="job.cancel_requested&&job.status==='succeeded'" class="small muted" style="display:block">取消前模型已执行，任务仍然完成；费用以账单为准。</text><text v-if="job.error" class="job-error">{{job.error.message}}</text></view>
+    <view><text class="job-name">{{MODE_LABELS[job.mode]}}{{job.input.bottoms_media_id?' · 上装和下装':''}} <text class="pill">{{STATUS_LABELS[job.status]||job.status}}</text></text><text class="small muted">{{new Date(job.created_at).toLocaleString('zh-CN')}}</text><text v-if="job.cancel_requested&&job.status==='succeeded'" class="small muted" style="display:block">取消前模型已执行，任务仍然完成；费用以账单为准。</text><text v-if="job.error" class="job-error">{{job.error.message}}</text></view>
     <view class="actions">
       <button v-if="job.status==='succeeded'" class="secondary" :disabled="busy" @click="save(job)">保存 / 查看</button>
       <button v-if="['queued','running'].includes(job.status)" class="text-button" :disabled="busy" @click="cancel(job)">取消任务</button>
@@ -294,6 +326,6 @@ async function deleteSaved(id: string) {
 </template>
 
 <style scoped>
-.fitting-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:28px}.fitting-canvas{height:500px;background:#EDF1F5;border-radius:14px;position:relative;overflow:hidden;padding:20px;display:flex;align-items:center;justify-content:center}.fitting-canvas :deep(.asset-image){width:100%;height:100%}.person-empty{text-align:center;display:flex;align-items:center;flex-direction:column}.person-outline{width:160px;height:180px;border:1px dashed #B5C3D8;border-radius:80px 80px 22px 22px;display:flex;align-items:center;justify-content:center;margin-bottom:24px}.canvas-title{font-size:20px;font-weight:550}.canvas-note{font-size:12px;color:var(--muted);line-height:1.9;margin:12px 0 22px}.canvas-badge{position:absolute;bottom:15px;left:16px;background:#ffffffdb;border-radius:5px;padding:4px 9px;font-size:10px;color:#566479}.fitting-controls{background:white;border:1px solid var(--line);padding:24px;border-radius:14px}.fitting-garments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:240px;overflow:auto;margin-top:18px}.fitting-item{text-align:center;font-size:10px;color:var(--muted);min-width:0}.fitting-thumb{height:96px;padding:8px;background:#F2F4F7;border-radius:8px;border:2px solid transparent;margin-bottom:5px}.fitting-thumb :deep(.asset-image){width:100%;height:100%}.fitting-item.selected .fitting-thumb{border-color:var(--accent);background:var(--accent-soft)}.fitting-item text{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.service-unavailable{display:flex;gap:10px;align-items:center;font-size:12px;background:#F5F7FB;border-radius:8px;padding:8px 11px;flex-wrap:wrap}.generate-button{width:100%;margin-top:12px}.history-empty{font-size:13px;color:var(--muted);padding:22px 0;border-top:1px solid var(--line)}.job-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}.job-name{display:block;font-size:14px;margin-bottom:5px}.job-error{display:block;font-size:12px;color:var(--danger);margin-top:6px}.person-video,.result-canvas{width:100%;height:100%}.pending-notice{display:flex;align-items:center;justify-content:space-between;gap:15px}.saved-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.saved-preview{height:200px;width:100%;background:#EDF1F5;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center}.saved-preview :deep(.asset-image){width:100%;height:100%}
+.fitting-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:28px}.fitting-canvas{height:500px;background:#EDF1F5;border-radius:14px;position:relative;overflow:hidden;padding:20px;display:flex;align-items:center;justify-content:center}.fitting-canvas :deep(.asset-image){width:100%;height:100%}.person-empty{text-align:center;display:flex;align-items:center;flex-direction:column}.person-outline{width:160px;height:180px;border:1px dashed #B5C3D8;border-radius:80px 80px 22px 22px;display:flex;align-items:center;justify-content:center;margin-bottom:24px}.canvas-title{font-size:20px;font-weight:550}.canvas-note{font-size:12px;color:var(--muted);line-height:1.9;margin:12px 0 22px}.canvas-badge{position:absolute;bottom:15px;left:16px;background:#ffffffdb;border-radius:5px;padding:4px 9px;font-size:10px;color:#566479}.fitting-controls{background:white;border:1px solid var(--line);padding:24px;border-radius:14px}.pair-hint{display:block;margin-top:8px;line-height:1.8}.fitting-garments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:240px;overflow:auto;margin-top:18px}.fitting-item{text-align:center;font-size:10px;color:var(--muted);min-width:0}.fitting-thumb{height:96px;padding:8px;background:#F2F4F7;border-radius:8px;border:2px solid transparent;margin-bottom:5px}.fitting-thumb :deep(.asset-image){width:100%;height:100%}.fitting-item.selected .fitting-thumb{border-color:var(--accent);background:var(--accent-soft)}.fitting-item text{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.service-unavailable{display:flex;gap:10px;align-items:center;font-size:12px;background:#F5F7FB;border-radius:8px;padding:8px 11px;flex-wrap:wrap}.generate-button{width:100%;margin-top:12px}.history-empty{font-size:13px;color:var(--muted);padding:22px 0;border-top:1px solid var(--line)}.job-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}.job-name{display:block;font-size:14px;margin-bottom:5px}.job-error{display:block;font-size:12px;color:var(--danger);margin-top:6px}.person-video,.result-canvas{width:100%;height:100%}.pending-notice{display:flex;align-items:center;justify-content:space-between;gap:15px}.saved-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.saved-preview{height:200px;width:100%;background:#EDF1F5;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center}.saved-preview :deep(.asset-image){width:100%;height:100%}
 @media(max-width:1050px){.fitting-layout{grid-template-columns:1fr}.saved-results{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){.fitting-canvas{height:410px}.fitting-controls{padding:18px}.fitting-thumb{height:105px}.fitting-layout{gap:20px}.job-row{align-items:flex-start;flex-wrap:wrap}.job-row .secondary{font-size:12px;padding:8px}.saved-results{grid-template-columns:repeat(2,minmax(0,1fr))}.pending-notice{align-items:flex-start;flex-direction:column}}
 </style>

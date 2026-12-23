@@ -1,0 +1,24 @@
+import { computed, ref, toRaw, watch, type Ref } from 'vue'
+import { wardrobe } from '../stores/wardrobe'
+import { mediaUrl } from '../platform/media'
+
+const assets = computed(() => new Map(toRaw(wardrobe.ui.data.media).map((asset) => [asset.id, asset])))
+
+/**
+ * The address of a photo. Every save replaces the whole wardrobe state, so a photo that is on screen stays there until
+ * its own record changes; only one that could not be read is tried again.
+ */
+export function useAssetUrl(mediaId: () => string | null | undefined): { src: Ref<string>, failed: Ref<boolean> } {
+  const src = ref(''), failed = ref(false)
+  let version = 0, shown = ''
+  watch([mediaId, assets], async () => {
+    const asset = assets.value.get(mediaId() ?? '')
+    const wanted = asset ? `${asset.id} ${asset.storage} ${asset.path}` : ''
+    if (wanted === shown && !failed.value) return
+    const current = ++version
+    shown = wanted; src.value = ''; failed.value = false
+    if (!asset) return
+    try { const url = await mediaUrl(asset); if (current === version) src.value = url } catch { if (current === version) failed.value = true }
+  }, { immediate: true })
+  return { src, failed }
+}

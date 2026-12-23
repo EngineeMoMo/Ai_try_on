@@ -9,7 +9,7 @@ import httpx
 from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCKS = ('services/api/requirements.lock', 'services/local-models/fashn-vton/requirements.txt', 'services/local-models/fashn-vton/requirements-gpu.txt')
+LOCKS = ('services/api/requirements.lock', 'services/local-models/fashn-vton/requirements.txt', 'services/local-models/fashn-vton/requirements-parser.txt', 'services/local-models/fashn-vton/requirements-gpu.txt')
 
 
 def inventory(paths: list[Path]) -> list[dict]:

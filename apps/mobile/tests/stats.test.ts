@@ -6,7 +6,7 @@ import type { WardrobeState } from '../src/domain/schema'
 const TODAY = '2026-11-18'
 function state(): WardrobeState {
   const s = demoState()
-  s.settings.season = '秋'
+  s.settings.season = '秋'; s.settings.seasonSetOn = TODAY
   s.garments.forEach((g) => { g.createdAt = '2026-01-01T00:00:00.000Z'; g.seasons = ['春', '夏', '秋', '冬'] })
   return s
 }

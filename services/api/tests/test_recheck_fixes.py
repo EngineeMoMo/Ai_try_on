@@ -193,9 +193,10 @@ def test_over_quota_account_can_remove_references_without_adding_data(world):
     assert vault.used_bytes(owner) == len(b'smaller')
 
 
-def test_unknown_task_can_be_audited_and_resolved_without_replay(world):
+def test_unknown_task_can_be_audited_and_resolved_without_replay(world, monkeypatch):
     body = request_body(world)
     job = world.state.jobs.submit(body, world.user['id'])
+    monkeypatch.setattr(LocalProvider, 'spec', replace(LocalProvider.spec, location='cloud'))  # only a service elsewhere leaves something to check
     worker = Worker(world.settings, world.state.database, world.state.media, world.state.providers)
     row = worker.claim()
     assert worker.begin_attempt(row['id'])
@@ -289,9 +290,9 @@ def test_paid_unknown_resolution_requires_cost_and_retains_the_bill(world, monke
     worker = Worker(world.settings, world.state.database, world.state.media, world.state.providers)
     row = worker.claim()
     assert worker.begin_attempt(row['id'])
-    worker.fail(row, ProviderError('interrupted', 'unknown', uncertain=True))
     paid_spec = ProviderSpec('regression-local', 'Paid test', 'cloud', 'sync', '', '', cost_per_job=5)
     monkeypatch.setattr(world.state.providers, 'spec', lambda identifier: paid_spec)
+    worker.fail(row, ProviderError('interrupted', 'unknown', uncertain=True))
     with world.state.database.transaction() as connection:
         connection.execute("INSERT INTO budget_reservations VALUES (?,?,?,?,?,'reserved',?)", (job['id'], world.user['id'], paid_spec.id, 5, None, job['created_at']))
     with pytest.raises(HTTPException) as missing_cost:

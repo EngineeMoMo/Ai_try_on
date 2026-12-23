@@ -1,13 +1,23 @@
-/* 衣序 service worker: lets the installed app open offline.
+/* 衣序 service worker: opens the app when the network or the computer that serves it is not there.
  *
- * Privacy rule: only same-origin GET requests for the public app shell are cached. Anything under /api/
- * (wardrobe media, try-on results, job data) is never cached or intercepted, and photos stay in IndexedDB.
+ * Privacy rule: only the public files of the app itself are stored. Anything under /api/ (wardrobe media, try-on
+ * results, job data) and the admin console are never stored or intercepted, and photos stay in IndexedDB.
+ *
+ * The build rewrites the next two lines (offlineFiles.ts): FILES becomes every file of that build, VERSION a
+ * fingerprint of their contents. One cache therefore always holds one complete build, never parts of two.
  */
-const VERSION = 'yixu-shell-v2'
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png']
+const VERSION = 'yixu-shell-source'
+const FILES = ['/']
+
+// Away from home the computer's address often just never answers. After this long the stored copy opens instead.
+const PATIENCE = 3000
+
+// All or nothing: if one file cannot be fetched, nothing is stored and the previous version keeps working.
+const store = () => caches.open(VERSION).then((cache) => cache.addAll(FILES.map((path) => new Request(path, { cache: 'no-cache' }))))
+const stored = (path) => caches.match(path, { cacheName: VERSION })
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()))
+  event.waitUntil(store().then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => {
@@ -18,32 +28,46 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+async function complete() {
+  const paths = (await (await caches.open(VERSION)).keys()).map((request) => new URL(request.url).pathname)
+  return FILES.every((path) => paths.includes(path))
+}
+
+// The page asks before it tells anyone that the app opens offline. Files that got lost are fetched again first.
+self.addEventListener('message', (event) => {
+  if (event.data !== 'stored-for-offline?') return
+  event.waitUntil(
+    complete()
+      .then((ready) => ready || store().then(complete))
+      .catch(() => false)
+      .then((ready) => event.ports[0].postMessage(ready)),
+  )
+})
+
+/** The page from the computer, so a new build is picked up at once; the stored one when the computer is off, slow or broken. */
+async function openApp(request) {
+  let timer
+  try {
+    const network = fetch(request)
+    const response = await Promise.race([network, new Promise((resolve) => { timer = setTimeout(resolve, PATIENCE) })])
+    if (response && response.status < 500) return response
+    return (await stored('/')) || response || await network
+  } catch {
+    return (await stored('/')) || Response.error()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return
-
+  if (url.origin !== self.location.origin) return
   if (request.mode === 'navigate') {
-    if (url.pathname !== '/' && url.pathname !== '/index.html') return
-    // Always try the network first so a new build is picked up; fall back to the cached shell when offline.
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok && !response.redirected && response.headers.get('content-type')?.includes('text/html')) { const copy = response.clone(); event.waitUntil(caches.open(VERSION).then((cache) => cache.put('/', copy))) }
-          return response
-        })
-        .catch(() => caches.match('/').then((cached) => cached || Response.error())),
-    )
+    if (url.pathname === '/' || url.pathname === '/index.html') event.respondWith(openApp(request))
     return
   }
-
-  // Hashed bundles and bundled artwork never change under the same name, so cache-first is safe.
-  if (!SHELL.includes(url.pathname) && !/^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9.]+$/.test(url.pathname) && !url.pathname.startsWith('/static/')) return
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok && response.type === 'basic' && !response.redirected) { const copy = response.clone(); event.waitUntil(caches.open(VERSION).then((cache) => cache.put(request, copy))) }
-      return response
-    })),
-  )
+  // Only files of this build; everything else (the API, the admin console, files of a newer build) goes straight to the network.
+  if (FILES.includes(url.pathname)) event.respondWith(stored(url.pathname).then((copy) => copy || fetch(request)))
 })

@@ -18,7 +18,7 @@ const items: Array<{ name: string, category: Category, color: string, hex: strin
 export function demoState(): WardrobeState {
   const state = defaultState()
   const now = new Date().toISOString()
-  state.settings = { ...state.settings, season: '秋', occasion: '通勤', temperature: 18, onboardingDone: true }
+  state.settings = { ...state.settings, occasion: '通勤', onboardingDone: true }
   state.media = items.map((item, index): MediaAsset => ({
     id: `demo-media-${index}`, kind: 'garment', storage: 'bundled', path: `/static/demo/${item.image}.svg`, mime: 'image/svg+xml',
     size: 0, createdAt: now, name: `${item.name}（示例插画）`,

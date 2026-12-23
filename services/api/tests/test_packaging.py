@@ -10,6 +10,7 @@ specification.loader.exec_module(packaging)
 
 def test_source_manifest_includes_pwa_tests_and_deployment_but_not_secrets(tmp_path):
     required = ['README.md', '.dockerignore', '.github/workflows/ci.yml', 'apps/mobile/vitest.config.mts', 'apps/mobile/vitest.e2e.config.mts',
+                'apps/mobile/vite.config.ts', 'apps/mobile/offlineFiles.ts',
                 'apps/mobile/public/sw.js', 'apps/mobile/public/manifest.webmanifest', 'apps/mobile/public/icons/icon-192.png',
                 'apps/mobile/e2e/server.ts', 'apps/mobile/src/App.vue', 'apps/mobile/tests/account.test.ts',
                 'deploy/docker/Dockerfile', 'deploy/docker/compose.yml', 'deploy/docker/Caddyfile.compose',
@@ -39,7 +40,7 @@ def test_build_files_remain_packagable_under_a_dist_directory(tmp_path):
 
 def test_current_source_manifest_has_all_required_delivery_files():
     names = {name for _, name in packaging.source_entries()}
-    assert {'apps/mobile/public/sw.js', 'apps/mobile/e2e/vault.e2e.ts', 'apps/mobile/vitest.config.mts',
+    assert {'apps/mobile/public/sw.js', 'apps/mobile/offlineFiles.ts', 'apps/mobile/e2e/vault.e2e.ts', 'apps/mobile/vitest.config.mts',
             'apps/mobile/vitest.e2e.config.mts', 'deploy/docker/Dockerfile', 'deploy/docker/compose.yml', 'services/api/requirements.docker.txt', '.dockerignore'} <= names
     assert not any('/secrets/' in name or name.endswith('.db') or Path(name).name.startswith('.env') for name in names)
 

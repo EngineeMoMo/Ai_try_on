@@ -5,11 +5,11 @@ import { isApp, readBlob, saveBlob, persistAppFile, removeMedia } from './media'
 import { friendlyNetworkError } from './network'
 
 export type TryOnMode = 'photo_tryon'|'video_tryon'|'image_to_video'
-export interface ModeCapability { mode:TryOnMode; available:boolean; reason:string|null; categories:string[]; max_duration_seconds:number|null; max_bytes:number }
+export interface ModeCapability { mode:TryOnMode; available:boolean; reason:string|null; categories:string[]; /** A top and a bottom in one job. */ pairs?:boolean; max_duration_seconds:number|null; max_bytes:number }
 export interface Provider { id:string; name:string; location:'local'|'cloud'; configured:boolean; modes:ModeCapability[]; privacy:string; price_note:string }
 export interface RemoteMedia { id:string; mime_type:string; width:number|null; height:number|null; duration_seconds:number|null; size_bytes:number }
 export interface Cost { amount:number; unit:string }
-export interface JobInput { provider_id:string; mode:TryOnMode; person_media_id?:string; garment_media_id?:string; source_job_id?:string; category?:string; duration_seconds:number }
+export interface JobInput { provider_id:string; mode:TryOnMode; person_media_id?:string; garment_media_id?:string; bottoms_media_id?:string; source_job_id?:string; category?:string; duration_seconds:number }
 export interface Job { id:string; provider_id:string; mode:TryOnMode; status:string; created_at:string; updated_at:string; input:JobInput; output_media_ids:string[]; error:{code:string;message:string}|null; cancel_requested:boolean; estimated_cost:Cost|null; actual_cost:Cost|null }
 export interface Estimate { can_submit:boolean; reason:string|null; estimate:Cost|null; requires_cloud_consent:boolean; provider_id:string }
 const credentials = reactive({ token: '', origin: '', session: '', sessionOrigin: '' })

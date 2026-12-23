@@ -6,6 +6,7 @@ import { chooseImages } from '../../platform/media'
 import { notify, messageOf } from '../../platform/utils'
 import AppIcon from '../../components/AppIcon.vue'
 import GarmentCard from '../../components/GarmentCard.vue'
+import ShowMore from '../../components/ShowMore.vue'
 import WardrobeStats from '../../components/WardrobeStats.vue'
 import BatchEditSheet from '../../components/BatchEditSheet.vue'
 import CsvImportSheet from '../../components/CsvImportSheet.vue'
@@ -26,6 +27,11 @@ const activeTags = computed(() => tagFilter.value.filter((t) => tagStats.value.s
 const shownTags = computed(() => showAllTags.value ? tagStats.value : tagStats.value.filter((s, i) => i < TAG_LIMIT || activeTags.value.some((t) => tagKey(t) === tagKey(s.tag))))
 function toggleTag(tag: string) { tagFilter.value = activeTags.value.some((t) => tagKey(t) === tagKey(tag)) ? activeTags.value.filter((t) => tagKey(t) !== tagKey(tag)) : [...activeTags.value, tag]; selection.value = [] }
 const visible = computed(()=>wardrobe.ui.data.garments.filter((g)=>g.collection===collection.value && (category.value==='all'||g.category===category.value) && (!readyOnly.value||g.availability==='ready') && hasAllTags(g, activeTags.value) && [g.name,g.brand,g.color,g.location,...g.tags].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
+// A few hundred cards with photos at once keep a phone busy for seconds, so the page starts with one part and grows while scrolling.
+const PART = 24 // Whole rows with two, three or four columns.
+const limit = ref(PART)
+const shown = computed(() => visible.value.slice(0, limit.value))
+watch([collection, category, readyOnly, query, tagFilter], () => { limit.value = PART })
 async function add(camera = false) {
   if(busy.value)return
   const selectedCollection=collection.value
@@ -52,8 +58,9 @@ async function removeSelected(){
   <view v-if="tagStats.length" class="chips tag-chips" role="group" aria-label="按标签筛选"><text class="small muted tag-label">标签</text><button v-for="t in shownTags" :key="t.tag" class="chip" :class="{selected:activeTags.some(a=>tagKey(a)===tagKey(t.tag))}" :aria-pressed="activeTags.some(a=>tagKey(a)===tagKey(t.tag))" @click="toggleTag(t.tag)">#{{t.tag}} {{t.count}}</button><button v-if="tagStats.length>TAG_LIMIT" class="text-button small" @click="showAllTags=!showAllTags">{{showAllTags?'收起':`更多（${tagStats.length-TAG_LIMIT}）`}}</button><button v-if="activeTags.length" class="text-button small" @click="tagFilter=[];selection=[]">清除标签筛选</button><button class="text-button small" @click="tagsOpen=true">管理标签</button></view>
   <view class="section-heading"><text class="small muted">{{visible.length}} 件{{collection==='owned'?'衣物':'购物候选'}}{{wardrobe.ui.demo?' · 示例插画':''}}</text><button class="text-button" @click="toggleSelection">{{selecting?'取消选择':'多选 / 批量'}}</button></view>
   <view v-if="selecting" class="select-tools"><button class="text-button small" @click="selection=visible.map(g=>g.id)">全选当前{{visible.length}}件</button><button class="text-button small" :disabled="!selection.length" @click="selection=[]">清除选择</button></view>
-  <view v-if="visible.length" class="garment-grid"><GarmentCard v-for="g in visible" :key="g.id" :garment="g" :selected="selection.includes(g.id)" :selectable="selecting" @open="open(g.id)" @favorite="wardrobe.favorite(g.id)" /></view>
-  <view v-else class="empty"><view class="empty-icon"><AppIcon name="hanger" :size="35" color="#344B9B" /></view><text class="empty-title">{{query||category!=='all'||activeTags.length?'没有找到这些衣服':'先从常穿的那几件开始'}}</text><text class="empty-copy">{{query||category!=='all'||activeTags.length?'试试其他关键词、分类或标签。':'拍一张、存一件。类别和颜色稍后再补，不用一次整理完整个衣橱。'}}</text><view class="actions" style="justify-content:center"><button class="primary" @click="add()">添加第一件衣服</button><button v-if="!wardrobe.ui.demo&&!query" class="text-button" @click="wardrobe.beginDemo()">看看示例衣橱</button></view></view>
+  <view v-if="visible.length" class="garment-grid"><GarmentCard v-for="g in shown" :key="g.id" :garment="g" :selected="selection.includes(g.id)" :selectable="selecting" @open="open(g.id)" @favorite="wardrobe.favorite(g.id)" /></view>
+  <ShowMore v-if="visible.length>shown.length" :key="shown.length" :rest="visible.length-shown.length" @more="limit+=PART" />
+  <view v-if="!visible.length" class="empty"><view class="empty-icon"><AppIcon name="hanger" :size="35" color="#344B9B" /></view><text class="empty-title">{{query||category!=='all'||activeTags.length?'没有找到这些衣服':'先从常穿的那几件开始'}}</text><text class="empty-copy">{{query||category!=='all'||activeTags.length?'试试其他关键词、分类或标签。':'拍一张、存一件。类别和颜色稍后再补，不用一次整理完整个衣橱。'}}</text><view class="actions" style="justify-content:center"><button class="primary" @click="add()">添加第一件衣服</button><button v-if="!wardrobe.ui.demo&&!query" class="text-button" @click="wardrobe.beginDemo()">看看示例衣橱</button></view></view>
   <view v-if="selecting" class="selection-bar"><text>已选择 {{selection.length}} 件</text><view class="selection-actions"><button class="text-button" :disabled="!selection.length" @click="removeSelected">删除</button><button class="secondary" :disabled="!selection.length" @click="batchOpen=true">批量修改</button><button class="secondary" :disabled="!selection.length" @click="emit('studio',selection)">去搭配台</button><button class="primary" :disabled="!selection.length" @click="emit('compose',selection)">保存为搭配</button></view></view>
   <CsvImportSheet v-if="importOpen" @close="importOpen=false" />
   <TagManageSheet v-if="tagsOpen" @close="tagsOpen=false" />

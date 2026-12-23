@@ -12,14 +12,16 @@ import { PYTHON, ROOT, startServer, type Server } from './server'
  *     YIXU_E2E_MODEL=1 npm run test:e2e --workspace @yixu/mobile -- e2e/tryon-model.e2e.ts
  *
  * Skipped unless YIXU_E2E_MODEL=1, because it needs the model environment in services/local-models/fashn-vton (weights, venv) and a GPU, and takes a minute.
- * Inputs are the upstream example model photo (a synthetic person that ships with the Apache-2.0 code) and one of the project's sample garment
- * illustrations. Run `node tools/site/render-svg.mjs services/local-models/fashn-vton/evaluation/illustrations` once to create the garment image.
+ * Inputs are the upstream example model photo (a synthetic person that ships with the Apache-2.0 code) and two of the project's sample garment
+ * illustrations, a top and a bottom that are tried on together. Run
+ * `node tools/site/render-svg.mjs services/local-models/fashn-vton/evaluation/illustrations` once to create the garment images.
  */
 const ENABLED = process.env.YIXU_E2E_MODEL === '1'
 const MODEL_DIR = join(ROOT, 'services', 'local-models', 'fashn-vton')
 const MODEL_PY = [join(MODEL_DIR, '.venv', 'Scripts', 'python.exe'), join(MODEL_DIR, '.venv', 'bin', 'python')].find(existsSync)
 const PERSON = join(MODEL_DIR, 'evaluation', 'input-model.png')
-const GARMENT = join(MODEL_DIR, 'evaluation', 'illustrations', 'knit.png')
+const picture = (name: string) => join(MODEL_DIR, 'evaluation', 'illustrations', `${name}.png`)
+const TOP = picture('knit'), BOTTOM = picture('jeans')
 const MODEL_PORT = 9101, API_PORT = 8043
 
 let server: Server, browser: Browser, page: Page
@@ -34,7 +36,7 @@ const toast = (text: string) => page.getByText(text).first().waitFor({ state: 'v
 
 describe.skipIf(!ENABLED)('AI 试穿：真实浏览器 + 真实 API + 真实 worker + 真实本地模型', () => {
   beforeAll(async () => {
-    for (const needed of [MODEL_PY, PERSON, GARMENT]) if (!needed || !existsSync(needed)) throw new Error(`Missing ${needed}. See the comment at the top of this file and services/local-models/fashn-vton/README.md.`)
+    for (const needed of [MODEL_PY, PERSON, TOP, BOTTOM]) if (!needed || !existsSync(needed)) throw new Error(`Missing ${needed}. See the comment at the top of this file and services/local-models/fashn-vton/README.md.`)
     const base = { ...process.env, YIXU_MODEL_PORT: String(MODEL_PORT) }
     children.push(spawn(MODEL_PY!, ['server.py'], { cwd: MODEL_DIR, env: base, stdio: 'ignore' }))
     server = await startServer(API_PORT, { YIXU_LOCAL_MODEL_URL: `http://127.0.0.1:${MODEL_PORT}` })
@@ -73,17 +75,24 @@ describe.skipIf(!ENABLED)('AI 试穿：真实浏览器 + 真实 API + 真实 wor
     expect(await note.innerText()).toBe('服务已连接，当前1项模型能力可用。')
   })
 
-  it('添加一件衣物（针织衫插画）', async () => {
+  it('添加一件上装和一件下装（针织衫、牛仔裤插画）', async () => {
     await nav('衣橱').click()
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('uni-button.primary', { hasText: '添加衣物' }).click()])
-    await chooser.setFiles(GARMENT)
-    await page.getByText('这件衣服').waitFor()
-    await field('衣物名称').fill('针织衫')
-    await button('保存修改').click()
-    await page.getByText('这件衣服').waitFor({ state: 'hidden' })
+    for (const [file, name, category] of [[TOP, '针织衫', '上装'], [BOTTOM, '牛仔裤', '下装']] as const) {
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('uni-button.primary', { hasText: '添加衣物' }).click()])
+      await chooser.setFiles(file)
+      await page.getByText('这件衣服').waitFor()
+      await field('衣物名称').fill(name)
+      if (category !== '上装') { // what a new garment starts as
+        await page.locator('.field', { hasText: '类别' }).locator('.field-select', { hasText: '上装' }).click()
+        await page.locator('.uni-picker-item', { hasText: category }).click()
+        await page.waitForTimeout(600) // uni-app finishes closing the list on a timer and ignores taps until then
+      }
+      await button('保存修改').click()
+      await page.getByText('这件衣服').waitFor({ state: 'hidden' })
+    }
   })
 
-  it('试衣间 → AI 试穿 → 添加本人照片，选衣物，勾选同意，生成', async () => {
+  it('试衣间 → AI 试穿 → 添加本人照片，同时选上装和下装，勾选同意，生成', async () => {
     await nav('试衣间').click()
     await page.locator('.mode-tabs uni-button', { hasText: 'AI 试穿' }).click()
     await page.getByText('今天想试哪件？').waitFor()
@@ -92,7 +101,8 @@ describe.skipIf(!ENABLED)('AI 试穿：真实浏览器 + 真实 API + 真实 wor
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), confirm()])
     await chooser.setFiles(PERSON)
     await page.getByText('我的试穿照片').first().waitFor()
-    await page.locator('.fitting-item', { hasText: '针织衫' }).click()
+    for (const name of ['针织衫', '牛仔裤']) await page.locator('.fitting-item', { hasText: name }).click()
+    expect(await page.locator('.fitting-item[aria-pressed="true"]').count()).toBe(2)
     expect(await page.getByText('本人已同意使用这些素材进行试穿。').count()).toBe(1)
     expect(await page.getByText('同意将本次选中的素材交给').count()).toBe(0) // a local model is not a cloud service: no cloud consent box
     await button('生成照片试穿').click()
@@ -104,16 +114,11 @@ describe.skipIf(!ENABLED)('AI 试穿：真实浏览器 + 真实 API + 真实 wor
     await toast('任务已提交')
   })
 
-  it('任务由 worker 交给真实模型，约半分钟内完成', async () => {
-    const pill = page.locator('.job-row .pill').first()
-    let text = ''
-    for (let i = 0; i < 40; i++) {
-      await button('刷新状态').click()
-      await page.waitForTimeout(3000)
-      text = (await pill.innerText().catch(() => '')).trim()
-      if (text === '已完成' || text === '未完成') break
-    }
-    expect(text).toBe('已完成')
+  it('任务由 worker 交给真实模型，先下装后上装，约一分钟；不按刷新，状态自己变成已完成', async () => {
+    const row = page.locator('.job-row').first()
+    expect(await row.innerText()).toContain('上装和下装')
+    await row.locator('.pill', { hasText: /已完成|未完成/ }).waitFor({ timeout: 110_000 })
+    expect((await row.locator('.pill').innerText()).trim()).toBe('已完成')
   })
 
   it('保存 / 查看：结果图是 576×864，标明“AI生成结果”，并能与原照片对比', async () => {

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { wardrobe } from '../stores/wardrobe'
 import { categoryBreakdown, colorBreakdown, formatMoney, idleGarments, idleLabel, mostWorn, seasonBreakdown, summarize, type Slice } from '../domain/stats'
+import { conditions } from '../domain/conditions'
 import AssetImage from './AssetImage.vue'
 import AppIcon from './AppIcon.vue'
 const emit = defineEmits<{ edit: [id: string] }>()
@@ -50,7 +51,7 @@ const tiles = computed(() => [
 
       <view class="panel">
         <text class="section-title">该多穿穿了</text>
-        <text class="small muted hint">{{ data.settings.season }}季能穿、超过60天没穿（或买了两周还没穿）的衣物，已收起的不提醒。</text>
+        <text class="small muted hint">{{ conditions(data.settings).season }}季能穿、超过60天没穿（或买了两周还没穿）的衣物，已收起的不提醒。</text>
         <view v-if="idle.length">
           <button v-for="u in idle" :key="u.garment.id" class="usage-row" :aria-label="`${u.garment.name}，${idleLabel(u)}`" @click="emit('edit', u.garment.id)">
             <view class="thumb"><AssetImage :media-id="u.garment.mediaId" :label="u.garment.name" /></view>

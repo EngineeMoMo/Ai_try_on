@@ -13,6 +13,8 @@ class JobInput(BaseModel):
     mode: Mode
     person_media_id: str | None = Field(default=None, max_length=80, pattern=r'^[a-zA-Z0-9_-]+$')
     garment_media_id: str | None = Field(default=None, max_length=80, pattern=r'^[a-zA-Z0-9_-]+$')
+    # Only together with a top (category 'tops'): both are worn in one result. Providers that can do this say so with `pairs` in /api/capabilities.
+    bottoms_media_id: str | None = Field(default=None, max_length=80, pattern=r'^[a-zA-Z0-9_-]+$')
     source_job_id: str | None = Field(default=None, max_length=80, pattern=r'^[a-zA-Z0-9_-]+$')
     category: Literal['tops', 'bottoms', 'one-pieces'] | None = None
     duration_seconds: int = Field(default=5, ge=1, le=10)

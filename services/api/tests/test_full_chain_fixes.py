@@ -142,7 +142,7 @@ def crash(directory, phase):
     settings = settings_for(directory)
     database = Database(settings.data_dir / 'wardrobe.db')
     media = MediaStore(settings, database)
-    worker = Worker(settings, database, media, Providers(settings, extra=(IsolatedProvider(settings),)))
+    worker = Worker(settings, database, media, Providers(settings, extra=(IsolatedProvider(settings), PaidIsolatedProvider(settings))))
     row = worker.claim()
     assert row is not None and worker.begin_attempt(row['id'])
     original = media.save_image
@@ -161,15 +161,21 @@ def crash(directory, phase):
     worker.finish(row, ProviderResult(photo(), cost=0))
 
 
+@pytest.mark.parametrize('paid', [False, True])
 @pytest.mark.parametrize('phase', ['before', 'after'])
-def test_crash_at_result_commit_is_atomic(chain, phase):
-    job = submit(chain)
+def test_crash_at_result_commit_is_atomic(chain, phase, paid):
+    if paid:
+        settings, _, providers, _ = paid_worker(chain)
+        job = submit_paid_job(chain, settings, providers, 'atomic-paid-result-request')
+    else:
+        providers = chain.state.providers
+        job = submit(chain)
     child = subprocess.run([sys.executable, str(Path(__file__).resolve()), '--crash', str(chain.settings.data_dir), phase], capture_output=True, text=True, timeout=20)
     assert child.returncode == 73, child.stderr
     database = chain.state.database
     with database.transaction() as connection:
         connection.execute('UPDATE jobs SET lease_until=0 WHERE id=?', (job['id'],))
-    restarted = Worker(chain.settings, database, chain.state.media, chain.state.providers)
+    restarted = Worker(chain.settings, database, chain.state.media, providers)
     assert restarted.run_once() is False
     current = chain.state.jobs.public(chain.state.jobs.get(job['id'], chain.user['id']))
     output = database.one("SELECT * FROM media WHERE kind='tryon_result'")
@@ -177,17 +183,16 @@ def test_crash_at_result_commit_is_atomic(chain, phase):
     if phase == 'before':
         assert output is None
         assert not database.one("SELECT 1 FROM job_media WHERE role='output'")
-        assert current['status'] == 'submission_unknown' and current['output_media_ids'] == []
-        assert chain.state.media.usage(chain.user['id'])['reserved_bytes'] == 3072
-        if budget:
-            assert budget['state'] == 'reserved'
+        # A paid service may have taken the job, so its outcome and its money stay open. A free model on this computer leaves nothing to check.
+        assert current['status'] == ('submission_unknown' if paid else 'failed') and current['output_media_ids'] == []
+        assert chain.state.media.usage(chain.user['id'])['reserved_bytes'] == (3072 if paid else 0)
+        assert (budget['state'] == 'reserved') if paid else budget is None
     else:
         assert output is not None and chain.state.media.file(output).read_bytes() == photo()
         assert current['status'] == 'succeeded' and current['output_media_ids'] == [output['id']]
         assert database.one("SELECT 1 FROM job_media WHERE role='output' AND media_id=?", (output['id'],))
         assert chain.state.media.usage(chain.user['id'])['reserved_bytes'] == 0
-        if budget:
-            assert budget['state'] == 'settled'
+        assert (budget['state'] == 'settled') if paid else budget is None
         with database.transaction() as connection:
             connection.execute('UPDATE media SET created_at=? WHERE id=?', (clock.iso(clock.now_dt() - timedelta(days=2)), output['id']))
         chain.state.retention.sweep()

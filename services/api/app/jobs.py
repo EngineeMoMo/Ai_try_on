@@ -73,7 +73,7 @@ class Jobs:
             self.media.file(row)
             references.append((row['id'], role))
         if request.mode == 'image_to_video':
-            if not request.source_job_id or request.person_media_id or request.garment_media_id:
+            if not request.source_job_id or request.person_media_id or request.garment_media_id or request.bottoms_media_id:
                 problem(422, 'invalid_source_job', '动态展示只能引用已成功的照片试穿结果。')
             row = connection.execute('SELECT * FROM jobs WHERE id=? AND owner=?', (request.source_job_id, owner)).fetchone() if connection else self.database.one('SELECT * FROM jobs WHERE id=? AND owner=?', (request.source_job_id, owner))
             if row is None:
@@ -87,8 +87,12 @@ class Jobs:
         else:
             if request.source_job_id or not request.category:
                 problem(422, 'invalid_inputs', '照片或原视频试穿需要衣物类别，不接受来源任务代替本人素材。')
+            if request.bottoms_media_id and (request.mode != 'photo_tryon' or request.category != 'tops'):
+                problem(422, 'invalid_pair', '两件一起试只支持照片试穿里的一件上装加一件下装。')
             lookup(request.person_media_id, 'person_video' if request.mode == 'video_tryon' else 'person_image', 'person')
             lookup(request.garment_media_id, 'garment_image', 'garment')
+            if request.bottoms_media_id:
+                lookup(request.bottoms_media_id, 'garment_image', 'bottoms')
         return references
 
     def estimate(self, request: JobInput, owner: str) -> dict:
@@ -102,6 +106,8 @@ class Jobs:
         reason = None if available else (capability['reason'] if capability else '服务不支持所选模式。')
         if available and request.mode != 'image_to_video' and request.category not in capability['categories']:
             available, reason = False, '当前模型不支持该服装类别。'
+        if available and request.bottoms_media_id and not spec.supports_pair:
+            available, reason = False, '这个服务一次只能试一件，请把上装和下装分开试。'
         if available and spec.paid:
             used = self.budget_used(owner, provider_id=spec.id)
             if used + spec.cost_per_job > self.settings.budget_limit(spec.id):

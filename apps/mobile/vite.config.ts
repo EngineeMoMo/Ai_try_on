@@ -1,6 +1,8 @@
 import { defineConfig, type Plugin } from 'vite'
 import { fileURLToPath } from 'node:url'
 import uni from '@dcloudio/vite-plugin-uni'
+import { resolve } from 'node:path'
+import { writeOfflineFiles } from './offlineFiles'
 
 /**
  * uni-app's browser runtime ships a "shadow-preload" animation that fetches an image from DCloud's CDN three seconds
@@ -21,8 +23,19 @@ function stripThirdPartyCdn(): Plugin {
   }
 }
 
+/** Runs after every other plugin has written its files, including the ones uni-app copies from src/static. */
+function offlineFiles(): Plugin {
+  let folder = ''
+  return {
+    name: 'offline-files',
+    apply: () => process.env.UNI_PLATFORM === 'h5',
+    configResolved(config) { folder = resolve(config.root, config.build.outDir) },
+    writeBundle: { order: 'post', sequential: true, handler() { writeOfflineFiles(folder) } },
+  }
+}
+
 export default defineConfig({
-  plugins: [uni(), stripThirdPartyCdn()],
+  plugins: [uni(), stripThirdPartyCdn(), offlineFiles()],
   // Root-level files for the browser build only (PWA manifest, service worker, icons); native app resources stay lean.
   publicDir: process.env.UNI_PLATFORM === 'h5' ? fileURLToPath(new URL('./public', import.meta.url)) : false,
   server: { host: '127.0.0.1', port: 5173, strictPort: true },

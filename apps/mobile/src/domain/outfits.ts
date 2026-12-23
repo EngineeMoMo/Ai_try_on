@@ -25,6 +25,11 @@ export function monthDays(key: string): Array<string | null> {
 export function wearCount(state: WardrobeState, garmentId: string): number {
   return state.wearLogs.filter((entry) => entry.garmentIds.includes(garmentId)).length
 }
+/** A saved outfit made of exactly these garments, in whatever order. */
+export function outfitWith(state: WardrobeState, garmentIds: string[]): Outfit | undefined {
+  const wanted = new Set(garmentIds)
+  return state.outfits.find((o) => o.garmentIds.length === wanted.size && o.garmentIds.every((id) => wanted.has(id)))
+}
 export function outfitWarnings(state: WardrobeState, outfit: Outfit): string[] {
   const items = outfit.garmentIds.map((id) => state.garments.find((g) => g.id === id))
   return items.flatMap((g) => !g ? ['一件衣物已不存在'] : g.collection !== 'owned' ? [`${g.name}还在想买清单`] : g.availability === 'laundry' ? [`${g.name}正在洗护`] : g.availability === 'stored' ? [`${g.name}已收起`] : [])

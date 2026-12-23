@@ -42,7 +42,7 @@
 | 组件 | 来源 | 许可 | 状态 | 备注 |
 |---|---|---|---|---|
 | CatVTON 代码与权重 | https://github.com/Zheng-Chong/CatVTON | 此前核实为 CC BY-NC-SA 4.0 | ⛔ **现在无法复核** | 2026-11-22 查询：该仓库返回 404，作者只保留了论文项目页 `CatVTON-Page`（2026-11-12 提交 “Retain paper project page only”）。许可声明已无法在官方位置再确认；HuggingFace 权重是否还在也无法确认（连不上）。见 [本地模型说明](local-ai.md) 顶部。**在作者重新发布并写明许可之前，不要使用，也不要使用许可不清的第三方复刻** |
-| NVIDIA SegFormer 许可（`fashn-human-parser` 继承） | https://github.com/NVlabs/SegFormer/blob/master/LICENSE | **仅限研究或评估**（3.3 条原文：“non-commercially” means for research or evaluation purposes only） | ⛔ 已核实（2026-11-22） | 比“个人使用”更窄；见 [试穿方案调研](tryon-options.md) |
+| NVIDIA SegFormer 许可（`fashn-human-parser` 继承） | https://github.com/NVlabs/SegFormer/blob/master/LICENSE | **仅限研究或评估**（3.3 条原文：“non-commercially” means for research or evaluation purposes only） | ⛔ 已核实（2026-11-22） | 比“个人使用”更窄。**2026-12-23 起默认不安装、不加载**，只有 `YIXU_FASHN_GARMENT_TYPE=model` 才用；见 [试穿方案调研](tryon-options.md) |
 | FLUX.1 [dev]（OmniTry 依赖） | https://github.com/black-forest-labs/flux/blob/main/model_licenses/LICENSE-FLUX1-dev | FLUX.1 [dev] Non-Commercial License v1.1.1 | ⛔ 已核实（2026-11-22） | 非商用，明确包含个人娱乐和业余项目；收费或面向最终用户不行 |
 | DWPose / YOLOX（FASHN VTON 用） | FASHN README 与 ModelScope 副本 | Apache-2.0 | ✅ 按 FASHN README 与副本的模型卡（未读原仓库 LICENSE） | |
 | 基座：`booksforcharlie/stable-diffusion-inpainting` | HuggingFace | ❓ | 待核实（连不上 HuggingFace） | 这是第三方镜像。它源自 Stable Diffusion 的 inpainting 版本；原始 CompVis Stable Diffusion 仓库的 LICENSE 是 **CreativeML Open RAIL-M**（2026-11-22 读取 GitHub 上的 LICENSE 原文：带**使用限制**的许可，不是普通开源许可）。这个镜像本身的许可没有核实；runwayml 的原仓库在 GitHub 上也查不到 |
@@ -72,7 +72,7 @@ GitHub 上能找到的主流开源试穿项目，仓库里 LICENSE 文件的开�
 | bcmi/DCI-VTON-Virtual-Try-On | 照片 | **MIT** | 代码许可宽松；2023 年的较早方案，效果和权重许可未核实 |
 | fashn-AI/tryondiffusion | 照片 | **MIT** | 这是 TryOnDiffusion 论文的非官方复现，不一定带可用的预训练权重，未核实 |
 | rlawjdghek/StableVITON、zengjianhao/CAT-DM 等 | 照片 | GitHub 上没有 LICENSE 文件 | **没有许可 ≠ 可以随便用**，默认保留所有权利，需联系作者 |
-| **fashn-AI/fashn-vton-1.5** | 照片，无遮罩 | **Apache-2.0**（代码与模型卡）；**但必须配套 `fashn-human-parser`，它继承 NVIDIA SegFormer 许可：仅限研究或评估** | 详见 [试穿方案调研](tryon-options.md)：评估没问题，长期自用是灰色地带，商用不行 |
+| **fashn-AI/fashn-vton-1.5** | 照片，无遮罩 | **Apache-2.0**（代码与模型卡）；上游配套的 `fashn-human-parser` 继承 NVIDIA SegFormer 许可：仅限研究或评估，**默认模式已不需要它** | 详见 [试穿方案调研](tryon-options.md)：默认模式不受这条限制；`model` 模式仍只能用于评估 |
 | Kunbyte-AI/OmniTry、franciszzj/Leffa | 照片 | Apache-2.0、MIT | OmniTry 要 28 GB 显存且依赖非商用的 FLUX.1-Fill-dev；Leffa 的权重（基于 VITON-HD、DressCode 训练）许可未核实 |
 
 要点：

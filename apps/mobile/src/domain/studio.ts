@@ -1,5 +1,6 @@
 import type { Category, Garment, WardrobeState, AccessoryType } from './schema'
 import { colorCompatibility, suggestOutfit } from './recommend'
+import { conditions } from './conditions'
 import { inSeason } from './stats'
 
 /**
@@ -95,7 +96,7 @@ export function reviewLook(state: WardrobeState, look: Look): LookReview {
   const items = lookGarments(look, state.garments)
   const review: LookReview = { problems: [], notes: [], missing: [] }
   if (!items.length) return review
-  const { season, temperature } = state.settings
+  const { season, temperature, cold, hot } = conditions(state.settings)
   for (const g of items) {
     if (g.collection === 'wishlist') review.problems.push(`「${g.name}」还在想买清单里，可以试搭，但不能安排穿着。`)
     else if (g.availability === 'laundry') review.problems.push(`「${g.name}」正在洗护。`)
@@ -113,8 +114,8 @@ export function reviewLook(state: WardrobeState, look: Look): LookReview {
   if (worst && worst[2] < 0) review.notes.push(`「${worst[0].name}」和「${worst[1].name}」颜色对比很强，不喜欢可以换一件。`)
   else if (core.length >= 2 && best >= 1) review.notes.push('颜色比较协调。')
   const hasOuter = !!look.outer
-  if (temperature <= 12 && !hasOuter) review.notes.push(`气温 ${temperature}℃ 偏低，可以加一件外套。`)
-  if (temperature >= 26 && hasOuter) review.notes.push(`气温 ${temperature}℃ 较高，外套可能偏热。`)
+  if (cold && !hasOuter) review.notes.push(`${temperature !== null ? `气温 ${temperature}℃ 偏低` : '冬季天冷'}，可以加一件外套。`)
+  if (hot && hasOuter) review.notes.push(`${temperature !== null ? `气温 ${temperature}℃ 较高` : '夏季天热'}，外套可能偏热。`)
   if (!look.dress && !look.top) review.missing.push('还没选上装或连衣裙')
   if (!look.dress && !look.bottom) review.missing.push('还没选下装')
   if (!look.shoes) review.missing.push('还没选鞋')

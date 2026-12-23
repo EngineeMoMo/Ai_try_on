@@ -1,5 +1,6 @@
 import { CATEGORIES, SEASONS, type Garment, type WardrobeState } from './schema'
 import { dateKey, shiftDay } from './outfits'
+import { conditions } from './conditions'
 
 export interface GarmentUsage {
   garment: Garment
@@ -47,7 +48,7 @@ export interface IdleOptions { days?: number, graceDays?: number, today?: string
  * or never worn despite being in the wardrobe longer than `graceDays`. Never-worn items come first.
  */
 export function idleGarments(state: WardrobeState, options: IdleOptions = {}): GarmentUsage[] {
-  const { days = 60, graceDays = 14, today = dateKey(), season = state.settings.season } = options
+  const { days = 60, graceDays = 14, today = dateKey(), season = conditions(state.settings, today).season } = options
   return garmentUsage(state, today)
     .filter((u) => u.garment.availability !== 'stored' && inSeason(u.garment, season))
     .filter((u) => u.daysSince !== null ? u.daysSince >= days : daysBetween(u.garment.createdAt.slice(0, 10), today) >= graceDays)

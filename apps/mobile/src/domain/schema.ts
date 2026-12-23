@@ -71,6 +71,8 @@ export type PersonAsset = z.infer<typeof personSchema>
 export const settingsSchema = z.object({
   displayName: z.string().max(32), occasion: z.enum(OCCASIONS), season: z.enum(SEASONS),
   temperature: z.number().min(-30).max(50), serverUrl: z.string().max(512),
+  /** The day `season` / `temperature` were set by hand; null means not set. Read them through conditions(), which knows how long they count. */
+  seasonSetOn: dateKeySchema.nullable().default(null), temperatureSetOn: dateKeySchema.nullable().default(null),
   providerId: z.string().max(100), onboardingDone: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
@@ -82,10 +84,10 @@ export const stateSchema = z.object({
 export type WardrobeState = z.infer<typeof stateSchema>
 export const defaultState = (): WardrobeState => ({
   version: 1, garments: [], outfits: [], plans: [], wearLogs: [], media: [], people: [],
-  settings: { displayName: '', occasion: '通勤', season: currentSeason(), temperature: 20, serverUrl: '', providerId: 'local-catvton', onboardingDone: false },
+  settings: { displayName: '', occasion: '通勤', season: currentSeason(), temperature: 20, seasonSetOn: null, temperatureSetOn: null, serverUrl: '', providerId: 'local-catvton', onboardingDone: false },
 })
-export function currentSeason(): typeof SEASONS[number] {
-  const month = new Date().getMonth() + 1
+export function currentSeason(date = new Date()): typeof SEASONS[number] {
+  const month = date.getMonth() + 1
   return month >= 3 && month <= 5 ? '春' : month >= 6 && month <= 8 ? '夏' : month >= 9 && month <= 11 ? '秋' : '冬'
 }
 export function validateRelations(state: WardrobeState): void {

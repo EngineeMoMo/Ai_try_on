@@ -1,10 +1,11 @@
 import type { Category, Garment, WardrobeState } from './schema'
+import { conditions, type Conditions } from './conditions'
 import { dateKey } from './outfits'
 import { daysBetween, idleLabel, inSeason, type GarmentUsage } from './stats'
 
 /**
  * Rule-based daily outfit suggestion. It is a transparent heuristic, not a style model: it only knows the
- * season, occasion, manual temperature, wear history and the colour names the user picked.
+ * season, occasion, a temperature typed in for today, wear history and the colour names the user picked.
  */
 
 const NEUTRALS = new Set(['白色', '黑色', '灰色', '米色'])
@@ -24,7 +25,8 @@ function lastWorn(state: WardrobeState): Map<string, string> {
   return map
 }
 
-interface Context { state: WardrobeState, today: string, worn: Map<string, string> }
+interface Context { state: WardrobeState, today: string, worn: Map<string, string>, now: Conditions }
+const contextOf = (state: WardrobeState, today: string): Context => ({ state, today, worn: lastWorn(state), now: conditions(state.settings, today) })
 
 function sinceWorn(ctx: Context, garment: Garment): number | null {
   const last = ctx.worn.get(garment.id)
@@ -38,7 +40,7 @@ function isResting(ctx: Context, garment: Garment): boolean {
 }
 
 export function garmentScore(ctx: Context, garment: Garment): number {
-  const { occasion, season } = ctx.state.settings
+  const { occasion } = ctx.state.settings, { season } = ctx.now
   let score = garment.occasions.includes(occasion) ? 4 : garment.occasions.length === 0 ? 1 : 0
   score += (garment.seasons as string[]).includes(season) ? 3 : garment.seasons.length === 0 ? 1.5 : 0
   if (garment.favorite) score += 1
@@ -49,12 +51,12 @@ export function garmentScore(ctx: Context, garment: Garment): number {
 }
 
 export function rankGarments(state: WardrobeState, today = dateKey()): Garment[] {
-  const ctx: Context = { state, today, worn: lastWorn(state) }
+  const ctx = contextOf(state, today)
   return pool(ctx).sort((a, b) => garmentScore(ctx, b) - garmentScore(ctx, a) || a.id.localeCompare(b.id))
 }
 
 function pool(ctx: Context): Garment[] {
-  return ctx.state.garments.filter((g) => g.collection === 'owned' && g.availability === 'ready' && inSeason(g, ctx.state.settings.season))
+  return ctx.state.garments.filter((g) => g.collection === 'owned' && g.availability === 'ready' && inSeason(g, ctx.now.season))
 }
 
 export interface Suggestion {
@@ -69,8 +71,8 @@ const byScore = (ctx: Context) => (a: Garment, b: Garment) => garmentScore(ctx, 
 const average = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length)
 
 export function suggestOutfit(state: WardrobeState, offset = 0, today = dateKey()): Suggestion {
-  const ctx: Context = { state, today, worn: lastWorn(state) }
-  const { temperature, season, occasion } = state.settings
+  const ctx = contextOf(state, today)
+  const { occasion } = state.settings, { temperature, season, wantsOuterwear, cold } = ctx.now
   const available = pool(ctx)
   const of = (category: Category, limit = 99) => available.filter((g) => g.category === category).sort(byScore(ctx)).slice(0, limit)
   const score = (g: Garment) => garmentScore(ctx, g)
@@ -95,7 +97,6 @@ export function suggestOutfit(state: WardrobeState, offset = 0, today = dateKey(
       .sort((a, b) => b.value - a.value || a.g.id.localeCompare(b.g.id))
     return options.length ? options[round % options.length]!.g : undefined
   }
-  const wantsOuterwear = temperature <= 20
   const outerwear = wantsOuterwear && base.length ? accessory('outerwear') : undefined
   const garments = [...base, outerwear, base.length ? accessory('shoes') : undefined, base.length ? accessory('bags') : undefined].filter((g): g is Garment => !!g)
 
@@ -108,8 +109,8 @@ export function suggestOutfit(state: WardrobeState, offset = 0, today = dateKey(
     if (pairs !== null && pairs >= 2) highlights.push(`${base[0]!.color}与${base[1]!.color}搭配稳妥，不容易出错。`)
     else if (pairs === 1) highlights.push(base[0]!.color === base[1]!.color ? '同色系搭配，看起来干净统一。' : '色调接近，整体比较协调。')
     else if (pairs !== null && pairs < 0) highlights.push('这两件颜色对比较强，不喜欢可以换一套。')
-    if (outerwear) highlights.push(`气温 ${temperature}℃，加了一件${outerwear.name}。`)
-    else if (wantsOuterwear && temperature <= 12) highlights.push(`气温 ${temperature}℃ 偏低，但衣橱里没有可穿的外套。`)
+    if (outerwear) highlights.push(`${temperature !== null ? `气温 ${temperature}℃` : cold ? '冬季天冷' : `${season}季早晚偏凉`}，加了一件${outerwear.name}。`)
+    else if (cold) highlights.push(`${temperature !== null ? `气温 ${temperature}℃ 偏低` : '冬季天冷'}，但衣橱里没有可穿的外套。`)
     const recentlyWorn = [...ctx.worn.values()].some((d) => daysBetween(d, today) <= 3)
     if (recentlyWorn && garments.every((g) => (sinceWorn(ctx, g) ?? 99) > 3)) highlights.push('避开了最近三天穿过的衣物。')
   }

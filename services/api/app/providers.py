@@ -54,6 +54,18 @@ class ProviderSpec:
     def needs_cloud_consent(self) -> bool:
         return self.location == 'cloud'
 
+    @property
+    def interruption_is_failure(self) -> bool:
+        """A free model on this computer that answers in the same call: when that call is cut off there is no bill and no remote result to collect
+        later, so the job has simply failed and may be generated again. Everywhere else the outcome stays unknown until somebody has checked it."""
+        return self.location == 'local' and self.kind == 'sync' and not self.paid
+
+    @property
+    def supports_pair(self) -> bool:
+        """A top and a bottom in one job are two calls in a row, the second on the picture the first one made. That is only offered where a second call
+        costs nothing and leaves no second remote id to keep track of."""
+        return self.kind == 'sync' and not self.paid
+
 
 class ProviderAdapter:
     """One vendor or model. Subclass, set `spec`, and implement `readiness` plus either `run` (sync) or `submit` and `status` (async)."""
@@ -73,6 +85,7 @@ class ProviderAdapter:
             'modes': [{'mode': mode, 'available': ready if mode == 'photo_tryon' else False,
                        'reason': (None if ready else reason) if mode == 'photo_tryon' else '尚未接入经过实测的视频模型，本模式暂不可用。',
                        'categories': CATEGORIES if mode == 'photo_tryon' else [],
+                       'pairs': mode == 'photo_tryon' and self.spec.supports_pair,
                        'max_duration_seconds': 10 if mode == 'video_tryon' else 5 if mode == 'image_to_video' else None,
                        'max_bytes': self.settings.max_video_bytes if mode == 'video_tryon' else self.settings.max_image_bytes} for mode in MODES],
             'privacy': self.spec.privacy, 'price_note': self.spec.price_note,

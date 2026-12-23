@@ -2,19 +2,21 @@
 
 这是 [AI 试穿方案调研](../../../docs/tryon-options.md) 里选出来做**评估**的方案，实现了 [本地模型说明](../../../docs/local-ai.md) 定义的接口（`GET /health`、`POST /photo`）。
 
-> **许可提醒**：试穿模型和姿态模型是 Apache-2.0，但流程必须使用的人体解析模型（`fashn-human-parser`）继承 NVIDIA SegFormer 许可，**仅限研究或评估**。这里用于评估效果；长期自用、对外提供服务之前请先阅读调研文档里的“许可”一节。
+> **许可提醒**：默认的“平铺/挂拍”模式只用到试穿模型和姿态模型，按作者的说明都是 Apache-2.0。上游还配了一个人体解析模型（`fashn-human-parser`），它继承 NVIDIA SegFormer 许可，**仅限研究或评估**。默认模式不需要安装它，也不会加载它；只有衣物图是穿在人身上拍的（`YIXU_FASHN_GARMENT_TYPE=model`）才需要。详见调研文档里的“许可”一节。
 
 ## 目录
 
 | 路径 | 说明 | 是否进版本库 |
 |---|---|---|
 | `server.py` | HTTP 服务（本项目写的） | 是 |
-| `fashn_loader.py` | 从本地文件加载模型，不联网（本项目写的） | 是 |
+| `fashn_loader.py` | 从本地文件加载模型，不联网；默认模式用占位替身代替人体解析（本项目写的） | 是 |
 | `evaluate.py` | 用作者自带的示例图跑一遍并记录耗时和显存 | 是 |
+| `requirements.txt` / `requirements-gpu.txt` | 默认模式需要的依赖 | 是 |
+| `requirements-parser.txt` | 可选：只有 `model` 模式需要的人体解析依赖 | 是 |
 | `verify_weights.py` | 按清单核对大小和 SHA256，并排好目录 | 是 |
-| `tests/` | 服务 HTTP 层的测试（不需要显卡和权重） | 是 |
+| `tests/` | HTTP 层、加载器和权重核对的测试（不需要显卡和权重） | 是 |
 | `third-party/fashn-vton-1.5/` | 上游源码，固定提交见 `third-party/PINNED_COMMIT.txt` | 否 |
-| `models/` | 权重（约 2.5 GB）、下载清单和校验和 | 否 |
+| `models/` | 权重（默认模式约 2.3 GB，加上人体解析约 2.5 GB）、下载清单和校验和 | 否 |
 | `.venv/` | 独立的 Python 环境（CUDA 13.0 版 PyTorch） | 否 |
 | `evaluation/` | 评估输出 | 否 |
 
@@ -30,6 +32,12 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pip check
 ```
 
+只有要用 `model` 模式（衣物图是穿在人身上拍的，**仅限研究或评估**）时，再装这一份，并下载 `fashn-human-parser` 的权重：
+
+```bash
+.venv/Scripts/python.exe -m pip install -r requirements-parser.txt
+```
+
 上游源码（固定到评估时的提交）：
 
 ```bash
@@ -39,7 +47,7 @@ curl -L -o src.tar.gz "https://api.github.com/repos/fashn-AI/fashn-vton-1.5/tarb
 
 （解压出的目录名带提交前缀，需要改名为 `third-party/fashn-vton-1.5`。）
 
-权重来自魔搭（ModelScope），因为这台机器连不上 HuggingFace。魔搭的副本是它的 `systemd` 账号同步的，**不是作者本人上传**；`models/modelscope-manifest.json` 记录了每个文件的大小和 SHA256（魔搭给出的值）。下载后核对：
+权重来自魔搭（ModelScope），因为这台机器连不上 HuggingFace。魔搭的副本是它的 `systemd` 账号同步的，**不是作者本人上传**；`models/modelscope-manifest.json` 记录了每个文件的大小和 SHA256（魔搭给出的值）。下载后核对（没有人体解析权重时会跳过它，这是正常的）：
 
 ```bash
 .venv/Scripts/python.exe verify_weights.py
@@ -53,7 +61,7 @@ curl -L -o src.tar.gz "https://api.github.com/repos/fashn-AI/fashn-vton-1.5/tarb
 .venv/Scripts/python.exe evaluate.py
 ```
 
-默认使用作者自带的示例照片（随 Apache-2.0 代码发布）。结果和耗时在 `evaluation/`。**自己的照片请只用本人或已获得明确同意的人的照片。**
+默认使用作者自带的示例照片（随 Apache-2.0 代码发布）。示例里的衣物是穿在人身上的，所以这条命令需要人体解析；用自己的平铺或挂拍照片时加上 `--type flat-lay` 就不需要。结果和耗时在 `evaluation/`。**自己的照片请只用本人或已获得明确同意的人的照片。**
 
 ## 运行服务
 
@@ -69,7 +77,7 @@ curl -L -o src.tar.gz "https://api.github.com/repos/fashn-AI/fashn-vton-1.5/tarb
 YIXU_LOCAL_MODEL_URL=http://127.0.0.1:9000
 ```
 
-可调环境变量：`YIXU_FASHN_STEPS`（默认 30 步）、`YIXU_FASHN_GUIDANCE`（1.5）、`YIXU_FASHN_SEED`（42）、`YIXU_FASHN_GARMENT_TYPE`（`flat-lay` 或 `model`，默认 `flat-lay`：衣橱里的衣物照片多是平铺或挂拍；穿在人身上的衣物图要用 `model`）、`YIXU_MODEL_HOST` / `YIXU_MODEL_PORT`。绑定到非本机地址必须设置 `YIXU_LOCAL_MODEL_TOKEN`。
+可调环境变量：`YIXU_FASHN_STEPS`（默认 30 步）、`YIXU_FASHN_GUIDANCE`（1.5）、`YIXU_FASHN_SEED`（42）、`YIXU_FASHN_GARMENT_TYPE`（`flat-lay` 或 `model`，默认 `flat-lay`：衣橱里的衣物照片多是平铺或挂拍；穿在人身上的衣物图要用 `model`，需要先装 `requirements-parser.txt`）、`YIXU_MODEL_HOST` / `YIXU_MODEL_PORT`。绑定到非本机地址必须设置 `YIXU_LOCAL_MODEL_TOKEN`。
 
 ## 测试（不需要显卡）
 

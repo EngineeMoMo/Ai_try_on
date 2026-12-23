@@ -4,6 +4,7 @@ import { defaultState, type Garment, type WardrobeState } from '../src/domain/sc
 import { accessoryKind, cycle, lookFromIds, lookGarments, lookIds, pickable, randomLook, reviewLook, slotOf, takeOff, wear, type Look } from '../src/domain/studio'
 import { wardrobe } from '../src/stores/wardrobe'
 import { openInStudio, resetStudio, studio } from '../src/stores/studio'
+import { dateKey } from '../src/domain/outfits'
 
 const state = (): WardrobeState => { const s = demoState(); s.garments.forEach((g) => { g.seasons = ['春', '夏', '秋', '冬'] }); return s }
 const g = (s: WardrobeState, id: string): Garment => s.garments.find((x) => x.id === id)!
@@ -113,13 +114,13 @@ describe('搭配检查', () => {
   })
   it('气温提示：冷天没外套、热天有外套', () => {
     const s = state()
-    s.settings.temperature = 8
+    s.settings.temperature = 8; s.settings.temperatureSetOn = dateKey()
     expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes.some((n) => n.includes('加一件外套'))).toBe(true)
     s.settings.temperature = 30
     expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6'], s.garments)).notes.some((n) => n.includes('偏热'))).toBe(true)
   })
   it('不是当季的衣物会提示；空搭配没有任何提示', () => {
-    const s = state(); s.settings.season = '夏'; g(s, 'demo-garment-1').seasons = ['冬']
+    const s = state(); s.settings.season = '夏'; s.settings.seasonSetOn = dateKey(); g(s, 'demo-garment-1').seasons = ['冬']
     expect(reviewLook(s, lookFromIds(['demo-garment-1'], s.garments)).notes.some((n) => n.includes('不是夏季'))).toBe(true)
     expect(reviewLook(s, {})).toEqual({ problems: [], notes: [], missing: [] })
   })
