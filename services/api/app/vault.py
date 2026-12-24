@@ -203,12 +203,12 @@ class Vault:
             self._require_epoch(conn, user_id, expected_epoch)
             current_blob = conn.execute('SELECT * FROM vault_blobs WHERE user_id=? AND blob_id=?', (user_id, blob_id)).fetchone()
             if (dict(existing) if existing is not None else None) != (dict(current_blob) if current_blob is not None else None):
-                problem(409, 'blob_changed', '这份素材已在其他请求中变化，请重新核对后同步。')
+                problem(409, 'blob_changed', '这张照片刚刚在别处改过，请重新同步。')
             if existing is not None:
                 if existing['status'] != 'ready':
-                    problem(409, 'blob_pending', '这份素材尚在上传，请稍后重新同步。')
+                    problem(409, 'blob_pending', '这张照片还在上传，请稍后重新同步。')
                 if present:
-                    problem(409, 'blob_exists', '这份素材已经在云端了。')
+                    problem(409, 'blob_exists', '这张照片已经在云端了。')
                 state = conn.execute('SELECT version FROM vault_state WHERE user_id=?', (user_id,)).fetchone()
                 current = state['version'] if state else 0
                 if expected_version != current:
@@ -255,18 +255,18 @@ class Vault:
             # The reservation vanished while the object was being written (the person deleted it, or the account was purged): the bytes are
             # no longer counted against any quota, so they must not stay behind.
             self.deletions.process(identifier=deletion)
-            problem(409, 'upload_cancelled', '这份素材在上传过程中被删除了，没有保存。')
+            problem(409, 'upload_cancelled', '这张照片在上传时被删除了，没有保存。')
         return {'id': blob_id, 'size': len(data), 'sha256': digest, 'created_at': created_at}
 
     def get_blob(self, user_id: str, blob_id: str) -> tuple[bytes, dict]:
         valid_blob_id(blob_id)
         row = self.database.one("SELECT * FROM vault_blobs WHERE user_id=? AND blob_id=? AND status='ready'", (user_id, blob_id))
         if row is None:
-            problem(404, 'blob_not_found', '云端没有这份素材。')
+            problem(404, 'blob_not_found', '云端没有这张照片。')
         try:
             return self.stores[row['backend']].get(row['object_key']), {'sha256': row['sha256'], 'size': row['size_bytes']}
         except BlobMissing:
-            problem(404, 'blob_missing', '云端的这份素材文件丢失了，请从另一台设备重新上传。')
+            problem(404, 'blob_missing', '云端的这张照片丢失了，请从另一台设备重新上传。')
         except (StorageError, KeyError):
             problem(502, 'storage_unavailable', '云存储暂时读不出来，请稍后重试。')
 
@@ -276,17 +276,17 @@ class Vault:
             self._require_epoch(conn, user_id, expected_epoch)
             row = conn.execute('SELECT * FROM vault_blobs WHERE user_id=? AND blob_id=?', (user_id, blob_id)).fetchone()
             if row is None:
-                problem(404, 'blob_not_found', '云端没有这份素材。')
+                problem(404, 'blob_not_found', '云端没有这张照片。')
             state = conn.execute('SELECT version,blob_ids FROM vault_state WHERE user_id=?', (user_id,)).fetchone()
             if expected_version is not None and expected_version != (state['version'] if state else 0):
                 raise VersionConflict(state['version'] if state else 0)
             if state is not None:
                 if state['blob_ids'] is None:
-                    problem(409, 'references_unknown', '请先用新版客户端同步引用清单，再回收云端照片。')
+                    problem(409, 'references_unknown', '请先更新应用并同步一次，再清理云端的照片。')
                 if blob_id in json.loads(state['blob_ids']):
-                    problem(409, 'blob_referenced', '当前云端衣橱仍引用这份素材，不能删除。')
+                    problem(409, 'blob_referenced', '云端的衣橱还在用这张照片，不能删除。')
                 if clock.parse(row['created_at']) + GC_GRACE > clock.now_dt():
-                    problem(409, 'blob_recent', '新上传的素材暂不回收，等待其他设备完成提交。')
+                    problem(409, 'blob_recent', '刚上传的照片暂时不清理，等其他设备同步完。')
             deletion = self.deletions.enqueue(conn, user_id, row['backend'], row['object_key'], clock.iso(clock.parse(row['created_at']) + PENDING_MAX_AGE) if row['status'] == 'pending' else None, row['size_bytes'] if row['status'] == 'pending' else 0)
             conn.execute('DELETE FROM vault_blobs WHERE user_id=? AND blob_id=?', (user_id, blob_id))
         self.deletions.process(identifier=deletion)
@@ -308,7 +308,7 @@ class Vault:
                 raise VersionConflict(current)
             protocol = conn.execute('SELECT protocol FROM vault_epochs WHERE user_id=?', (user_id,)).fetchone()
             if blob_ids is None and protocol and protocol['protocol'] >= 2:
-                problem(409, 'protocol_upgrade_required', '请更新客户端后再同步云端衣橱。')
+                problem(409, 'protocol_upgrade_required', '请先更新应用，再同步。')
             if blob_ids is not None:
                 if not conn.execute('SELECT 1 FROM vault_keys WHERE user_id=?', (user_id,)).fetchone():
                     problem(409, 'vault_locked', '请先设置云存储密钥。')

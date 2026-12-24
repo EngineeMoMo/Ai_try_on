@@ -33,11 +33,11 @@ export function isApp(): boolean {
 }
 function db(): Promise<IDBDatabase> {
   database ??= new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') { reject(new Error('此环境暂不支持持久媒体存储。')); return }
+    if (typeof indexedDB === 'undefined') { reject(new Error('这个浏览器不能保存照片。')); return }
     const request = indexedDB.open('yixu-media-v1', 1)
     request.onupgradeneeded = () => request.result.createObjectStore('assets')
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(new Error('无法打开媒体存储，请检查浏览器是否允许保存数据。'))
+    request.onerror = () => reject(new Error('照片存不了，请检查浏览器是否允许保存数据。'))
   })
   return database
 }
@@ -50,12 +50,12 @@ async function withStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectS
     let result: T
     request.onsuccess = () => { try { guard(); result = request.result } catch (error) { tx.abort(); reject(error) } }
     tx.oncomplete = () => { try { guard(); resolve(result) } catch (error) { reject(error) } }
-    tx.onerror = () => reject(new Error('媒体保存失败，可能是剩余空间不足。'))
-    tx.onabort = () => reject(new Error('媒体保存已中断。'))
+    tx.onerror = () => reject(new Error('照片没有保存，可能是空间不足。'))
+    tx.onabort = () => reject(new Error('照片没有保存完，请重试。'))
   })
 }
 export async function saveBlob(blob: Blob, kind: MediaAsset['kind'], name: string, forcedId?: string): Promise<MediaAsset> {
-  if (isApp()) throw new Error('App端请使用相册或文件选择器导入。')
+  if (isApp()) throw new Error('App 里请从相册选。')
   const assetId = forcedId ?? makeId('media')
   protectFromCleanup(assetId)
   try { await withStore('readwrite', (store) => store.put(blob, assetId)) }
@@ -78,7 +78,7 @@ export async function readBlob(asset: MediaAsset): Promise<Blob> {
     guard()
     const fetched = remoteFallback ? await remoteFallback(asset) : null
     guard()
-    if (!fetched) throw new Error('这份素材已丢失，请重新导入。')
+    if (!fetched) throw new Error('这张照片已经丢失，请重新添加。')
     protectFromCleanup(asset.id)
     try { await withStore('readwrite', (store) => store.put(fetched, asset.id), guard) }
     catch (error) { cleanupProtected.delete(asset.id); throw error }
@@ -86,7 +86,7 @@ export async function readBlob(asset: MediaAsset): Promise<Blob> {
   }
   if (asset.storage === 'bundled' && !isApp()) {
     const response = await fetch(asset.path)
-    if (!response.ok) throw new Error('自带的图片无法读取，请刷新后再试。')
+    if (!response.ok) throw new Error('图片没有加载出来，请刷新后再试。')
     return response.blob()
   }
   return new Promise((resolve, reject) => {
@@ -98,9 +98,9 @@ export async function readBlob(asset: MediaAsset): Promise<Blob> {
           const body = raw.slice(raw.indexOf(',') + 1)
           const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0))
           resolve(new Blob([bytes], { type: asset.mime }))
-        } catch { reject(new Error('无法读取本地素材。')) }
+        } catch { reject(new Error('读取不到这张照片。')) }
       }
-      reader.onerror = () => reject(new Error('无法读取本地素材。'))
+      reader.onerror = () => reject(new Error('读取不到这张照片。'))
       reader.readAsDataURL(file)
     }, reject), reject)
   })
@@ -133,7 +133,7 @@ export async function photoForUpload(asset: MediaAsset): Promise<Blob> {
 export async function copyBundled(asset: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset | null }> {
   if (isApp()) {
     const path = await new Promise<string>((resolve, reject) => {
-      const failed = () => reject(new Error('无法保存这件衣服的图片，请检查剩余空间。'))
+      const failed = () => reject(new Error('图片没有保存，请检查剩余空间。'))
       plus.io.resolveLocalFileSystemURL(appPath(asset), (entry: any) => plus.io.resolveLocalFileSystemURL('_doc/', (folder: any) => entry.copyTo(folder, `${makeId('piece')}.webp`, (copy: any) => resolve(copy.toLocalURL()), failed), failed), failed)
     })
     return { photo: { id: makeId('media'), kind: 'garment', storage: 'app-file', path, mime: asset.mime, size: asset.size, name: asset.name, createdAt: new Date().toISOString() }, cutout: null }
@@ -179,15 +179,15 @@ export async function storageEstimate(): Promise<{ usage: number, quota: number 
   } catch { return null }
 }
 export async function persistAppFile(path: string, kind: MediaAsset['kind'], name: string, mime: string, size = 0): Promise<MediaAsset> {
-  const savedFilePath = await new Promise<string>((resolve, reject) => uni.saveFile({ tempFilePath: path, success: (result) => resolve(result.savedFilePath), fail: () => reject(new Error('无法永久保存照片，请检查剩余空间和文件权限。')) }))
+  const savedFilePath = await new Promise<string>((resolve, reject) => uni.saveFile({ tempFilePath: path, success: (result) => resolve(result.savedFilePath), fail: () => reject(new Error('照片没有保存，请检查剩余空间和权限。')) }))
   return { id: makeId('media'), kind, storage: 'app-file', path: savedFilePath, mime, size, name: name.slice(0, 120), createdAt: new Date().toISOString() }
 }
 async function normalizeImage(file: Blob, crop = false): Promise<Blob> {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('请选择 JPG、PNG 或 WebP 图片；暂不支持 HEIC。')
-  if (file.size > MAX_IMAGE) throw new Error('单张图片不能超过15MB，请先压缩。')
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('请选 JPG、PNG 或 WebP 图片，暂不支持 HEIC。')
+  if (file.size > MAX_IMAGE) throw new Error('单张照片不能超过 15MB。')
   const image = await createImageBitmap(file)
   try {
-    if (!image.width || !image.height || image.width * image.height > 36_000_000) throw new Error('图片像素过大，请选择3600万像素以内的图片。')
+    if (!image.width || !image.height || image.width * image.height > 36_000_000) throw new Error('照片不能超过 3600 万像素。')
     const size = crop ? Math.min(image.width, image.height) : undefined
     const width = size ?? image.width, height = size ?? image.height
     const scale = Math.min(1, 1800 / Math.max(width, height))
@@ -209,22 +209,22 @@ function browserChoose(accept: string, multiple: boolean, capture?: boolean): Pr
     const finish = (files: File[]) => { input.remove(); resolve(files) }
     input.onchange = () => finish(Array.from(input.files ?? []))
     input.oncancel = () => finish([])
-    input.onerror = () => { input.remove(); reject(new Error('无法打开文件选择器。')) }
+    input.onerror = () => { input.remove(); reject(new Error('没能打开文件选择，请重试。')) }
     document.body.appendChild(input)
     input.click()
   })
 }
 export async function chooseImages(kind: MediaAsset['kind'] = 'garment', camera = false, many = kind === 'garment'): Promise<MediaAsset[]> {
   if (isApp()) {
-    const result = await new Promise<UniApp.ChooseImageSuccessCallbackResult>((resolve, reject) => uni.chooseImage({ count: many ? 9 : 1, sizeType: ['compressed'], sourceType: camera ? ['camera'] : ['album'], success: resolve, fail: (e) => /cancel/i.test(e.errMsg) ? resolve({ tempFilePaths: [], tempFiles: [] }) : reject(new Error('无法打开相机或相册，请检查权限。')) }))
+    const result = await new Promise<UniApp.ChooseImageSuccessCallbackResult>((resolve, reject) => uni.chooseImage({ count: many ? 9 : 1, sizeType: ['compressed'], sourceType: camera ? ['camera'] : ['album'], success: resolve, fail: (e) => /cancel/i.test(e.errMsg) ? resolve({ tempFilePaths: [], tempFiles: [] }) : reject(new Error('打不开相机或相册，请检查权限。')) }))
     const list: MediaAsset[] = []
     try {
-      for (const path of result.tempFilePaths) list.push(await persistAppFile(path, kind, kind === 'garment' ? '新衣物' : '本人照片', 'image/jpeg'))
+      for (const path of result.tempFilePaths) list.push(await persistAppFile(path, kind, kind === 'garment' ? '新衣服' : '本人照片', 'image/jpeg'))
       return list
     } catch (error) { await Promise.allSettled(list.map(removeMedia)); throw error }
   }
   const files = await browserChoose('image/jpeg,image/png,image/webp', many, camera)
-  if (files.length > 12) throw new Error('一次最多添加12张照片，请分批导入。')
+  if (files.length > 12) throw new Error('一次最多添加 12 张照片。')
   const list: MediaAsset[] = []
   try {
     for (const file of files) list.push(await saveBlob(await normalizeImage(file), kind, file.name))
@@ -233,28 +233,28 @@ export async function chooseImages(kind: MediaAsset['kind'] = 'garment', camera 
 }
 export async function chooseVideo(): Promise<MediaAsset | null> {
   if (isApp()) {
-    const video = await new Promise<UniApp.ChooseVideoSuccess | null>((resolve, reject) => uni.chooseVideo({ sourceType: ['album', 'camera'], maxDuration: 10, compressed: true, success: resolve, fail: (e) => /cancel/i.test(e.errMsg) ? resolve(null) : reject(new Error('无法选择视频，请检查相机/相册权限。')) }))
+    const video = await new Promise<UniApp.ChooseVideoSuccess | null>((resolve, reject) => uni.chooseVideo({ sourceType: ['album', 'camera'], maxDuration: 10, compressed: true, success: resolve, fail: (e) => /cancel/i.test(e.errMsg) ? resolve(null) : reject(new Error('打不开相机或相册，请检查权限。')) }))
     if (!video) return null
-    if (video.duration > 10 || video.size > MAX_VIDEO) throw new Error('请选择10秒以内、50MB以内的短视频。')
+    if (video.duration > 10 || video.size > MAX_VIDEO) throw new Error('请选 10 秒以内、50MB 以内的视频。')
     return persistAppFile(video.tempFilePath, 'person-video', '本人短视频', 'video/mp4', video.size)
   }
   const file = (await browserChoose('video/mp4', false))[0]
   if (!file) return null
-  if (file.type !== 'video/mp4' || file.size > MAX_VIDEO) throw new Error('请选择50MB以内的MP4视频。')
+  if (file.type !== 'video/mp4' || file.size > MAX_VIDEO) throw new Error('请选 50MB 以内的 MP4 视频。')
   const url = URL.createObjectURL(file)
   try {
     const duration = await new Promise<number>((resolve, reject) => {
       const video = document.createElement('video'); video.preload = 'metadata'
-      const timer = setTimeout(() => { video.src = ''; reject(new Error('视频信息读取超时。')) }, 10000)
+      const timer = setTimeout(() => { video.src = ''; reject(new Error('视频读取不了，请换一段。')) }, 10000)
       video.onloadedmetadata = () => { clearTimeout(timer); resolve(video.duration); video.src = '' }
-      video.onerror = () => { clearTimeout(timer); reject(new Error('无法解码该视频，请使用H.264 MP4。')) }; video.src = url
+      video.onerror = () => { clearTimeout(timer); reject(new Error('视频打不开，请用 H.264 编码的 MP4。')) }; video.src = url
     })
-    if (!Number.isFinite(duration) || duration > 10) throw new Error('请选择10秒以内的视频。')
+    if (!Number.isFinite(duration) || duration > 10) throw new Error('请选 10 秒以内的视频。')
     return saveBlob(file, 'person-video', file.name)
   } finally { URL.revokeObjectURL(url) }
 }
 export async function croppedCopy(asset: MediaAsset): Promise<MediaAsset> {
-  if (isApp()) throw new Error('App端请在系统相册中裁剪后重新添加；原图不会被改动。')
+  if (isApp()) throw new Error('App 里还不能裁剪，请先在系统相册里裁好再添加。')
   return saveBlob(await normalizeImage(await readBlob(asset), true), asset.kind, `${asset.name.slice(0, 90)}-居中裁剪`)
 }
 export { browserChoose }

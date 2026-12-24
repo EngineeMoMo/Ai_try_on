@@ -43,13 +43,13 @@ class MediaStore:
     def get(self, media_id: str, owner: str):
         row = self.database.one('SELECT * FROM media WHERE id=? AND owner=?', (media_id, owner))
         if row is None:
-            problem(404, 'media_not_found', '素材不存在或不属于当前衣橱。')
+            problem(404, 'media_not_found', '照片已经不在了，请重新选择。')
         return row
 
     def file(self, row) -> Path:
         path = (self.directory / row['path']).resolve()
         if path.parent != self.directory.resolve() or not path.is_file():
-            problem(404, 'media_missing', '素材文件不存在，请重新上传。')
+            problem(404, 'media_missing', '照片文件不在了，请重新上传。')
         return path
 
     def public(self, row) -> dict:
@@ -59,11 +59,11 @@ class MediaStore:
         reserved = connection.execute('SELECT COALESCE(SUM(size_bytes),0) AS total FROM media_reservations WHERE owner=?', (owner,)).fetchone()['total']
         used = connection.execute('SELECT COALESCE(SUM(size_bytes),0) AS total FROM media WHERE owner=?', (owner,)).fetchone()['total']
         if self.settings.media_quota_bytes and used + reserved + size > self.settings.media_quota_bytes:
-            problem(507, 'storage_quota_exceeded', '素材和待生成结果的存储额度已满，请先清理或取消排队任务。')
+            problem(507, 'storage_quota_exceeded', '试穿服务的存储额度已满，请先删除不需要的试穿记录。')
         total_reserved = connection.execute('SELECT COALESCE(SUM(size_bytes),0) AS total FROM media_reservations').fetchone()['total']
         total_used = connection.execute('SELECT COALESCE(SUM(size_bytes),0) AS total FROM media').fetchone()['total']
         if self.settings.media_total_quota_bytes and total_used + total_reserved + size > self.settings.media_total_quota_bytes:
-            problem(507, 'storage_quota_exceeded', '服务器的素材和待生成结果总空间已满，请稍后重试。')
+            problem(507, 'storage_quota_exceeded', '试穿服务的空间已满，请稍后再试。')
         require_disk_capacity(connection, self.directory, self.settings.media_disk_reserve_bytes, size)
 
     def reserve_result(self, connection, job_id: str, owner: str) -> None:
@@ -97,7 +97,7 @@ class MediaStore:
                     if image.format not in ('JPEG', 'PNG', 'WEBP'):
                         problem(415, 'image_format', '只支持JPEG、PNG或WebP图片。')
                     if getattr(image, 'n_frames', 1) != 1:
-                        problem(415, 'animated_image', '不支持多帧图片，请使用单张照片。')
+                        problem(415, 'animated_image', '不支持动图，请用普通照片。')
                     if image.width * image.height > self.settings.max_pixels or min(image.size) < 32:
                         problem(413, 'image_dimensions', '图片尺寸必须至少32像素且不超过3600万像素。')
                     image.load()
@@ -120,7 +120,7 @@ class MediaStore:
                     clean.save(result, format='PNG')
                     width, height = clean.size
         except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
-            problem(415, 'image_invalid', '图片损坏或不是可解码的图片。')
+            problem(415, 'image_invalid', '图片打不开，可能已经损坏。')
         output = result.getvalue()
         if len(output) > self.settings.max_image_bytes * 3:
             problem(413, 'decoded_image_too_large', '图片处理后体积过大，请降低分辨率。')
@@ -213,9 +213,9 @@ class MediaStore:
         with self.database.transaction() as connection:
             row = connection.execute('SELECT * FROM media WHERE id=? AND owner=?', (media_id, owner)).fetchone()
             if row is None:
-                problem(404, 'media_not_found', '素材不存在。')
+                problem(404, 'media_not_found', '照片已经不在了。')
             if connection.execute('SELECT 1 FROM job_media WHERE media_id=? LIMIT 1', (media_id,)).fetchone():
-                problem(409, 'media_in_use', '素材仍被试穿任务引用，请先删除对应任务记录。')
+                problem(409, 'media_in_use', '这张照片还有试穿记录在用，请先删除那条记录。')
             deletion = self.deletions.enqueue(connection, owner, 'media', row['path'])
             connection.execute('DELETE FROM media WHERE id=? AND owner=?', (media_id, owner))
         self.deletions.process(identifier=deletion)

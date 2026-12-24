@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type Locator, type Page } from 'playwright-core'
+import { button as buttonOn, connect, nav } from './app'
 import { PYTHON, ROOT, startServer, type Server } from './server'
 import { paintedPng, photoOnFloor, solidPng } from './png'
 import { openWardrobe, savedWardrobe } from './wardrobe'
@@ -25,25 +26,23 @@ const model = createServer(async (request, response) => {
 
 let server: Server, browser: Browser, page: Page, worker: ChildProcess
 const problems: string[] = [], asked: number[] = []
-const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string): Locator => page.locator('.main-nav .nav-item', { hasText: name })
+const button = (text: string): Locator => buttonOn(page, text)
+const mode = (name: string) => page.locator('.mode-tabs .tab', { hasText: name }).click()
+const source = (name: string) => page.locator('.sources .chip', { hasText: name }).click()
 const item = (name: string): Locator => page.locator('.fitting-item', { hasText: name })
 const chosen = () => page.locator('.fitting-item[aria-pressed="true"]').allInnerTexts()
 const status = (text: string) => page.locator('.job-row').first().locator('.pill', { hasText: text }).waitFor({ timeout: 15_000 })
 const agree = () => page.locator('.uni-modal__btn_primary').click()
 const until = async (check: () => boolean) => { for (let i = 0; i < 150 && !check(); i++) await new Promise((next) => setTimeout(next, 100)); expect(check()).toBe(true) }
 const startWorker = () => spawn(PYTHON, ['-m', 'app.worker'], { cwd: join(ROOT, 'services/api'), stdio: 'ignore', windowsHide: true, env: { ...process.env, YIXU_DATA_DIR: server.dataDir, YIXU_ACCESS_TOKEN: server.token, YIXU_LOCAL_MODEL_URL: `http://127.0.0.1:${MODEL_PORT}`, PYTHONPATH: join(ROOT, 'services/api') } })
-/** Press the button, agree twice, and return what the two questions said. */
+/** Press the button, agree, and return what the question said. */
 async function generate(): Promise<string> {
-  await button('生成照片试穿').click()
-  await page.getByText('上传选中的试穿素材').waitFor()
-  const upload = await page.locator('.uni-modal').innerText()
+  await button('生成试穿照片').click()
+  await page.getByText('发送并生成').waitFor()
+  const question = await page.locator('.uni-modal').innerText()
   await agree()
-  await page.getByText('无云端计费').waitFor()
-  const cost = await page.locator('.uni-modal').innerText()
-  await agree()
-  await page.getByText('任务已提交，状态会自动更新').waitFor()
-  return `${upload}\n${cost}`
+  await page.getByText('开始生成了').waitFor()
+  return question
 }
 /** The garment picture that the model received: its size, its corner and its middle. */
 async function garmentPicture({ body }: { body: Buffer }): Promise<{ size: number[], corner: number[], chest: number[] }> {
@@ -76,14 +75,11 @@ beforeAll(async () => {
     { name: '针织衫', photo: paintedPng(90, 120, () => [210, 90, 90]) }, { name: '白衬衫', photo: photo([235, 235, 235]) }, { name: '牛仔裤', category: 'bottoms', photo: photo([60, 80, 140]) },
     { name: '连衣裙', category: 'one-pieces', photo: photo([120, 160, 120]) }, { name: '还没拍的裤子', category: 'bottoms' }, { name: '地板上的毛衣', photo: photoOnFloor(480, 640, [38, 120, 74]) },
   ], { person: photo([225, 200, 180]) })
-  await nav('我的').click()
-  await page.locator('uni-input[aria-label="试穿服务地址"] input').fill(server.base)
-  await page.locator('uni-input[aria-label="服务访问口令"] input').fill(server.token)
-  await button('保存并检查连接').click()
-  await page.getByText('当前1项模型能力可用').waitFor({ timeout: 20_000 })
-  await nav('试衣间').click()
-  await page.locator('.mode-tabs uni-button', { hasText: 'AI 试穿' }).click()
-  await page.getByText('可以同时选一件上装和一件下装').waitFor()
+  await connect(page, server.token)
+  await page.locator('.profile-page .cell', { hasText: '照片试穿' }).getByText('可用', { exact: true }).waitFor({ timeout: 20_000 })
+  await nav(page, '试衣间')
+  await mode('AI 试穿')
+  await page.getByText('选衣服，上装下装可以一起试').waitFor()
 })
 afterAll(async () => { await browser?.close(); worker?.kill(); answers.forEach((answer) => answer()); model.closeAllConnections(); model.close(); server?.stop() })
 
@@ -98,26 +94,26 @@ describe('AI 试穿：上装和下装一次看整套', () => {
   })
 
   it('其中一件没有照片时说清楚是哪一件，什么都不上传', async () => {
-    await page.locator('.check-row', { hasText: '本人已同意' }).click()
+    await page.locator('.check-row', { hasText: '已同意用来试穿' }).click()
     await item('还没拍的裤子').click()
-    await button('生成照片试穿').click()
-    await page.getByText('「还没拍的裤子」还没有照片，先在衣橱里补一张。').waitFor()
+    await button('生成试穿照片').click()
+    await page.getByText('「还没拍的裤子」还没有照片').first().waitFor()
     expect(calls).toHaveLength(0)
   })
 
-  it('提交后先试下装，再在那张图上试上装；不按“刷新状态”也会自己变成已完成', async () => {
+  it('提交后先试下装，再在那张图上试上装；不按刷新也会自己变成已完成', async () => {
     await item('牛仔裤').click()
-    expect(await generate()).toContain('上装和下装先后生成')
+    expect(await generate()).toMatch(/上装和下装/)
     await status('处理中')
     expect(await page.locator('.job-row').first().innerText()).toContain('上装和下装')
-    await page.getByText('正在处理，状态会自动更新').waitFor()
+    await page.locator('.canvas-state', { hasText: '正在生成' }).waitFor()
     await until(() => answers.length === 1); answers[0]!()
     await until(() => answers.length === 2); answers[1]!()
     await status('已完成')
-    await page.getByText('试穿完成，可以在下方的试穿记录里查看').waitFor()
+    await page.locator('.canvas-state', { hasText: '试穿完成' }).waitFor()
     expect(calls.map((call) => call.category)).toEqual(['bottoms', 'tops'])
     expect(calls[1]!.body.includes(RESULTS.bottoms!)).toBe(true) // The second step starts from the picture of the first.
-    expect(await page.getByText('正在处理，状态会自动更新').count()).toBe(0)
+    expect(await page.locator('.canvas-state', { hasText: '正在生成' }).count()).toBe(0)
   })
 
   it('没有任务在处理时不再反复询问服务', async () => {
@@ -127,12 +123,21 @@ describe('AI 试穿：上装和下装一次看整套', () => {
   })
 
   it('结果可以保存到本机，保存的是第二步的图', async () => {
-    await button('保存 / 查看').click()
-    await page.getByText('AI 生成结果，存在本机').waitFor()
+    await page.locator('.canvas-state uni-button', { hasText: '查看' }).click()
+    await page.locator('.canvas-badge', { hasText: 'AI 生成，仅供参考' }).waitFor()
     const size = await page.locator('.result-canvas img[src^="blob:"]').evaluate(async (image: HTMLImageElement) => { await image.decode(); return [image.naturalWidth, image.naturalHeight] })
     expect(size).toEqual([60, 90])
     expect((await savedWardrobe(page)).media.filter((one) => one.kind === 'result')).toHaveLength(1)
-    await button('返回素材选择').click()
+    // The photo from before, as long as the picture is held down, or until the button is pressed again.
+    const badge = () => page.locator('.canvas-badge').innerText(), canvas = (await page.locator('.result-canvas').boundingBox())!
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2); await page.mouse.down()
+    await expect.poll(badge).toBe('原照片')
+    await page.mouse.up()
+    await expect.poll(badge).toBe('AI 生成，仅供参考')
+    await button('对比原照片').click()
+    expect(await badge()).toBe('原照片')
+    await button('再试一套').click()
+    await page.locator('.canvas-badge', { hasText: '本人照片' }).waitFor()
   })
 })
 
@@ -140,7 +145,7 @@ describe('AI 试穿：内置款式', () => {
   it('自己的裤子配内置的上装：图片铺在白底上交给模型，试过也不会混进自己的衣橱', async () => {
     answers = []; calls.length = 0
     const before = (await savedWardrobe(page)).garments.length
-    await page.locator('.pick-head uni-button', { hasText: '内置款式' }).click()
+    await source('内置款式')
     await item('墨绿连帽卫衣').click()
     expect(await pieces()).toEqual(['墨绿连帽卫衣', '牛仔裤'])
     await generate()
@@ -152,7 +157,7 @@ describe('AI 试穿：内置款式', () => {
     for (const value of pixels.corner) expect(value).toBeGreaterThan(245) // White paper, not black, under the transparent parts.
     expect(pixels.chest[1]!).toBeGreaterThan(pixels.chest[0]!) // And the green hoodie on it.
     expect((await savedWardrobe(page)).garments).toHaveLength(before)
-    await page.locator('.pick-head uni-button', { hasText: '我的衣服' }).click()
+    await source('我的衣服')
     await item('针织衫').click()
     expect(await chosen()).toEqual(['针织衫', '牛仔裤'])
   })
@@ -166,7 +171,7 @@ describe('AI 试穿：自己拍的照片只发送衣服，不带房间里的背�
   it('选中后自动去掉背景，模型收到的是白底上的衣服', async () => {
     answers = []; calls.length = 0
     await item('针织衫').click(); await item('牛仔裤').click(); await item('地板上的毛衣').click()
-    await knit().getByText('只发送衣服，不带背景。').waitFor()
+    await knit().getByText('只发送衣服，不带背景').waitFor()
     expect((await record()).cutout).toMatchObject({ quality: 'good', enabled: true, tryOn: true, checked: false })
     expect(await generate()).not.toContain('原照片')
     await until(() => answers.length === 1); answers[0]!()
@@ -180,7 +185,7 @@ describe('AI 试穿：自己拍的照片只发送衣服，不带房间里的背�
   it('可以改用原照片：上传前写明带背景，模型收到的就是那张照片', async () => {
     answers = []; calls.length = 0
     await knit().locator('uni-button', { hasText: '改用原照片' }).click()
-    await knit().getByText('照片里的背景可能会画到身上').waitFor()
+    await knit().getByText('背景可能会画到身上').waitFor()
     expect(await generate()).toContain('「地板上的毛衣」是带背景的原照片')
     await until(() => answers.length === 1); answers[0]!()
     await status('已完成')
@@ -189,21 +194,21 @@ describe('AI 试穿：自己拍的照片只发送衣服，不带房间里的背�
     expect(isFloor(picture.corner)).toBe(true)
   })
 
-  it('这个选择会记住，只影响 AI 试穿：搭配台照样用抠图；随时可以改回来', async () => {
+  it('这个选择会记住，只影响 AI 试穿：搭配时照样用抠图；随时可以改回来', async () => {
     expect((await record()).cutout).toMatchObject({ enabled: true, tryOn: false })
-    await page.locator('.mode-tabs uni-button', { hasText: '搭配台' }).click()
-    await page.locator('.hanging', { hasText: '地板上的毛衣' }).click()
+    await mode('搭配')
+    await page.locator('.rack-item', { hasText: '地板上的毛衣' }).click()
     await page.locator('.stage .piece.cut').waitFor()
-    await page.locator('.mode-tabs uni-button', { hasText: 'AI 试穿' }).click()
+    await mode('AI 试穿')
     await item('地板上的毛衣').click()
     await knit().locator('uni-button', { hasText: '改用抠图' }).click()
-    await knit().getByText('只发送衣服，不带背景。').waitFor()
+    await knit().getByText('只发送衣服，不带背景').waitFor()
     expect((await record()).cutout).toMatchObject({ enabled: true, tryOn: true })
   })
 
   it('抠不出来的照片照实说明，发送原照片', async () => {
     await item('针织衫').click()
-    await page.locator('.try-on-piece', { hasText: '针织衫' }).getByText('自动抠图没有把握，先发送原照片').waitFor()
+    await page.locator('.try-on-piece', { hasText: '针织衫' }).getByText('背景没有去干净，先发送原照片').waitFor()
   })
 })
 
@@ -211,7 +216,7 @@ describe('电脑上的任务程序中途被关掉', () => {
   it('任务自己变成“未完成”并说明原因，可以删除，也可以马上重新生成', async () => {
     answers = []
     expect(await chosen()).toEqual(['针织衫'])
-    await page.locator('.check-row', { hasText: '本人已同意' }).click() // Asked anew because the page was left in between.
+    await page.locator('.check-row', { hasText: '已同意用来试穿' }).click() // Asked anew because the page was left in between.
     const before = await page.locator('.job-row').count()
     await generate()
     await until(() => answers.length === 1)
@@ -222,10 +227,9 @@ describe('电脑上的任务程序中途被关掉', () => {
     expect(expire.stdout.trim(), expire.stderr).toBe('1')
     worker = startWorker()
     await status('未完成')
-    expect(await page.locator('.job-row').first().innerText()).toContain('本地模型不收费，可以重新生成')
-    await page.getByText('试穿没有完成，原因写在下方的试穿记录里').waitFor()
-    await page.locator('.job-row').first().locator('uni-button', { hasText: '删除任务' }).click(); await agree()
-    await page.getByText('任务及无引用素材已删除').waitFor()
+    expect(await page.locator('.job-row').first().innerText()).toContain('可以重新生成，不收费')
+    await page.locator('.job-row').first().locator('uni-button[aria-label="删除这条记录"]').click(); await agree()
+    await page.getByText('记录和图片已删除').waitFor()
     expect(await page.locator('.job-row').count()).toBe(before)
     answers = []
     await generate()

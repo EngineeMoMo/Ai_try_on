@@ -87,13 +87,13 @@ class Worker:
             if spec is not None and spec.interruption_is_failure:
                 connection.execute(
                     "UPDATE jobs SET status='failed',error_code='worker_interrupted',error_message=?,actual_cost=0,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?",
-                    ('生成过程被中断，这次没有得到结果。本地模型不收费，可以重新生成。', now(), row['id']),
+                    ('生成被中断了，没有得到结果。可以重新生成，不收费。', now(), row['id']),
                 )
                 connection.execute('DELETE FROM media_reservations WHERE job_id=?', (row['id'],))
             elif row['status'] != 'submission_unknown':
                 connection.execute(
                     "UPDATE jobs SET status='submission_unknown',error_code='worker_interrupted',error_message=?,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?",
-                    ('执行进程中断，模型可能已接收任务；为避免重复生成，不会自动重新提交。', now(), row['id']),
+                    ('生成被中断了，云端可能已经收到。为了不重复扣费，没有自动重新提交。', now(), row['id']),
                 )
 
     @contextmanager
@@ -218,10 +218,10 @@ class Worker:
             except ProviderError as error:
                 self.fail(row, error)
             except (httpx.HTTPError, ValueError, OSError, KeyError, HTTPException):
-                self.fail(row, ProviderError('processing_interrupted', '处理或保存结果时中断，这次没有得到结果；不会自动重新提交。', uncertain=True))
+                self.fail(row, ProviderError('processing_interrupted', '保存结果时中断了，没有得到结果，也没有自动重新提交。', uncertain=True))
             except Exception:
                 # No request payloads, credentials or filesystem paths enter the public error.
-                self.fail(row, ProviderError('worker_error', '执行进程出现异常，这次没有得到结果；不会自动重新提交。', uncertain=True))
+                self.fail(row, ProviderError('worker_error', '生成时出错了，没有得到结果，也没有自动重新提交。', uncertain=True))
         return True
 
 

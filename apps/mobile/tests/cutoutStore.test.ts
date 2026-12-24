@@ -81,7 +81,7 @@ describe('抠图的保存与引用', () => {
     await wardrobe.setCutout(garmentId(), asset('cut-1', 'cutout'), META)
     const state = wardrobe.snapshot()
     state.media = state.media.filter((m) => m.id !== 'cut-1')
-    expect(() => validateRelations(stateSchema.parse(state))).toThrow('素材引用不完整')
+    expect(() => validateRelations(stateSchema.parse(state))).toThrow('有的照片找不到')
     const legacy = JSON.parse(JSON.stringify(wardrobe.snapshot())) as { garments: Array<Record<string, unknown>> }
     delete legacy.garments[0]!.cutout
     expect(stateSchema.parse(legacy).garments[0]!.cutout).toBeNull()

@@ -141,12 +141,12 @@ describe('导入：每一行单独检查', () => {
     expect(result.garments.map((g) => g.seasons)).toEqual([['春', '夏'], ['秋', '冬'], ['春', '夏', '秋', '冬'], ['春']])
     expect(result.issues.filter((i) => i.level === 'warning').some((i) => i.message.includes('雨季'))).toBe(true)
   })
-  it('场景、状态、清单、购物状态：认得的转换；不认得的提醒并用默认；想买清单默认“考虑中”', () => {
+  it('场合、状态、清单、购物状态：认得的转换；不认得的提醒并用默认；想买清单默认“考虑中”', () => {
     const result = plan(sheet({ 名称: '甲', 类别: '上装', 场景: '通勤/不存在', 状态: '洗护中', 清单: '想买清单' }, { 名称: '乙', 类别: '上装', 状态: '火星', 清单: '月球' }))
     expect(result.garments[0]).toMatchObject({ occasions: ['通勤'], availability: 'laundry', collection: 'wishlist', shoppingStatus: 'considering' })
     expect(result.garments[1]).toMatchObject({ availability: 'ready', collection: 'owned', shoppingStatus: 'purchased' })
     const messages = result.issues.map((i) => i.message).join('\n')
-    expect(messages).toContain('场景“不存在”不认识')
+    expect(messages).toContain('场合“不存在”不认识')
     expect(messages).toContain('状态“火星”不认识')
     expect(messages).toContain('清单“月球”不认识')
   })

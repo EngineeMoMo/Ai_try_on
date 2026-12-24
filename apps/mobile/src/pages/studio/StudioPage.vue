@@ -1,160 +1,145 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { OCCASIONS, type Outfit } from '../../domain/schema'
-import { SLOTS, SLOT_LABELS, cycle, lookGarments, lookIds, pickable, randomLook, reviewLook, takeOff, wear, type Slot } from '../../domain/studio'
+import type { Garment, Outfit } from '../../domain/schema'
+import { SLOT_LABELS, cycle, lookGarments, lookIds, pickable, randomLook, reviewLook, slotOf, takeOff, wear, type Look, type Slot } from '../../domain/studio'
 import { wardrobe } from '../../stores/wardrobe'
 import { catalogOnRail, studio, resetStudio, openInStudio } from '../../stores/studio'
 import { ensureCutout } from '../../stores/cutouts'
 import { keepPieces } from '../../stores/catalog'
 import { isCatalogId, withCatalog } from '../../domain/catalog'
-import { confirmAction, messageOf, notify } from '../../platform/utils'
-import MannequinStage from '../../components/MannequinStage.vue'
-import GarmentRack from '../../components/GarmentRack.vue'
-import OutfitBoard from '../../components/OutfitBoard.vue'
-import ModalSheet from '../../components/ModalSheet.vue'
+import { messageOf, notify } from '../../platform/utils'
+import { tick } from '../../platform/touch'
 import AppIcon from '../../components/AppIcon.vue'
+import FittingTabs, { type FittingMode } from '../../components/FittingTabs.vue'
+import GarmentRack from '../../components/GarmentRack.vue'
+import MannequinStage from '../../components/MannequinStage.vue'
+import ModalSheet from '../../components/ModalSheet.vue'
+import OutfitBoard from '../../components/OutfitBoard.vue'
+import PageBar from '../../components/PageBar.vue'
+import PopMenu, { type MenuItem } from '../../components/PopMenu.vue'
+import SaveLookSheet from '../../components/SaveLookSheet.vue'
 
-const emit = defineEmits<{ schedule: [outfitId: string], navigate: [tab: string], ai: [] }>()
+const emit = defineEmits<{ mode: [value: FittingMode], open: [id: string, list: string[]], schedule: [outfitId: string], navigate: [tab: string] }>()
 const data = computed(() => wardrobe.ui.data)
 /** The wardrobe and the built-in pieces together: whatever is on the stage is found here. */
 const everything = computed(() => withCatalog(data.value).garments)
 const pool = computed(() => pickable(data.value, studio.includeWishlist, catalogOnRail.value))
 const worn = computed(() => lookIds(studio.look))
 const items = computed(() => lookGarments(studio.look, everything.value))
-const rows = computed(() => SLOTS.map((slot) => ({ slot, garment: everything.value.find((g) => g.id === studio.look[slot]) })).filter((row): row is { slot: Slot, garment: NonNullable<typeof row.garment> } => !!row.garment))
 const review = computed(() => reviewLook(data.value, studio.look))
+const hints = computed(() => [...review.value.problems, ...review.value.notes, ...review.value.missing])
 const editing = computed(() => data.value.outfits.find((o) => o.id === studio.outfitId))
-const occasion = computed(() => studio.occasion || data.value.settings.occasion)
-const listOpen = ref(false)
 // Cut each garment out the first time it is put on the stage; until then the original photo is shown.
 watch(worn, (ids) => { ids.forEach((id) => { void ensureCutout(id) }) }, { immediate: true })
-let shuffle = 0
 
-function pick(garment: Parameters<typeof wear>[1]) { studio.look = wear(studio.look, garment) }
-function takeoff(slot: Slot) { studio.look = takeOff(studio.look, slot) }
-function swap(slot: Slot, step: number) { studio.look = cycle(data.value, studio.look, slot, step, studio.includeWishlist, catalogOnRail.value) }
-function random() { studio.look = randomLook(data.value, shuffle++, undefined, catalogOnRail.value) }
-function toggleCatalog() {
-  studio.includeCatalog = !catalogOnRail.value
-  if (!studio.includeCatalog) studio.look = Object.fromEntries(Object.entries(studio.look).filter(([, id]) => !isCatalogId(id as string)))
-}
-function toggleWishlist() {
-  studio.includeWishlist = !studio.includeWishlist
-  if (!studio.includeWishlist) {
-    const wished = new Set(data.value.garments.filter((g) => g.collection === 'wishlist').map((g) => g.id))
-    studio.look = Object.fromEntries(Object.entries(studio.look).filter(([, id]) => !wished.has(id as string)))
+/* ---- every change can be taken back, one after the other ---- */
+type Step = Pick<typeof studio, 'look' | 'name' | 'occasion' | 'outfitId'>
+const past = ref<Step[]>([])
+function remember() { past.value = [...past.value.slice(-29), { look: studio.look, name: studio.name, occasion: studio.occasion, outfitId: studio.outfitId }] }
+function change(next: Look) { if (lookIds(next).join() === lookIds(studio.look).join()) return; remember(); studio.look = next }
+function stepBack() { const last = past.value.at(-1); if (last) { past.value = past.value.slice(0, -1); Object.assign(studio, last) } }
+
+/* ---- the piece that is being changed ---- */
+const kind = ref<Slot | 'all'>('all'), active = ref<Slot | ''>('')
+const current = computed(() => active.value ? everything.value.find((g) => g.id === studio.look[active.value as Slot]) : undefined)
+watch(current, (garment) => { if (!garment) active.value = '' })
+const others = computed(() => active.value ? pool.value.filter((g) => slotOf(g) === active.value) : [])
+function choose(slot: Slot | '') { active.value = slot; if (slot) kind.value = slot }
+function pick(garment: Garment) { change(wear(studio.look, garment)); active.value = worn.value.includes(garment.id) ? slotOf(garment) : '' }
+function swap(slot: Slot, step: number) { active.value = slot; change(cycle(data.value, studio.look, slot, step, studio.includeWishlist, catalogOnRail.value)); tick() }
+function takeoff() { if (active.value) change(takeOff(studio.look, active.value)) }
+let shuffle = 0
+function random() { active.value = ''; change(randomLook(data.value, shuffle++, undefined, catalogOnRail.value)) }
+function startOver() { remember(); active.value = ''; resetStudio() }
+
+/* ---- which clothes are offered ---- */
+const range = computed<MenuItem[]>(() => [{ id: 'wishlist', label: '显示想买的', checked: studio.includeWishlist }, { id: 'catalog', label: '显示内置款式', checked: catalogOnRail.value }])
+const without = (gone: (id: string) => boolean) => change(Object.fromEntries(Object.entries(studio.look).filter(([, id]) => !gone(id as string))))
+function setRange(id: string) {
+  if (id === 'catalog') { studio.includeCatalog = !catalogOnRail.value; if (!studio.includeCatalog) without(isCatalogId) }
+  if (id === 'wishlist') {
+    studio.includeWishlist = !studio.includeWishlist
+    if (!studio.includeWishlist) { const wished = new Set(data.value.garments.filter((g) => g.collection === 'wishlist').map((g) => g.id)); without((one) => wished.has(one)) }
   }
 }
-async function startOver() {
-  if (items.value.length && !editing.value && !(await confirmAction('清空这套搭配', '还没保存的搭配会丢掉。', '清空'))) return
-  const keep = studio.includeWishlist
-  resetStudio(); studio.includeWishlist = keep
-}
-const saving = ref(false)
-async function save(asNew = false): Promise<Outfit | null> {
-  if (!worn.value.length) { notify('先从衣帽架挑几件衣服'); return null }
-  if (saving.value) return null
+
+/* ---- saving ---- */
+const saveOpen = ref(false), saving = ref(false), listOpen = ref(false)
+function askSave() { if (worn.value.length) saveOpen.value = true; else notify('先选几件衣服') }
+async function save(name: string, occasion: Outfit['occasion'], next: 'stay' | 'plan' | 'copy') {
+  if (saving.value) return
   saving.value = true
   try {
     // An outfit can only be made of garments that are in the wardrobe, so built-in pieces go on the wish list first.
     const kept = await keepPieces(worn.value)
     if (kept.size) { studio.includeWishlist = true; studio.look = Object.fromEntries(Object.entries(studio.look).map(([slot, id]) => [slot, kept.get(id as string) ?? id])) }
-    const name = studio.name.trim() || `${occasion.value}的搭配`
-    const isNew = asNew || !studio.outfitId
-    const outfit = studio.outfitId && !asNew
-      ? wardrobe.updateOutfit(studio.outfitId, { name, garmentIds: worn.value, occasion: occasion.value })
-      : wardrobe.createOutfit(worn.value, name, occasion.value)
-    studio.outfitId = outfit.id; studio.name = outfit.name; studio.occasion = outfit.occasion
-    notify(kept.size ? `${isNew ? '搭配已保存' : '搭配已更新'}，内置款式已放进想买清单` : isNew ? '搭配已保存' : '搭配已更新')
-    return outfit
-  } catch (e) { notify(messageOf(e)); return null } finally { saving.value = false }
+    const update = !!studio.outfitId && next !== 'copy'
+    const outfit = update ? wardrobe.updateOutfit(studio.outfitId, { name, garmentIds: worn.value, occasion }) : wardrobe.createOutfit(worn.value, name, occasion)
+    studio.outfitId = outfit.id; studio.name = outfit.name; studio.occasion = outfit.occasion; past.value = []
+    saveOpen.value = false
+    notify(`${update ? '已保存修改' : '搭配已保存'}${kept.size ? '，内置款式已加入想买' : ''}`)
+    if (next === 'plan') emit('schedule', outfit.id)
+  } catch (e) { notify(messageOf(e)) } finally { saving.value = false }
 }
-async function saveAndSchedule() { const outfit = await save(false); if (outfit) emit('schedule', outfit.id) }
-function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); listOpen.value = false }
+function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); past.value = []; active.value = ''; listOpen.value = false }
 </script>
 <template>
-  <view class="page-heading"><view><text class="title">搭配台</text><text class="subtitle">点一下穿上，再点一下取下。</text></view><button class="secondary" @click="listOpen = true">我的搭配 {{ data.outfits.length }}</button></view>
-
-  <view class="studio-grid">
+  <PageBar title="试衣间" quiet>
+    <FittingTabs mode="studio" @mode="emit('mode', $event)" />
+    <template #actions><button class="text-button my-looks" @click="listOpen = true">我的搭配</button><button class="primary save-look" @click="askSave">保存</button></template>
+  </PageBar>
+  <view class="studio">
     <view class="stage-col">
-      <MannequinStage :look="studio.look" :garments="everything" @takeoff="takeoff" />
-      <text class="stage-note">搭配预览：把衣服摆在人台上看整体，不是 AI 试穿，也不反映真实上身效果。</text>
-      <button class="text-button small to-ai" @click="emit('ai')">想看真人上身？去 AI 试穿</button>
+      <MannequinStage class="studio-stage" :look="studio.look" :garments="everything" :active="active" @pick="choose" @swap="swap">
+        <view class="stage-words"><text v-if="editing" class="stage-name">{{ editing.name }}</text><text v-for="hint in hints" :key="hint" class="stage-hint">{{ hint }}</text><text v-if="!worn.length" class="stage-hint">点衣服穿上</text></view>
+        <view class="stage-tools">
+          <button class="stage-tool" :disabled="!past.length" @click="stepBack"><AppIcon name="undo" :size="22" :tone="past.length ? 'ink' : 'faint'" /><text>撤销</text></button>
+          <button class="stage-tool" @click="random"><AppIcon name="refresh" :size="22" /><text>随机</text></button>
+          <button class="stage-tool" :disabled="!items.length && !editing" @click="startOver"><AppIcon :name="editing ? 'plus' : 'delete'" :size="22" :tone="items.length || editing ? 'ink' : 'faint'" /><text>{{ editing ? '新建' : '清空' }}</text></button>
+        </view>
+        <view v-if="current && active" class="piece-bar" role="group" :aria-label="SLOT_LABELS[active]">
+          <button class="piece-step" :aria-label="`上一件${SLOT_LABELS[active]}`" :disabled="others.length < 2" @click="swap(active, -1)"><AppIcon name="back" :size="20" :tone="others.length < 2 ? 'faint' : 'ink'" /></button>
+          <button class="piece-name" @click="emit('open', current.id, others.map((g) => g.id))"><text>{{ current.name }}</text></button>
+          <button class="piece-step" :aria-label="`下一件${SLOT_LABELS[active]}`" :disabled="others.length < 2" @click="swap(active, 1)"><AppIcon name="right" :size="20" :tone="others.length < 2 ? 'faint' : 'ink'" /></button>
+          <button class="piece-step piece-off" :aria-label="`取下${current.name}`" @click="takeoff"><AppIcon name="close" :size="18" /></button>
+        </view>
+      </MannequinStage>
     </view>
-
-    <view class="rack-col">
-      <view class="rack-head"><text class="section-title">衣帽架</text><view class="chips"><button class="chip" :class="{ selected: studio.includeWishlist }" :aria-pressed="studio.includeWishlist" @click="toggleWishlist">想买的</button><button class="chip" :class="{ selected: catalogOnRail }" :aria-pressed="catalogOnRail" @click="toggleCatalog">内置款式</button></view></view>
-      <GarmentRack :garments="pool" :worn="worn" @pick="pick" />
-    </view>
-
-    <view class="look-list">
-      <view class="between row look-head"><text class="section-title">{{ editing ? `正在编辑：${editing.name}` : '这一套' }}</text><text class="small muted">{{ items.length }} 件</text></view>
-      <view v-for="row in rows" :key="row.slot" class="slot-row">
-        <view class="slot-color" :style="{ background: row.garment.colorHex }" />
-        <view class="slot-text"><text class="slot-label">{{ SLOT_LABELS[row.slot] }}</text><text class="slot-name">{{ row.garment.name }}</text></view>
-        <view class="slot-actions"><button class="icon-button step" :aria-label="`${SLOT_LABELS[row.slot]}换上一件`" @click="swap(row.slot, -1)"><AppIcon name="back" :size="17" /></button><button class="icon-button step" :aria-label="`${SLOT_LABELS[row.slot]}换下一件`" @click="swap(row.slot, 1)"><AppIcon name="arrow" :size="17" /></button><button class="icon-button step" :aria-label="`取下${row.garment.name}`" @click="takeoff(row.slot)"><AppIcon name="close" :size="16" tone="muted" /></button></view>
-      </view>
-      <text v-if="!rows.length" class="small muted empty-hint">还没有挑衣服。从衣帽架点选，或者先随机来一套。</text>
-      <view class="studio-actions"><button class="secondary" @click="random"><AppIcon name="shuffle" :size="17" />随机一套</button><button class="text-button" :disabled="!items.length && !studio.outfitId" @click="startOver">{{ editing ? '新建一套' : '清空' }}</button></view>
-    </view>
-
-    <view class="look-save">
-      <view v-if="review.problems.length" class="notice warning review"><text v-for="p in review.problems" :key="p" class="review-line">{{ p }}</text></view>
-      <view v-if="review.notes.length || review.missing.length" class="review"><text v-for="n in [...review.notes, ...review.missing]" :key="n" class="review-line muted">{{ n }}</text></view>
-      <view class="field"><text class="field-label">搭配名称</text><input v-model="studio.name" class="field-input" maxlength="80" :placeholder="`${occasion}的搭配`" aria-label="搭配名称" /></view>
-      <view class="field"><text class="field-label">适合的场景</text><view class="chips"><button v-for="o in OCCASIONS" :key="o" class="chip" :class="{ selected: occasion === o }" :aria-pressed="occasion === o" @click="studio.occasion = o">{{ o }}</button></view></view>
-      <view class="save-actions">
-        <button class="primary" :disabled="!items.length || saving" @click="save(false)">{{ saving ? '保存中…' : editing ? '保存修改' : '保存搭配' }}</button>
-        <button v-if="editing" class="secondary" :disabled="!items.length || saving" @click="save(true)">另存为新搭配</button>
-        <button class="secondary" :disabled="!items.length || saving" @click="saveAndSchedule">保存并排进日历</button>
-      </view>
-      <text class="small muted save-note">一个部位只穿一件，连衣裙会换掉上装和下装。想买的衣服可以试搭，但不能安排穿着。</text>
-    </view>
+    <view class="rack-col"><GarmentRack v-model:kind="kind" :garments="pool" :worn="worn" @pick="pick"><PopMenu label="显示哪些衣服" icon="filter" :items="range" @pick="setRange" /></GarmentRack></view>
   </view>
 
+  <SaveLookSheet v-if="saveOpen" :garment-ids="worn" :name="studio.name" :occasion="studio.occasion" :editing="!!editing" :problems="[...review.problems, ...review.notes.filter((n) => n.includes('内置款式'))]" :busy="saving" @close="saveOpen = false" @save="save" />
   <ModalSheet v-if="listOpen" title="我的搭配" wide @close="listOpen = false">
-    <view v-if="data.outfits.length" class="saved-looks"><view v-for="o in data.outfits" :key="o.id" class="saved-look"><OutfitBoard :garment-ids="o.garmentIds" compact /><view class="saved-caption"><view><text class="saved-name">{{ o.name }}</text><text class="small muted">{{ o.occasion }}，{{ o.garmentIds.length }} 件</text></view><button class="secondary" @click="openSaved(o)">在搭配台打开</button></view></view></view>
-    <text v-else class="muted">还没有保存的搭配。在搭配台挑好衣服，点“保存搭配”就会出现在这里。</text>
+    <view v-if="data.outfits.length" class="look-grid"><button v-for="o in data.outfits" :key="o.id" class="look-card" :aria-label="`打开${o.name}`" @click="openSaved(o)"><OutfitBoard :garment-ids="o.garmentIds" compact /><text class="look-name">{{ o.name }}</text><text class="look-about">{{ o.occasion }}，{{ o.garmentIds.length }} 件</text></button></view>
+    <view v-else class="empty"><text class="empty-title">还没有保存的搭配</text><text class="empty-copy">搭好一套，点右上角的“保存”。</text></view>
   </ModalSheet>
 </template>
 <style scoped>
-.studio-grid { display: grid; grid-template: "stage rack list" auto "stage rack save" 1fr / 276px minmax(0, 1fr) 292px; gap: 0 40px; align-items: start; }
-.stage-col { grid-area: stage; position: sticky; top: 96px; }
-.rack-col { grid-area: rack; min-width: 0; }
-.look-list { grid-area: list; }
-.look-save { grid-area: save; }
-.stage-note { display: block; font-size: 13px; line-height: 1.7; color: var(--muted); margin: 12px 0 2px; }
-.to-ai { margin-left: -10px; }
-.rack-head, .look-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin-bottom: 14px; }
-.slot-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
-.slot-color { width: 8px; align-self: stretch; border-radius: 0 0 3px 3px; margin-top: -8px; box-shadow: inset 0 0 0 1px #16243a24; flex-shrink: 0; }
-.slot-text { min-width: 0; flex: 1; }
-.slot-label { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.slot-name { display: block; font-weight: 600; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slot-actions { display: flex; flex-shrink: 0; }
-.step { width: 32px; height: 36px; }
-.empty-hint { display: block; padding: 14px 0 4px; border-top: 1px solid var(--line); }
-.studio-actions { display: flex; align-items: center; gap: 8px; padding: 16px 0 22px; border-top: 1px solid var(--line); }
-.review { margin: 0 0 16px; }
-.review-line { display: block; font-size: 14px; line-height: 1.75; }
-.save-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.save-note { display: block; margin-top: 16px; }
-.saved-looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
-.saved-caption { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
-.saved-name { display: block; font-weight: 600; }
-@media (max-width: 1150px) { .studio-grid { grid-template: "stage rack" auto "stage list" auto "stage save" 1fr / 250px minmax(0, 1fr); gap: 0 32px; } .look-list { margin-top: 32px; } }
+.studio { display: grid; grid-template-columns: minmax(320px, 9fr) minmax(0, 13fr); gap: 32px; align-items: start; }
+.stage-col { position: sticky; top: var(--bar); }
+.studio-stage { height: calc(100vh - var(--bar) - var(--banner) - 32px); min-height: 440px; max-height: 820px; padding: 24px 0 64px; border-radius: 12px; }
+.stage-words { position: absolute; left: 14px; top: 12px; z-index: 2; max-width: 46%; pointer-events: none; }
+.stage-name { display: block; margin-bottom: 2px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stage-hint { display: block; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.stage-tools { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
+.stage-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 48px; height: 50px; border-radius: 8px; font-size: 11px; line-height: 1.3; }
+.stage-tool:hover { background: var(--fill); } .stage-tool:active { opacity: .6; } button.stage-tool[disabled][disabled]:not([type]) { opacity: 1; color: #6b6b6b; }
+.piece-bar { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 12; display: flex; align-items: center; width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 0 2px; background: var(--white); border-radius: 8px; box-shadow: 0 2px 12px #0000001f; animation: appear .15s; }
+.piece-step { width: 40px; height: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; } .piece-step:hover { background: var(--tile); } .piece-step:active { opacity: .5; }
+.piece-name { min-width: 0; max-width: 168px; height: 42px; padding: 0 4px; font-size: 14px; line-height: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.piece-off { position: relative; margin-left: 5px; } .piece-off::before { content: ''; position: absolute; left: -3px; top: 12px; bottom: 12px; width: 1px; background: var(--line); }
+.look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
+.look-card { display: block; width: 100%; text-align: left; } .look-name { display: block; margin-top: 8px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .look-about { display: block; font-size: 12px; color: var(--muted); }
+.look-card:active { opacity: .6; }
 @media (max-width: 760px) {
-  .studio-grid { grid-template: "stage list" auto "rack rack" auto "save save" auto / minmax(0, 46fr) minmax(0, 54fr); gap: 0 16px; }
-  .stage-col { position: static; }
-  .stage-note, .to-ai { display: none; }
-  .look-list { margin-top: 0; align-self: stretch; display: flex; flex-direction: column; }
-  .look-head { min-height: 0; margin-bottom: 8px; }
-  .slot-row { gap: 8px; padding: 5px 0; } .slot-color { margin-top: -5px; width: 6px; }
-  .slot-label { display: none; } .slot-name { font-size: 13px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .step { width: 28px; height: 36px; } .slot-actions .step:first-child { display: none; }
-  .studio-actions { margin-top: auto; flex-wrap: wrap; gap: 4px; padding: 10px 0 0; }
-  .rack-col { margin-top: 18px; } .rack-head { margin-bottom: 8px; }
-  .look-save { margin-top: 26px; }
-  .saved-looks { grid-template-columns: 1fr; }
+  /* The clothes stay in reach under the form: the page itself does not scroll, only the clothes do. */
+  .studio { display: flex; flex-direction: column; align-items: stretch; gap: 0; height: calc(100vh - var(--bar) - var(--banner) - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: calc(100dvh - var(--bar) - var(--banner) - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 480px; margin: 0 calc(-1 * var(--edge)) -21px; }
+  .stage-col { position: relative; top: 0; flex: 1; min-height: 0; }
+  .studio-stage { height: 100%; min-height: 0; max-height: none; padding: 10px 0 14px; border-radius: 0; }
+  .rack-col { flex: 0 0 37%; min-height: 0; }
+  .stage-words { left: 16px; top: 10px; max-width: 34%; } .stage-hint { font-size: 11px; line-height: 1.5; }
+  .stage-tools { right: 6px; top: 6px; } .stage-tool { height: 46px; }
+  .piece-bar { bottom: 10px; }
+  .my-looks { font-size: 14px; } .save-look { min-height: 32px; margin-right: 10px; padding: 0 14px; border-radius: 6px; font-size: 14px; }
+  .look-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
 }
 </style>

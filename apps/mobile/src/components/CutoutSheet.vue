@@ -8,6 +8,7 @@ import { findGarment, loadPixels, makeCutout, previewUrl } from '../platform/cut
 import { mediaUrl } from '../platform/media'
 import { messageOf, notify } from '../platform/utils'
 import { PALETTE } from '../styles/palette'
+import AppIcon from './AppIcon.vue'
 import ModalSheet from './ModalSheet.vue'
 
 const props = defineProps<{ garmentId: string }>()
@@ -42,7 +43,7 @@ const later = () => { clearTimeout(timer); timer = setTimeout(() => void recompu
 
 onMounted(async () => {
   try {
-    if (!asset.value) throw new Error('找不到这件衣物的照片。')
+    if (!asset.value) throw new Error('找不到这件衣服的照片。')
     original.value = await mediaUrl(asset.value)
     pixels.value = await loadPixels(asset.value)
     await recompute()
@@ -75,7 +76,7 @@ const overlay = computed(() => {
   const r = Math.max(image.width, image.height) * 0.03
   const signs = marks.value.map((m) => {
     const x = (m.x * image.width).toFixed(1), y = (m.y * image.height).toFixed(1), arm = r * 0.5
-    return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${m.keep ? PALETTE.rail : PALETTE.white}" stroke="${m.keep ? PALETTE.white : PALETTE.danger}" stroke-width="${r * 0.22}"/><path d="M${-arm} 0H${arm}${m.keep ? `M0 ${-arm}V${arm}` : ''}" stroke="${m.keep ? PALETTE.white : PALETTE.danger}" stroke-width="${r * 0.26}" stroke-linecap="round"/></g>`
+    return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${m.keep ? PALETTE.ink : PALETTE.white}" stroke="${m.keep ? PALETTE.white : PALETTE.brand}" stroke-width="${r * 0.22}"/><path d="M${-arm} 0H${arm}${m.keep ? `M0 ${-arm}V${arm}` : ''}" stroke="${m.keep ? PALETTE.white : PALETTE.brand}" stroke-width="${r * 0.26}" stroke-linecap="round"/></g>`
   })
   return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${image.width} ${image.height}">${signs.join('')}</svg>`)}")`
 })
@@ -93,18 +94,18 @@ async function finish(work: () => Promise<void> | void, done: string) {
   saving.value = true
   try { await work(); notify(done); emit('close') } catch (e) { notify(messageOf(e)) } finally { saving.value = false }
 }
-const apply = () => finish(() => store(true), '抠图已保存，搭配台和 AI 试穿都会用它')
-const refuse = () => finish(() => garment.value?.cutout ? wardrobe.useCutout(props.garmentId, false) : store(false), '已不使用抠图，搭配台和 AI 试穿都用原照片')
+const apply = () => finish(() => store(true), '抠图已保存')
+const refuse = () => finish(() => garment.value?.cutout ? wardrobe.useCutout(props.garmentId, false) : store(false), '已改用原照片')
 </script>
 <template>
   <ModalSheet title="调整抠图" wide @close="emit('close')">
     <view v-if="error" class="notice error">{{ error }}</view>
     <template v-else>
-      <text class="lead">哪里不对，就点哪里，两张图都可以点。原照片不会被修改。</text>
+      <text class="panel-copy">选好是背景还是衣服，再点图上不对的地方。</text>
       <view class="chips tools" role="group" aria-label="点到的地方是什么">
-        <button class="chip" :class="{ selected: !keep }" :aria-pressed="!keep" @click="keep = false">这里是背景</button>
-        <button class="chip" :class="{ selected: keep }" :aria-pressed="keep" @click="keep = true">这里是衣服</button>
-        <button v-if="marks.length" class="text-button" :disabled="saving" @click="undo">撤销</button>
+        <button class="chip" :class="{ selected: !keep }" :aria-pressed="!keep" @click="keep = false">点到的是背景</button>
+        <button class="chip" :class="{ selected: keep }" :aria-pressed="keep" @click="keep = true">点到的是衣服</button>
+        <button v-if="marks.length" class="icon-button" aria-label="撤销" :disabled="saving" @click="undo"><AppIcon name="undo" :size="22" /></button>
       </view>
       <view class="cutout-layout">
         <view>
@@ -112,23 +113,22 @@ const refuse = () => finish(() => garment.value?.cutout ? wardrobe.useCutout(pro
           <view ref="photoFrame" class="photo-frame original" role="button" aria-label="原照片，点一下指出背景或衣服" @click="tap($event, photoFrame, wholePhoto)"><view class="photo-fill" :style="{ backgroundImage: original ? `url(${original})` : 'none' }" /><view class="photo-fill marks" :style="{ backgroundImage: overlay }" /></view>
         </view>
         <view>
-          <text class="field-label">抠图效果</text>
-          <view ref="cutFrame" class="photo-frame checker" role="button" aria-label="抠图效果，点一下指出背景或衣服" @click="tap($event, cutFrame, result)"><view class="photo-fill" :style="{ backgroundImage: preview ? `url(${preview})` : 'none', opacity: busy ? .55 : 1 }" /><text v-if="busy" class="working">处理中…</text></view>
+          <text class="field-label">抠好的</text>
+          <view ref="cutFrame" class="photo-frame checker" role="button" aria-label="抠好的样子，点一下指出背景或衣服" @click="tap($event, cutFrame, result)"><view class="photo-fill" :style="{ backgroundImage: preview ? `url(${preview})` : 'none', opacity: busy ? .55 : 1 }" /><text v-if="busy" class="working">处理中</text></view>
         </view>
       </view>
-      <view v-if="result && result.quality !== 'good'" class="notice warning">{{ result.reason }}{{ result.quality === 'poor' ? '没问题就直接保存；不对的话，在照片上点出哪里是衣服、哪里是背景，或者换一块颜色不同的背景重拍。' : '对照原照片看一眼。' }}</view>
-      <view class="field"><text class="field-label">去背景的力度：{{ tolerance }}</text><slider :value="tolerance" :min="0" :max="100" :step="5" :active-color="PALETTE.rail" aria-label="去背景的力度" @change="onSlide" /><text class="small muted">阴影去不掉就调大，衣服边缘被吃掉就调小。</text></view>
+      <view v-if="result && result.quality !== 'good'" class="notice warning">{{ result.reason }}{{ result.quality === 'poor' ? '没问题就直接保存；不对就在照片上点一点，或者换个颜色不同的背景重拍。' : '对照原照片看一眼。' }}</view>
+      <view class="field"><text class="field-label">去背景的力度 {{ tolerance }}</text><slider :value="tolerance" :min="0" :max="100" :step="5" :active-color="PALETTE.ink" background-color="#E2E2E2" :block-size="22" aria-label="去背景的力度" @change="onSlide" /><text class="panel-note">有阴影就调大，衣服边缘缺了就调小</text></view>
     </template>
-    <template #footer><button class="text-button" :disabled="saving || !asset" @click="refuse">不使用抠图</button><button class="secondary" :disabled="saving || busy" @click="reset">恢复自动</button><button class="primary" :disabled="saving || busy || !result" @click="apply">{{ saving ? '保存中…' : '保存并使用' }}</button></template>
+    <template #footer><button class="text-button" :disabled="saving || !asset" @click="refuse">用原照片</button><button class="secondary" :disabled="saving || busy" @click="reset">重新来</button><button class="primary" :disabled="saving || busy || !result" @click="apply">{{ saving ? '保存中' : '保存' }}</button></template>
   </ModalSheet>
 </template>
 <style scoped>
-.lead { display: block; margin-bottom: 12px; }
 .tools { align-items: center; margin-bottom: 16px; }
 .cutout-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 14px; }
-.photo-frame { position: relative; height: 380px; border-radius: 6px; overflow: hidden; cursor: crosshair; touch-action: manipulation; }
+.photo-frame { position: relative; height: 380px; border-radius: 8px; overflow: hidden; cursor: crosshair; touch-action: manipulation; }
 .photo-frame.original { background: var(--tile); }
-.photo-frame.checker { background: conic-gradient(#dfe5ea 25%, #fff 0 50%, #dfe5ea 0 75%, #fff 0) 0 0 / 18px 18px; }
+.photo-frame.checker { background: conic-gradient(#e4e4e4 25%, #fff 0 50%, #e4e4e4 0 75%, #fff 0) 0 0 / 16px 16px; }
 .photo-fill { position: absolute; inset: 0; background-repeat: no-repeat; background-size: contain; background-position: center; transition: opacity .15s; pointer-events: none; }
 .photo-fill.marks { transition: none; }
 .working { position: absolute; left: 10px; bottom: 10px; padding: 2px 10px; border-radius: 4px; background: var(--white); font-size: 13px; pointer-events: none; }

@@ -15,14 +15,14 @@ function blank(width: number, height: number): { canvas: HTMLCanvasElement, cont
   const canvas = document.createElement('canvas')
   canvas.width = width; canvas.height = height
   const context = canvas.getContext('2d', { willReadFrequently: true })
-  if (!context) throw new Error('此浏览器无法处理图片。')
+  if (!context) throw new Error('这个浏览器处理不了图片。')
   context.imageSmoothingQuality = 'high'
   return { canvas, context }
 }
 
 /** Decode a stored photo to pixels at working size. */
 export async function loadPixels(asset: MediaAsset): Promise<RgbaImage> {
-  if (!cutoutSupported()) throw new Error('这个版本暂不支持自动抠图，请在浏览器版使用。')
+  if (!cutoutSupported()) throw new Error('App 里还不能抠图，请用浏览器版。')
   const bitmap = await createImageBitmap(await readBlob(asset))
   try {
     const { width, height } = fitWithin(bitmap.width, bitmap.height, WORKING_SIZE), { context } = blank(width, height)

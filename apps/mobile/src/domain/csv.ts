@@ -15,7 +15,7 @@ export function csvCell(value: string | number | boolean | null | undefined): st
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-export const CSV_HEADER = ['名称', '类别', '颜色', '季节', '场景', '标签', '状态', '清单', '购物状态', '品牌', '尺码', '价格', '收纳位置', '喜欢', '穿着次数', '最近穿着', '备注', '商品链接', '添加日期']
+export const CSV_HEADER = ['名称', '类别', '颜色', '季节', '场合', '标签', '状态', '清单', '购物状态', '品牌', '尺码', '价格', '收纳位置', '喜欢', '穿着次数', '最近穿着', '备注', '商品链接', '添加日期']
 
 /** One row per garment (wardrobe and wish list), UTF-8 with BOM so Excel reads Chinese correctly. */
 export function garmentsToCsv(state: WardrobeState, today = dateKey()): string {

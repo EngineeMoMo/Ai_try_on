@@ -30,12 +30,12 @@ export function demoState(): WardrobeState {
     id: `demo-garment-${index}`, name: item.name, category: item.look.category, mediaId: `demo-media-${index}`,
     color: item.look.color, colorHex: item.look.colorHex, seasons: ['春', '夏', '秋', '冬'], occasions: ['日常', '通勤', '约会'],
     collection: 'owned', availability: index === 2 ? 'laundry' : 'ready', shoppingStatus: 'purchased',
-    brand: '', size: 'M', price: item.price, location: index < 4 ? '衣柜左侧' : '衣柜右侧', note: '演示衣物，不是真实衣橱。',
+    brand: '', size: 'M', price: item.price, location: index < 4 ? '衣柜左侧' : '衣柜右侧', note: '',
     productUrl: '', catalogId: item.look.id, accessory: item.look.accessory ?? 'other', cutout: null, tags: item.tags ?? [], favorite: index === 0 || index === 5, createdAt: now, updatedAt: now,
   }))
   state.outfits = [
-    { id: 'demo-outfit-1', name: '舒服一点去上班', garmentIds: ['demo-garment-0', 'demo-garment-4', 'demo-garment-7', 'demo-garment-8'], occasion: '通勤', note: '', createdAt: now },
-    { id: 'demo-outfit-2', name: '周末散步', garmentIds: ['demo-garment-1', 'demo-garment-3', 'demo-garment-7'], occasion: '日常', note: '', createdAt: now },
+    { id: 'demo-outfit-1', name: '上班', garmentIds: ['demo-garment-0', 'demo-garment-4', 'demo-garment-7', 'demo-garment-8'], occasion: '通勤', note: '', createdAt: now },
+    { id: 'demo-outfit-2', name: '周末出门', garmentIds: ['demo-garment-1', 'demo-garment-3', 'demo-garment-7'], occasion: '日常', note: '', createdAt: now },
   ]
   state.plans = [
     { id: 'demo-plan-1', date: dateKey(), outfitId: 'demo-outfit-1', occasion: '通勤', note: '' },

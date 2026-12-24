@@ -83,7 +83,7 @@ class ProviderAdapter:
         return {
             'id': self.spec.id, 'name': self.spec.name, 'location': self.spec.location, 'configured': configured,
             'modes': [{'mode': mode, 'available': ready if mode == 'photo_tryon' else False,
-                       'reason': (None if ready else reason) if mode == 'photo_tryon' else '尚未接入经过实测的视频模型，本模式暂不可用。',
+                       'reason': (None if ready else reason) if mode == 'photo_tryon' else '还没有接入视频模型。',
                        'categories': CATEGORIES if mode == 'photo_tryon' else [],
                        'pairs': mode == 'photo_tryon' and self.spec.supports_pair,
                        'max_duration_seconds': 10 if mode == 'video_tryon' else 5 if mode == 'image_to_video' else None,
@@ -108,7 +108,7 @@ class ProviderAdapter:
         for chunk in response.iter_bytes():
             size += len(chunk)
             if size > limit:
-                raise ProviderError('output_too_large', '模型输出超过大小限制。', uncertain=True)
+                raise ProviderError('output_too_large', '生成的图片太大，没有保存。', uncertain=True)
             chunks.append(chunk)
         return b''.join(chunks)
 
@@ -136,8 +136,8 @@ class ProviderAdapter:
 class LocalModelAdapter(ProviderAdapter):
     """A model server on this computer (see docs/local-ai.md). The id is historical: it now fronts whichever local photo model is running."""
     spec = ProviderSpec(
-        id='local-catvton', name='本地照片模型', location='local', kind='sync',
-        privacy='仅发送给你配置的本地模型服务，不自动转云。', price_note='本地运算，不收取云API费用；耗时需要本机实测。',
+        id='local-catvton', name='本机模型', location='local', kind='sync',
+        privacy='图片只发送到你自己的电脑，不会转到云端。', price_note='在自己的电脑上生成，不收费。',
     )
 
     def _headers(self) -> dict[str, str]:
@@ -145,7 +145,7 @@ class LocalModelAdapter(ProviderAdapter):
 
     def readiness(self) -> tuple[bool, bool, str]:
         configured = bool(self.settings.local_model_url)
-        ready, reason = False, '尚未部署本地照片模型；配置模型服务后才能生成。'
+        ready, reason = False, '电脑上还没有安装试穿模型。'
         if configured:
             try:
                 with httpx.Client(timeout=3, follow_redirects=False, trust_env=False) as client:
@@ -156,38 +156,38 @@ class LocalModelAdapter(ProviderAdapter):
                         raise ValueError('Invalid health response')
                     modes = info.get('modes')
                     ready = info.get('ready') is True and isinstance(modes, list) and 'photo_tryon' in modes
-                    reason = str(info.get('reason') or '本地模型尚未加载完成。')[:300]
+                    reason = str(info.get('reason') or '试穿模型还在加载，请稍后再试。')[:300]
             except (httpx.HTTPError, ValueError):
-                reason = '本地模型服务未连接，请检查电脑上的模型进程。'
+                reason = '试穿模型没有启动，请在电脑上检查。'
         return configured, ready, reason
 
     def run(self, person: bytes, garment: bytes, category: str) -> ProviderResult:
         if not self.settings.local_model_url:
-            raise ProviderError('local_not_configured', '本地模型未配置。')
+            raise ProviderError('local_not_configured', '电脑上还没有安装试穿模型。')
         try:
             with httpx.Client(timeout=httpx.Timeout(600, connect=5), follow_redirects=False, trust_env=False) as client:
                 with client.stream('POST', self.settings.local_model_url + '/photo', headers=self._headers(), data={'category': category}, files={'person': ('person.png', person, 'image/png'), 'garment': ('garment.png', garment, 'image/png')}) as response:
                     if response.status_code == 429:
-                        raise ProviderError('local_busy', '本地模型繁忙，这次未开始生成，请稍后再试。')
+                        raise ProviderError('local_busy', '试穿模型正忙，这次没有开始生成，请稍后再试。')
                     if response.status_code != 200:
-                        raise ProviderError('local_generation_failed', '本地模型返回错误，请检查模型进程；未自动转云。')
+                        raise ProviderError('local_generation_failed', '试穿模型出错了，这次没有生成，请在电脑上检查。')
                     if response.headers.get('content-type', '').split(';')[0] not in ('image/png', 'image/jpeg'):
-                        raise ProviderError('local_invalid_output', '本地模型没有返回图片。')
+                        raise ProviderError('local_invalid_output', '试穿模型没有返回图片。')
                     return ProviderResult(self.bounded(response, self.settings.max_image_bytes))
         except httpx.HTTPError as error:
-            raise ProviderError('local_connection', '本地推理连接中断；电脑可能仍在计算，请检查模型状态后再试。', uncertain=True) from error
+            raise ProviderError('local_connection', '和试穿模型的连接断了，电脑可能还在计算，请稍后再试。', uncertain=True) from error
 
 
 class FashnAdapter(ProviderAdapter):
     spec = ProviderSpec(
         id='fashn', name='FASHN 照片试穿（可选）', location='cloud', kind='async', unit='credit', cost_per_job=1,
-        privacy='第三方云处理，可能涉及境外传输。请求记录不自动删除；输出有保留期。', price_note='v1.6为1 credit/张。人民币单价以服务商账户实时账单为准。',
+        privacy='图片会发送到第三方云服务，可能在境外处理。对方不会自动删除请求记录，结果会保留一段时间。', price_note='每张 1 credit，实际价格以服务商的账单为准。',
         release_codes=frozenset({'cloud_not_configured', 'cloud_submit_rejected', 'cloud_generation_failed', 'unsupported_mode'}),
     )
 
     def readiness(self) -> tuple[bool, bool, str]:
         configured = bool(self.settings.fashn_key)
-        return configured, bool(configured and self.settings.budget_limit(self.spec.id) > 0), '未配置FASHN密钥或测试额度为0。'
+        return configured, bool(configured and self.settings.budget_limit(self.spec.id) > 0), '还没有填写 FASHN 的密钥，或者额度是 0。'
 
     def submit(self, person: bytes, garment: bytes, category: str) -> str:
         if not self.settings.fashn_key:

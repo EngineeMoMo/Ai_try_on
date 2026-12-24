@@ -1,4 +1,5 @@
 import { type Page } from 'playwright-core'
+import { started } from './app'
 import { defaultState, garmentSchema, stateSchema, type Garment, type MediaAsset, type Settings, type WardrobeState } from '../src/domain/schema'
 
 const NOW = '2026-11-20T00:00:00.000Z'
@@ -19,7 +20,7 @@ export async function openWardrobe(page: Page, base: string, pieces: Piece[], mo
   if (more.person) state.people.push({ id: 'person', name: '我的试穿照片', mediaId: keep('person-photo', 'person-image', more.person), kind: 'image', subjectAuthorized: true, createdAt: NOW })
   state.settings = { ...state.settings, onboardingDone: true, ...more.settings }
   await page.goto(base)
-  await page.getByText('今天，穿喜欢的。').waitFor()
+  await started(page)
   await page.evaluate(async ([json, stored]) => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('yixu-media-v1', 1)
@@ -35,7 +36,7 @@ export async function openWardrobe(page: Page, base: string, pieces: Piece[], mo
     database.close(); localStorage.setItem('yixu.wardrobe.v1', json)
   }, [JSON.stringify(stateSchema.parse(state)), photos] as const)
   await page.reload()
-  await page.getByText('今天，穿喜欢的。').waitFor()
+  await started(page)
 }
 
 export const savedWardrobe = (page: Page): Promise<WardrobeState> => page.evaluate(() => JSON.parse(localStorage.getItem('yixu.wardrobe.v1')!) as WardrobeState)

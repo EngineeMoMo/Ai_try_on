@@ -76,15 +76,21 @@ def crew(color, fabric=None, print_=None, sleeve='short', hem='plain', wrinkle=7
     return g
 
 
-def label(g, x, y, w=34, h=17):
-    """A woven neck label with the mark of the app."""
+def logo_on(g, x, y, h, ink=None, strength=1., word=True):
+    """The app's logo, `h` high around this place: both characters or only 衣, in its own colours or in one `ink`."""
+    rows = [(colour, row) for colour, row in logo() if word or row[:, 0].max() < 1010]
+    everything = np.concatenate([row for _, row in rows]); lo, hi = everything.min(0), everything.max(0); sc = h / (hi - lo)[1]
+    for colour in dict.fromkeys(colour for colour, _ in rows):
+        m = np.maximum.reduce([fill((row - (lo + hi) / 2) * sc + np.array([x, y], np.float32)) for c, row in rows if c == colour]) * strength
+        g.color = g.color * (1 - m[..., None]) + rgb(ink or colour) * m[..., None]
+
+
+def label(g, x, y, w=46, h=21):
+    """A woven neck label with the logo of the app."""
     x, y = place(x, y)
     o = np.array([[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]], np.float32)
-    g.part(o, '#22345C', None, volume=0, edge=1.5, round_=2, drop=3, dark=.25)
-    sc = h * .0082
-    for d in ('M41,18.5 C41,9 54,6 58,14 C60,22 50,24 50,32.5', 'M11,51 L50,32.5 L89,51', 'M46,48.5 C40,59 28,68 13,74', 'M36.500,61.500 L36.500,87 L51,78.500', 'M77,56 L62,66', 'M51,48.500 C57,67 69,79 87,87'):
-        m = line(path(d, raw=True) * sc + np.array([x - 50 * sc, y - 50 * sc], np.float32), 1.2)
-        g.color = g.color * (1 - m[..., None]) + rgb('#E9B73B') * m[..., None]
+    g.part(o, '#F3F1EC', None, volume=0, edge=.5, round_=1.5, drop=2, dark=.2)
+    logo_on(g, x, y, h * .62)
 
 
 def shirt(color, fabric=None, print_=None, pocket=True, buttons='#F4F2EC', long_=True, body_len=930, belt=False, seed=7, gloss=0., folds=1., wrinkle=9, shade_in=.74, soft=False):
@@ -494,7 +500,7 @@ def boots(color='#6A4227'):
     return g
 
 
-def tote(color='#DCD2BD', leather='#8B5A34'):
+def tote(color='#DCD2BD', leather='#8B5A34', stamp='#2A2622'):
     g = Garment(29); fb = plain(5, .7); pr = melange(color, .07, 63)
     for d, dim in (('M300,560 C300,300 340,190 450,190 C560,190 600,300 600,560', .72), ('M322,590 C322,350 360,250 450,250 C540,250 578,350 578,590', 1.)):
         m = line(path(d), 26); solid = (m > .5).astype(np.uint8); d2 = cv2.distanceTransform(solid, cv2.DIST_L2, 5) / S
@@ -507,7 +513,7 @@ def tote(color='#DCD2BD', leather='#8B5A34'):
     g.part(path('M172,902 Q450,938 728,902 L734,986 Q450,1024 166,986 Z'), leather, jersey(29, .3), volume=16, edge=6, drop=6, dark=.26, gloss=.12)
     for x in (322, 578):
         k = path(f'M{x-20},566 L{x+20},566 L{x+20},640 L{x},656 L{x-20},640 Z'); g.part(k, leather, jersey(29, .3), volume=8, edge=5, drop=6, dark=.3, gloss=.12); g.stitch(path(f'M{x-13},574 L{x-13},634 L{x},645 L{x+13},634 L{x+13},574'), '#E3C08E', gap=7, length=4.6, width=1.4)
-    label(g, 450, 700, 74, 38)
+    logo_on(g, *place(450, 712), 34, ink=stamp, strength=.92)
     return g
 
 

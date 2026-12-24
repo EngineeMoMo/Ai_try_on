@@ -6,10 +6,14 @@
  * browser would give a real control: a role, a place in the tab order, Enter/Space to press, a name for every text box, disabled and
  * checked state, and a live region for the pop-up messages. It runs only in the browser; the native App has its own accessibility layer.
  */
+import { undo, undoOffer } from './undo'
+
 const PRESSABLE = 'uni-button, .uni-modal__btn'
 /** The page's structure, so a screen-reader user can jump between the header, the menu, the main content and the headings. */
-const STRUCTURE = '.app-header, .app-header .main-nav, .bottom-nav, .workspace > .main, .demo-banner, .title, .section-title, .modal-title, .empty-title'
-const WATCHED = `${PRESSABLE}, uni-checkbox, uni-input, uni-textarea, uni-image, uni-toast, uni-modal, ${STRUCTURE}`
+const STRUCTURE = '.side, .side .main-nav, .bottom-nav, .workspace > .main, .demo-banner, .title, .section-title, .modal-title, .empty-title'
+/** The browser's own date field that uni-app lays over a date picker on a computer. */
+const DATE_FIELD = '.uni-picker-system_input'
+const WATCHED = `${PRESSABLE}, ${DATE_FIELD}, uni-checkbox, uni-input, uni-textarea, uni-image, uni-toast, uni-modal, ${STRUCTURE}`
 
 const isDisabled = (el: Element) => el.hasAttribute('disabled') && el.getAttribute('disabled') !== 'false'
 /** uni-app keeps a closed confirmation in the page (hidden), so "is there a confirmation" must look at what is shown. */
@@ -57,12 +61,12 @@ function enhanceStructure(el: Element): void {
     if (label && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', label)
     if (level) el.setAttribute('aria-level', level)
   }
-  if (el.matches('.app-header')) set('banner')
-  else if (el.matches('.app-header .main-nav')) set('navigation', '主导航')
+  if (el.matches('.side')) set('banner')
+  else if (el.matches('.side .main-nav')) set('navigation', '主导航')
   else if (el.matches('.bottom-nav')) set('navigation', '主导航（手机）')
   else if (el.matches('.workspace > .main')) set('main')
   else if (el.matches('.demo-banner')) set('region', '示例衣橱说明')
-  else if (el.matches('.title')) set('heading', undefined, document.querySelector('.main .title') === el ? '1' : '2')
+  else if (el.matches('.title')) set('heading', undefined, Array.from(document.querySelectorAll<HTMLElement>('.main .title')).find((title) => title.offsetParent !== null) === el ? '1' : '2')
   else if (el.matches('.section-title, .modal-title')) set('heading', undefined, '2')
   else if (el.matches('.empty-title')) set('heading', undefined, '2')
 }
@@ -73,6 +77,7 @@ function enhance(el: Element): void {
   else if (el.matches('uni-checkbox')) enhanceCheckbox(el)
   else if (el.matches('uni-input, uni-textarea')) enhanceField(el)
   else if (el.matches('uni-image')) enhanceImage(el)
+  else if (el.matches(DATE_FIELD)) el.setAttribute('aria-label', textOf(el.closest('uni-picker')))
   else if (el.matches('uni-toast')) { el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-atomic', 'true') }
   else if (el.matches('uni-modal')) {
     el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true')
@@ -121,12 +126,14 @@ function closePickerList(select?: HTMLElement): void {
  * of a key this module has already acted on is not passed on.
  */
 let handledKey = ''
-const handled = (event: KeyboardEvent) => { handledKey = event.key }
+export const handled = (event: KeyboardEvent): void => { handledKey = event.key }
 
 function onKeydown(event: KeyboardEvent): void {
   const target = event.target
   if (!(target instanceof Element)) return
   if (handledKey && event.key !== handledKey) handledKey = ''
+  // While something can be taken back, Ctrl+Z does it: the bar is far down in the tab order and does not stay for long. A text field keeps its own.
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z' && undoOffer.text && !target.matches('input, textarea')) { event.preventDefault(); undo(); return }
   if (target.matches('.uni-picker-item')) {
     const items = Array.from(target.parentElement?.querySelectorAll<HTMLElement>('.uni-picker-item') ?? []), at = items.indexOf(target as HTMLElement)
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); items[Math.max(0, Math.min(items.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus() }
@@ -136,6 +143,8 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   if (target.matches('uni-button') && target.closest('uni-picker') && (event.key === 'Enter' || event.key === ' ')) {
+    const date = target.closest('uni-picker')!.querySelector<HTMLInputElement>(DATE_FIELD)
+    if (date) { event.preventDefault(); handled(event); try { date.showPicker() } catch { date.focus() } return } // uni-app opens it for the mouse only.
     pickerOpener = target as HTMLElement
     setTimeout(openPickerList, 120) // after the pick-list has been shown by the click below
   }
@@ -175,6 +184,7 @@ export function initAccessibility(): void {
           const checkbox = record.target.closest('uni-checkbox')
           if (checkbox) enhanceCheckbox(checkbox)
           else if (record.target.matches(PRESSABLE)) enhancePressable(record.target)
+          else if (record.target.matches('.profile')) record.target.querySelectorAll('.title').forEach(enhanceStructure) // On a phone the list makes room for one setting, whose name is then the title of the page.
         }
       }
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'class', 'style'] })

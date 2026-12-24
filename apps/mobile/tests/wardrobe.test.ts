@@ -34,7 +34,7 @@ describe('应用状态完整操作', () => {
   it('购物候选买入前不能安排实际穿着', async () => {
     const [id] = await wardrobe.importGarments([fixture('wish-test')], 'wishlist')
     const outfit = wardrobe.createOutfit([id!], '想买的组合')
-    expect(() => wardrobe.schedule(outfit.id, dateKey())).toThrow('想买')
+    expect(() => wardrobe.schedule(outfit.id, dateKey())).toThrow('还没买')
     const garment = wardrobe.ui.data.garments[0]!
     wardrobe.saveGarment({ ...garment, collection: 'owned', shoppingStatus: 'purchased', price: 239 })
     wardrobe.schedule(outfit.id, dateKey())
@@ -55,22 +55,22 @@ describe('应用状态完整操作', () => {
   it('不把未来或洗护衣物记录成实际穿过', async () => {
     const [id] = await wardrobe.importGarments([fixture('future-test')], 'owned')
     const outfit = wardrobe.createOutfit([id!], '未来搭配')
-    expect(() => wardrobe.wear(outfit.id, shiftDay(dateKey(), 1))).toThrow('未来')
+    expect(() => wardrobe.wear(outfit.id, shiftDay(dateKey(), 1))).toThrow('还没到那一天')
     wardrobe.saveGarment({ ...wardrobe.ui.data.garments[0]!, availability: 'laundry' })
     expect(() => wardrobe.wear(outfit.id)).toThrow('洗护')
   })
-  it('同一天同场景不可重复安排，不同场景可以', async () => {
+  it('同一天同一个场合不可重复安排，不同场合可以', async () => {
     const [id] = await wardrobe.importGarments([fixture('plan-test')], 'owned')
     const outfit = wardrobe.createOutfit([id!], '全天搭配')
     wardrobe.schedule(outfit.id, dateKey(), '通勤')
-    expect(() => wardrobe.schedule(outfit.id, dateKey(), '通勤')).toThrow('已有安排')
+    expect(() => wardrobe.schedule(outfit.id, dateKey(), '通勤')).toThrow('已经有安排了')
     wardrobe.schedule(outfit.id, dateKey(), '约会')
     expect(wardrobe.ui.data.plans).toHaveLength(2)
   })
   it('已有搭配引用时不删除衣物破坏历史', async () => {
     const [id] = await wardrobe.importGarments([fixture('history-test')], 'owned')
     wardrobe.createOutfit([id!], '保留历史')
-    expect(() => wardrobe.deleteGarment(id!)).toThrow('仍在搭配')
+    expect(() => wardrobe.deleteGarment(id!)).toThrow('在搭配或穿着记录里')
     expect(wardrobe.ui.data.garments).toHaveLength(1)
   })
   it('磁盘保存失败不把未保存状态展示为成功', async () => {

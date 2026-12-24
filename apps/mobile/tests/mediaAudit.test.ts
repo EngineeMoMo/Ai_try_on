@@ -107,11 +107,13 @@ describe('清理未使用照片', () => {
     expect(media.removed).toEqual([])
   })
   it('暂存文件在短暂导入窗口内不会作为孤立文件删除', async () => {
-    media.stored.add('staged-photo')
+    media.stored.add('staged-photo'); media.stored.add('left-over')
     media.protectedIds.add('staged-photo')
-    await wardrobe.cleanupUnusedMedia()
+    expect((await wardrobe.auditMedia()).untrackedIds, '显示的数量就是会清理的数量').toEqual(['left-over'])
+    expect((await wardrobe.cleanupUnusedMedia()).removed).toBe(1)
     expect(media.stored.has('staged-photo')).toBe(true)
-    expect(media.removed).toEqual([])
+    expect(media.removed).toEqual(['left-over'])
+    expect((await wardrobe.auditMedia()).untrackedIds).toEqual([])
   })
   it('已开始删除的照片不能被同步重新引用', async () => {
     media.stored.add('being-deleted')

@@ -1,31 +1,26 @@
 /*
- * One rail, and the clothes hanging from it.
- * Indigo is the rail: logo, links, the line everything hangs from. Tape-measure yellow is used for exactly three things: the main action,
- * today, and what is worn or picked. The clothes bring all other colour.
+ * Black, white and grey, so that the clothes are the only colourful thing on the screen and their colours can be judged.
+ * The one red of the logo's hook marks what is liked, what is today, and what takes something away. Nothing else is red.
  */
-@font-face { font-family: 'Yixu Title'; src: url('/static/fonts/yixu-title.woff') format('woff'); font-weight: 600; font-display: swap; }
 page, :root {
-  --ink: #16243a;
-  --rail: #1d2f57;
-  --muted: #53627a;
-  --faint: #8794a8;
-  --tape: #e9b73b;
-  --tape-soft: #fbf3dd;
-  --tile: #eef2f5;
-  --line: #dfe5ea;
+  --ink: #1a1a1a;
+  --muted: #666666;
+  --faint: #999999;
+  --line: #ebebeb;
+  --tile: #f6f6f6;
+  --fill: #efefef;
+  --page: #f3f3f3;
   --white: #ffffff;
-  --paper: #ffffff;
-  --accent: var(--rail);
-  --accent-soft: #e4eaf3;
-  --success: #2b6e54;
-  --danger: #b3293d;
-  --warn-ink: #6b4a08;
-  --serif: 'Yixu Title', 'Noto Serif SC', 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
-  --edge: 32px;
+  --brand: #d9291c;
+  --success: #1a7f4b;
+  --warn-ink: #7a4b00;
+  --warn-soft: #fff5e0;
+  --error-soft: #fdefed;
+  --edge: 40px;
+  --bar: 76px;
   color: var(--ink);
-  background: var(--paper);
-  font-family: -apple-system, BlinkMacSystemFont, 'HarmonyOS Sans SC', 'Noto Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--white);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   font-size: 15px;
-  line-height: 1.6;
-  text-wrap: pretty;
+  line-height: 1.5;
 }

@@ -94,30 +94,30 @@ describe('挑选范围与换一件', () => {
 })
 
 describe('搭配检查', () => {
-  it('洗护中、已收起、想买的会作为问题提示，想买的说明只能试搭', () => {
+  it('洗护中、已收起、想买的会作为问题提示，想买的说明还不能安排', () => {
     const s = state(); g(s, 'demo-garment-0').availability = 'laundry'; g(s, 'demo-garment-3').availability = 'stored'; g(s, 'demo-garment-7').collection = 'wishlist'
     const { problems } = reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-7'], s.garments))
     expect(problems).toHaveLength(3)
     expect(problems.some((p) => p.includes('洗护'))).toBe(true)
     expect(problems.some((p) => p.includes('收起'))).toBe(true)
-    expect(problems.some((p) => p.includes('想买') && p.includes('试搭'))).toBe(true)
+    expect(problems.some((p) => p.includes('还没买') && p.includes('不能安排'))).toBe(true)
   })
   it('缺少什么如实说：没有上装、下装、鞋', () => {
     const s = state()
-    expect(reviewLook(s, lookFromIds(['demo-garment-8'], s.garments)).missing).toEqual(['还没选上装或连衣裙', '还没选下装', '还没选鞋'])
+    expect(reviewLook(s, lookFromIds(['demo-garment-8'], s.garments)).missing).toEqual(['没选上装', '没选下装', '没选鞋'])
     expect(reviewLook(s, lookFromIds(['demo-garment-5', 'demo-garment-7'], s.garments)).missing).toEqual([])
   })
   it('颜色冲突和协调都会说明；已知冲突如红配绿', () => {
     const s = state(); g(s, 'demo-garment-0').color = '红色'; g(s, 'demo-garment-3').color = '绿色'
-    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes.some((n) => n.includes('对比很强'))).toBe(true)
-    expect(reviewLook(s, lookFromIds(['demo-garment-4', 'demo-garment-2'], s.garments)).notes).toContain('颜色比较协调。')
+    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes.some((n) => n.includes('颜色对比强'))).toBe(true)
+    expect(reviewLook(s, lookFromIds(['demo-garment-4', 'demo-garment-2'], s.garments)).notes).toContain('颜色协调')
   })
   it('气温提示：冷天没外套、热天有外套', () => {
     const s = state()
     s.settings.temperature = 8; s.settings.temperatureSetOn = dateKey()
     expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes.some((n) => n.includes('加一件外套'))).toBe(true)
     s.settings.temperature = 30
-    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6'], s.garments)).notes.some((n) => n.includes('偏热'))).toBe(true)
+    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6'], s.garments)).notes.some((n) => n.includes('可能热'))).toBe(true)
   })
   it('不是当季的衣物会提示；空搭配没有任何提示', () => {
     const s = state(); s.settings.season = '夏'; s.settings.seasonSetOn = dateKey(); g(s, 'demo-garment-1').seasons = ['冬']
@@ -146,8 +146,8 @@ describe('保存与编辑搭配（store）', () => {
     const outfit = wardrobe.createOutfit(['demo-garment-0'], '保留')
     expect(wardrobe.updateOutfit(outfit.id, { name: '   ' }).name).toBe('保留')
     const before = JSON.stringify(wardrobe.snapshot())
-    expect(() => wardrobe.updateOutfit('ghost', { name: 'x' })).toThrow('不存在')
-    expect(() => wardrobe.updateOutfit(outfit.id, { garmentIds: ['ghost'] })).toThrow('不存在')
+    expect(() => wardrobe.updateOutfit('ghost', { name: 'x' })).toThrow('已经不在了')
+    expect(() => wardrobe.updateOutfit(outfit.id, { garmentIds: ['ghost'] })).toThrow('已经不在了')
     expect(JSON.stringify(wardrobe.snapshot())).toBe(before)
   })
   it('草稿：用已保存的搭配打开，保留名字和场景；含想买衣物时自动打开“包含想买的”', () => {

@@ -14,8 +14,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BRAND = join(ROOT, 'apps/mobile/src/static/brand'), ICONS = join(ROOT, 'apps/mobile/public/icons'), SITE = join(ROOT, 'site/assets'), ADMIN = join(ROOT, 'services/api/app/adminui')
 const rounded = readFileSync(join(BRAND, 'icon.svg'), 'utf8')
 /** Phones cut their own shape out of these, so the ground reaches every edge; a maskable icon also keeps the mark inside the inner 80 %. */
-const square = rounded.replace(' rx="23"', '')
-const maskable = square.replace('scale(.72)', 'scale(.58)')
+const square = rounded.replace(' rx="115"', '')
+const maskable = square.replace('scale(.375)', 'scale(.31)')
 if (square === rounded || maskable === square) throw new Error('icon.svg has changed its structure; adapt the two replacements above.')
 
 let browser

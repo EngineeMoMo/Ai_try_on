@@ -194,9 +194,9 @@ async function uploadMissing(captured: Context, state: WardrobeState, expectedVe
 
 function incomplete(): boolean {
   const messages: string[] = []
-  if (vault.missing) messages.push(`${vault.missing} 份素材在本机和云端都不可用，请从有原图的设备同步、恢复备份，或删除对应记录。`)
-  if (vault.pending) messages.push(`${vault.pending} 份素材尚未完成云端上传，请稍后重新同步。`)
-  if (vault.skipped) messages.push(`${vault.skipped} 份素材超过服务器大小限制，请调整素材大小或联系管理员。`)
+  if (vault.missing) messages.push(`有 ${vault.missing} 张照片在这台设备和云端都找不到。请在有原图的设备上同步，或者从备份恢复。`)
+  if (vault.pending) messages.push(`还有 ${vault.pending} 张照片没有传完，请稍后重新同步。`)
+  if (vault.skipped) messages.push(`有 ${vault.skipped} 张照片超过服务器的大小限制，请换小一点的，或者联系管理员。`)
   if (!messages.length) return false
   fail('partial', messages.join(''))
   return true
@@ -326,20 +326,20 @@ export async function stopSync(deleteCloud: boolean): Promise<void> {
   const captured = context()
   stopping = captured; clearTimeout(timer)
   try {
-    if (vault.conflict) throw new Error('请先处理云端与本机的冲突，再停止同步或删除云端。')
+    if (vault.conflict) throw new Error('先选好保留哪一份，再停止同步或删除云端的数据。')
     const status = deleteCloud ? await readStatus(captured) : null
-    if (status && status.state_version !== loadMeta().syncedVersion) throw new Error('云端有新的衣橱数据，请先同步并确认本机副本完整，再删除。')
+    if (status && status.state_version !== loadMeta().syncedVersion) throw new Error('云端有新的改动，请先同步再删除。')
     const started = changeCounter, baseline = fingerprint()
-    vault.status = 'syncing'; vault.message = '正在保存完整的本机照片副本…'
+    vault.status = 'syncing'; vault.message = '正在把照片下载到这台设备'
     for (const asset of wardrobe.snapshot().media) {
       if (asset.storage === 'bundled') continue
       const local = await perform(captured, () => readLocalBlob(asset))
-      if (!captured.key && !local) throw new Error('部分照片尚未下载，请先解锁云存储，再停止同步。')
+      if (!captured.key && !local) throw new Error('还有照片没有下载，先解锁，再停止同步。')
       const blob = local ?? await perform(captured, () => readBlob(asset))
-      if (blob.size !== asset.size || blob.type !== asset.mime) throw new Error('本机照片副本不完整，操作已停止，请恢复原图或备份后重试。')
+      if (blob.size !== asset.size || blob.type !== asset.mime) throw new Error('有的照片没有完整下载，已停止。请重试，或者从备份恢复。')
     }
     assertCurrent(captured)
-    if (changeCounter !== started || fingerprint() !== baseline) throw new Error('衣橱在准备副本期间发生变化，请重新操作。')
+    if (changeCounter !== started || fingerprint() !== baseline) throw new Error('衣橱刚刚发生变化，请再试一次。')
     const releaseWrites = wardrobe.holdWrites()
     let removed
     try { removed = deleteCloud ? await perform(captured, () => captured.transport.purge(captured.epoch, status!.state_version)) : undefined }
@@ -349,7 +349,7 @@ export async function stopSync(deleteCloud: boolean): Promise<void> {
     if (deleteCloud) epoch = removed?.epoch ?? epoch + 1
     uni.removeStorageSync(META)
     vault.hasKey = deleteCloud ? false : vault.hasKey; vault.conflict = null; vault.recoveryCode = ''
-    fail(deleteCloud ? 'needs-setup' : 'locked', deleteCloud ? (removed?.pending_deletions ? '本机副本已保存；云端已清空，剩余文件正在后台删除。' : '本机副本已保存，云端数据已删除。') : '本机副本已保存，这台设备已停止同步，云端数据保留。')
+    fail(deleteCloud ? 'needs-setup' : 'locked', deleteCloud ? (removed?.pending_deletions ? '照片都在这台设备上了。云端的数据已清空，剩余文件正在后台删除。' : '照片都在这台设备上了，云端的数据已删除。') : '这台设备已停止同步，照片都在，云端的数据也还在。')
   } catch (error) { if (current(captured)) classify(error); throw error }
   finally { if (stopping === captured) stopping = null }
 }

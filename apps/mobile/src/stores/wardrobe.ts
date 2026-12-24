@@ -19,12 +19,15 @@ let writeLock: Promise<void> | undefined
 const mediaDeletionLocks = new Map<string, number>()
 let canWrite = typeof window === 'undefined'
 let maintenanceWrites = 0
+/** How often the whole wardrobe was exchanged for another one (sample, backup, cloud), so nothing is ever put back into the wrong one. */
+let exchanged = 0
+const LISTS = ['garments', 'outfits', 'plans', 'wearLogs'] as const
 async function acquireWriteLock(): Promise<void> {
   if (typeof window === 'undefined' || typeof plus !== 'undefined') { canWrite = true; return }
   writeLock ??= new Promise<void>((resolve, reject) => {
-    if (!navigator.locks) { reject(new Error('浏览器不支持安全的多页面保存，请使用新版浏览器打开衣橱。')); return }
+    if (!navigator.locks) { reject(new Error('这个浏览器太旧了，请换新版的浏览器打开。')); return }
     void navigator.locks.request('yixu.wardrobe.writer', { mode: 'exclusive', ifAvailable: true }, async (lock) => {
-      if (!lock) { reject(new Error('衣橱正在另一页面打开。请关闭该页面，再刷新这里继续编辑。')); return }
+      if (!lock) { reject(new Error('衣橱已经在另一个页面打开。关掉那个页面，再刷新这里。')); return }
       canWrite = true
       const held = new Promise<void>((release) => window.addEventListener('pagehide', () => { canWrite = false; release() }, { once: true }))
       window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload() })
@@ -35,8 +38,8 @@ async function acquireWriteLock(): Promise<void> {
   return writeLock
 }
 function requireWrite(): void {
-  if (!canWrite) throw new Error('请等待衣橱加载完成；如已在另一页面打开，请关闭该页面后刷新。')
-  if (maintenanceWrites) throw new Error('正在保护本机副本并删除云端，请等待完成后再编辑衣橱。')
+  if (!canWrite) throw new Error('衣橱还没有加载完。如果另一个页面也开着，请关掉它，再刷新这里。')
+  if (maintenanceWrites) throw new Error('正在把照片下载到这台设备，请等待完成后再改。')
 }
 /** Called after every saved change made on this device (not for data that arrives from the cloud). */
 export function onWardrobeChange(listener: () => void): () => void { changeListeners.add(listener); return () => changeListeners.delete(listener) }
@@ -44,7 +47,7 @@ function notifyChanged(): void { for (const listener of changeListeners) { try {
 
 function commit(change: (next: WardrobeState) => void): void {
   requireWrite()
-  if (ui.loadingError) throw new Error('衣橱读取异常时不能写入，请先恢复数据。')
+  if (ui.loadingError) throw new Error('衣橱数据读取不了，暂时不能改。')
   const next = clone(ui.data)
   change(next)
   const parsed = stateSchema.parse(next)
@@ -54,7 +57,7 @@ function commit(change: (next: WardrobeState) => void): void {
   ui.data = parsed
   if (!ui.demo) notifyChanged()
 }
-function requireReal(): void { requireWrite(); if (ui.demo) throw new Error('请先退出示例衣橱，再添加你的真实照片。') }
+function requireReal(): void { requireWrite(); if (ui.demo) throw new Error('这是示例衣橱，先退出示例。') }
 
 function reserveMediaDeletion(ids: Iterable<string>): () => void {
   const unique = [...new Set(ids)]
@@ -104,18 +107,38 @@ export const wardrobe = {
   },
   beginDemo(): void {
     if (ui.demo || ui.loadingError) return
-    realData = clone(ui.data); ui.data = demoState(); ui.demo = true
+    realData = clone(ui.data); ui.data = demoState(); ui.demo = true; exchanged++
   },
-  endDemo(): void { if (!ui.demo) return; ui.data = realData ?? defaultState(); realData = null; ui.demo = false },
+  endDemo(): void { if (!ui.demo) return; ui.data = realData ?? defaultState(); realData = null; ui.demo = false; exchanged++ },
+  /**
+   * Make a change that only takes records away and get the way back: what disappeared returns to its old place. The photos are still there,
+   * because deleting a garment leaves its photo to the clean-up.
+   */
+  undoable(change: () => void): () => void {
+    const before = clone(ui.data), turn = exchanged
+    change()
+    const lost = LISTS.map((list) => ({ list, rows: before[list].map((row, at) => ({ row, at })).filter(({ row }) => !ui.data[list].some((kept) => kept.id === row.id)) }))
+    const unlinked = before.wearLogs.filter((log) => log.planId && !ui.data.plans.some((plan) => plan.id === log.planId))
+    return () => {
+      if (turn !== exchanged) throw new Error('衣橱已经换过，不能再恢复。')
+      commit((s) => {
+        for (const { list, rows } of lost) for (const { row, at } of rows) {
+          const now = s[list] as Array<{ id: string }>
+          if (!now.some((kept) => kept.id === row.id)) now.splice(at, 0, row)
+        }
+        for (const log of unlinked) { const now = s.wearLogs.find((kept) => kept.id === log.id); if (now && !now.planId) now.planId = log.planId }
+      })
+    }
+  },
   settings(patch: Partial<Settings>): void { commit((s) => { s.settings = { ...s.settings, ...patch } }) },
   async importGarments(assets: MediaAsset[], collection: Garment['collection']): Promise<string[]> {
     requireReal()
     const now = new Date().toISOString()
     const result = assets.map((asset) => garmentSchema.parse({
-      id: makeId('garment'), name: asset.name.replace(/\.[^.]+$/, '').slice(0, 80) || '新衣物',
+      id: makeId('garment'), name: asset.name.replace(/\.[^.]+$/, '').slice(0, 80) || '新衣服',
       category: 'tops', mediaId: asset.id, color: '白色', colorHex: '#F4F4F0', seasons: [conditions(ui.data.settings).season], occasions: [],
       availability: 'ready', collection, shoppingStatus: collection === 'owned' ? 'purchased' : 'considering', brand: '', size: '',
-      tags: [], price: null, location: '', note: '待完善分类与颜色', productUrl: '', favorite: false, createdAt: now, updatedAt: now,
+      tags: [], price: null, location: '', note: '', productUrl: '', favorite: false, createdAt: now, updatedAt: now,
     }))
     try { commit((s) => { s.media.push(...assets); s.garments.push(...result); s.settings.onboardingDone = true }) }
     catch (error) { await Promise.allSettled(assets.map(removeMedia)); throw error }
@@ -124,7 +147,7 @@ export const wardrobe = {
   /** Add garments made from rows of a spreadsheet (no photos). All or nothing; returns their ids so the import can be undone. */
   addGarmentRows(rows: Garment[]): string[] {
     requireReal()
-    if (!rows.length) throw new Error('没有可以导入的衣物。')
+    if (!rows.length) throw new Error('没有可以导入的衣服。')
     const parsed = rows.map((row) => garmentSchema.parse(row))
     commit((s) => { s.garments.push(...parsed); s.settings.onboardingDone = true })
     return parsed.map((g) => g.id)
@@ -139,20 +162,20 @@ export const wardrobe = {
     if (parsed.productUrl && !/^https?:\/\/[^\s]+$/i.test(parsed.productUrl)) throw new Error('商品链接需要以 http:// 或 https:// 开头。')
     commit((s) => {
       const index = s.garments.findIndex((g) => g.id === parsed.id)
-      if (index < 0) throw new Error('衣物已不存在。')
+      if (index < 0) throw new Error('这件衣服已经不在了。')
       s.garments[index] = parsed
     })
   },
   /** Apply one change to many garments atomically: if any one fails validation, none are changed. */
   batchUpdate(ids: string[], patch: BatchPatch): number {
     const unique = [...new Set(ids)]
-    if (!unique.length) throw new Error('请先选择衣物。')
-    if (isEmptyPatch(patch)) throw new Error('请至少选择一项要修改的内容。')
+    if (!unique.length) throw new Error('先选几件衣服。')
+    if (isEmptyPatch(patch)) throw new Error('至少改一项。')
     const now = new Date().toISOString()
     commit((s) => {
       for (const id of unique) {
         const index = s.garments.findIndex((g) => g.id === id)
-        if (index < 0) throw new Error('有衣物已不存在，请重新选择。')
+        if (index < 0) throw new Error('有的衣服已经不在了，请重新选择。')
         s.garments[index] = applyBatch(s.garments[index]!, patch, now)
       }
     })
@@ -178,7 +201,7 @@ export const wardrobe = {
       try {
         commit((s) => {
           const g = s.garments.find((g) => g.id === garmentId)
-          if (!g) throw new Error('衣物已不存在。')
+          if (!g) throw new Error('这件衣服已经不在了。')
           if (asset && meta) { s.media.push(asset); g.cutout = { mediaId: asset.id, ...meta } } else g.cutout = null
           if (previous) s.media = s.media.filter((m) => m.id !== previous)
         })
@@ -204,7 +227,7 @@ export const wardrobe = {
     if (problem === 'too-long') throw new Error('标签太长，最多 20 个字。')
     const fromKey = tagKey(from)
     const affected = ui.data.garments.filter((g) => g.tags.some((t) => tagKey(t) === fromKey))
-    if (!affected.length) throw new Error('没有衣物使用这个标签了。')
+    if (!affected.length) throw new Error('已经没有衣服用这个标签了。')
     if (affected.every((g) => g.tags.includes(tag) && !g.tags.some((t) => tagKey(t) === fromKey && t !== tag))) return 0
     const now = new Date().toISOString()
     commit((s) => {
@@ -227,7 +250,7 @@ export const wardrobe = {
   favorite(garmentId: string): void { commit((s) => { const g = s.garments.find((g) => g.id === garmentId); if (g) g.favorite = !g.favorite }) },
   deleteGarment(garmentId: string): void {
     commit((s) => {
-      if (s.outfits.some((o) => o.garmentIds.includes(garmentId)) || s.wearLogs.some((w) => w.garmentIds.includes(garmentId))) throw new Error('这件衣物仍在搭配或穿着记录中。可以先设为“收起”，避免破坏历史。')
+      if (s.outfits.some((o) => o.garmentIds.includes(garmentId)) || s.wearLogs.some((w) => w.garmentIds.includes(garmentId))) throw new Error('它在搭配或穿着记录里，不能删除，可以收起来。')
       s.garments = s.garments.filter((g) => g.id !== garmentId)
     })
   },
@@ -235,14 +258,14 @@ export const wardrobe = {
     requireReal()
     commit((s) => {
       const g = s.garments.find((g) => g.id === garmentId)
-      if (!g) throw new Error('衣物已不存在。')
+      if (!g) throw new Error('这件衣服已经不在了。')
       // A cutout belongs to one photo; a new photo needs a new cutout. The old file is picked up by the storage clean-up.
       s.media.push(asset); g.mediaId = asset.id; g.cutout = null; g.updatedAt = new Date().toISOString()
     })
   },
   createOutfit(garmentIds: string[], name: string, occasion = ui.data.settings.occasion): Outfit {
     const item = outfitSchema.parse({ id: makeId('outfit'), name: name.trim() || '我的搭配', garmentIds: [...new Set(garmentIds)], occasion, note: '', createdAt: new Date().toISOString() })
-    if (!item.garmentIds.every((id) => ui.data.garments.some((g) => g.id === id))) throw new Error('有衣物已不存在，请重新选择。')
+    if (!item.garmentIds.every((id) => ui.data.garments.some((g) => g.id === id))) throw new Error('有的衣服已经不在了，请重新选择。')
     commit((s) => s.outfits.push(item))
     return item
   },
@@ -251,7 +274,7 @@ export const wardrobe = {
     let result: Outfit | undefined
     commit((s) => {
       const index = s.outfits.findIndex((o) => o.id === outfitId)
-      if (index < 0) throw new Error('搭配已不存在。')
+      if (index < 0) throw new Error('这套搭配已经不在了。')
       const current = s.outfits[index]!
       const next = outfitSchema.parse({
         ...current,
@@ -259,7 +282,7 @@ export const wardrobe = {
         garmentIds: patch.garmentIds ? [...new Set(patch.garmentIds)] : current.garmentIds,
         occasion: patch.occasion ?? current.occasion,
       })
-      if (!next.garmentIds.every((id) => s.garments.some((g) => g.id === id))) throw new Error('有衣物已不存在，请重新选择。')
+      if (!next.garmentIds.every((id) => s.garments.some((g) => g.id === id))) throw new Error('有的衣服已经不在了，请重新选择。')
       s.outfits[index] = next
       result = next
     })
@@ -267,7 +290,9 @@ export const wardrobe = {
   },
   deleteOutfit(outfitId: string): void {
     commit((s) => {
-      if (s.plans.some((p) => p.outfitId === outfitId) || s.wearLogs.some((w) => w.outfitId === outfitId)) throw new Error('搭配已用于日历或穿着记录，暂不能删除。')
+      if (s.wearLogs.some((w) => w.outfitId === outfitId)) throw new Error('这一套有穿着记录，不能删除。')
+      const plan = s.plans.find((p) => p.outfitId === outfitId)
+      if (plan) throw new Error(`这一套还安排在${Number(plan.date.slice(5, 7))}月${Number(plan.date.slice(8))}日，先移除那天的安排。`)
       s.outfits = s.outfits.filter((o) => o.id !== outfitId)
     })
   },
@@ -275,20 +300,20 @@ export const wardrobe = {
     const plan = planSchema.parse({ id: makeId('plan'), date, outfitId, occasion, note: '' })
     const outfit = ui.data.outfits.find((o) => o.id === outfitId)
     if (!outfit) throw new Error('请先保存搭配。')
-    if (outfit.garmentIds.some((id) => ui.data.garments.find((g) => g.id === id)?.collection !== 'owned')) throw new Error('想买的衣服不能安排实际穿着，请先买入衣橱。')
-    if (ui.data.plans.some((p) => p.date === date && p.occasion === occasion)) throw new Error('当天这个场景已有安排，请先移除原安排或选择其他场景。')
+    if (outfit.garmentIds.some((id) => ui.data.garments.find((g) => g.id === id)?.collection !== 'owned')) throw new Error('里面有还没买的衣服，买下后才能安排。')
+    if (ui.data.plans.some((p) => p.date === date && p.occasion === occasion)) throw new Error('那天这个场合已经有安排了，换个场合，或者先移除原来的。')
     commit((s) => s.plans.push(plan))
   },
   removePlan(planId: string): void {
     commit((s) => { s.plans = s.plans.filter((p) => p.id !== planId); s.wearLogs.forEach((w) => { if (w.planId === planId) w.planId = null }) })
   },
   wear(outfitId: string, date = dateKey(), planId: string | null = null): void {
-    if (date > dateKey()) throw new Error('未来的安排还不能标记为已穿。')
+    if (date > dateKey()) throw new Error('还没到那一天，不能记录穿着。')
     const outfit = ui.data.outfits.find((o) => o.id === outfitId)
-    if (!outfit) throw new Error('搭配已不存在。')
+    if (!outfit) throw new Error('这套搭配已经不在了。')
     const warnings = outfitWarnings(ui.data, outfit)
-    if (warnings.length) throw new Error(`${warnings.join('；')}。请更新衣物状态后记录。`)
-    if (ui.data.wearLogs.some((w) => w.date === date && w.outfitId === outfitId)) throw new Error('这套搭配当天已经记录过了。')
+    if (warnings.length) throw new Error(`${warnings.join('，')}，不能记录穿着。`)
+    if (ui.data.wearLogs.some((w) => w.date === date && w.outfitId === outfitId)) throw new Error('那天已经记录过这一套了。')
     commit((s) => s.wearLogs.push({ id: makeId('wear'), date, outfitId, garmentIds: [...outfit.garmentIds], planId }))
   },
   undoWear(wearId: string): void { commit((s) => { s.wearLogs = s.wearLogs.filter((w) => w.id !== wearId) }) },
@@ -310,24 +335,24 @@ export const wardrobe = {
   async deleteResult(mediaId: string): Promise<void> {
     requireReal()
     const asset = ui.data.media.find(m => m.id === mediaId && m.kind === 'result')
-    if (!asset) throw new Error('保存的结果已不存在。')
+    if (!asset) throw new Error('这张结果已经不在了。')
     await withMediaDeletionLock([asset.id], async () => {
       commit(s => {
-        if (s.garments.some(g => g.mediaId === mediaId) || s.people.some(p => p.mediaId === mediaId)) throw new Error('素材仍被衣物或本人档案引用，不能删除。')
+        if (s.garments.some(g => g.mediaId === mediaId) || s.people.some(p => p.mediaId === mediaId)) throw new Error('这张照片还有别处在用，不能删除。')
         s.media = s.media.filter(m => m.id !== mediaId)
       })
       await removeMedia(asset)
     })
   },
-  /** Counts only; nothing is deleted until cleanupUnusedMedia runs. */
-  async auditMedia(): Promise<MediaAudit> { return auditMedia(ui.data, await listStoredIds()) },
+  /** Counts only; nothing is deleted until cleanupUnusedMedia runs. It counts exactly what that would take away, so a photo that came in a moment ago is in neither. */
+  async auditMedia(): Promise<MediaAudit> { const storedIds = await listStoredIds(); return auditMedia(ui.data, storedIds.filter((id) => !isMediaProtectedFromCleanup(id))) },
   /**
    * Remove media nothing refers to. Wardrobe state is committed first: if deleting a blob then fails,
    * the leftover is an untracked blob (picked up by the next cleanup), never a record pointing at a missing file.
    */
   async cleanupUnusedMedia(): Promise<{ removed: number, bytes: number, failed: number }> {
     requireReal()
-    const storedIds = await listStoredIds()
+    const storedIds = await listStoredIds() // Nothing may come between the count and the reservation below, so no other await.
     const audit = auditMedia(ui.data, storedIds.filter((id) => !isMediaProtectedFromCleanup(id)))
     const unused = audit.unused
     const ids = new Set([...unused.map((asset) => asset.id), ...audit.untrackedIds])
@@ -344,7 +369,7 @@ export const wardrobe = {
     requireWrite()
     requireReal(); const parsed = stateSchema.parse(state); validateRelations(parsed)
     ensureNoDeletingMedia(parsed)
-    repository.save(parsed, ui.loadingError ? undefined : ui.data); ui.data = parsed; ui.loadingError = ''
+    repository.save(parsed, ui.loadingError ? undefined : ui.data); ui.data = parsed; ui.loadingError = ''; exchanged++
     notifyChanged()
   },
   /** Replace the wardrobe with the version downloaded from the cloud. Saved like any change, but not reported as a local edit. */
@@ -352,7 +377,7 @@ export const wardrobe = {
     requireWrite()
     requireReal(); const parsed = stateSchema.parse(state); validateRelations(parsed)
     ensureNoDeletingMedia(parsed)
-    repository.save(parsed, ui.data); ui.data = parsed; ui.loadingError = ''
+    repository.save(parsed, ui.data); ui.data = parsed; ui.loadingError = ''; exchanged++
   },
   snapshot(): WardrobeState { return clone(ui.data) },
   assertReal: requireReal,

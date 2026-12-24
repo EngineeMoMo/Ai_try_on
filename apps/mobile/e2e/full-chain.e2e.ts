@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { type Browser, type Page, type Route } from 'playwright-core'
 import { acceptFixtureAgreement, ADMIN_PASSWORD, PYTHON, ROOT, startServer, type Server } from './server'
+import { button, connect, field, nav, settings, started } from './app'
 import { solidPng } from './png'
 import { defaultState } from '../src/domain/schema'
 import { createKeys, encryptBlob, encryptState } from '../src/platform/vaultCrypto'
@@ -21,14 +22,10 @@ async function api(path: string, token = '', method = 'GET', body?: unknown, raw
   return response
 }
 
-const button = (page: Page, text: string) => page.locator('uni-button', { hasText: text })
-const field = (page: Page, label: string) => page.locator(`uni-input[aria-label="${label}"] input`)
-const nav = (page: Page, name: string) => page.locator('.main-nav .nav-item', { hasText: name }).click()
-
 async function signIn(page: Page, username: string) {
   await field(page, '账号用户名').fill(username)
   await field(page, '账号密码').fill(password)
-  await button(page, '登录').last().click()
+  await page.locator('.account-panel uni-button.primary:not([disabled])', { hasText: '登录' }).click() // Not while the last account is still being signed out.
   await page.getByText('退出登录', { exact: true }).waitFor()
 }
 
@@ -36,10 +33,8 @@ async function device(username: string) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, serviceWorkers: 'block' })
   const page = await context.newPage()
   await page.goto(server.base)
-  await page.getByText('今天，穿喜欢的。').waitFor()
-  await nav(page, '我的')
-  await button(page, '保存并检查连接').click()
-  await page.getByText('服务已连接').first().waitFor()
+  await started(page)
+  await connect(page); await settings(page, '账号与云存储')
   await signIn(page, username)
   return { page, context }
 }
@@ -103,14 +98,14 @@ it('rejects an old in-flight result after switching accounts without saving or s
     await nav(page, '试衣间')
     await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click()
     await page.locator('.job-row').first().waitFor()
-    await button(page, '保存 / 查看').click()
+    await page.locator('.job-row').first().locator('uni-button', { hasText: '查看' }).click()
     await arrived
-    await nav(page, '我的')
+    await settings(page, '账号与云存储')
     await button(page, '退出登录').click()
     await signIn(page, 'download-next')
     await field(page, '存储密码').fill(storagePassword)
     await field(page, '确认存储密码').fill(storagePassword)
-    await button(page, '开启并开始同步').click()
+    await button(page, '开启同步').click()
     await page.locator('[aria-label="恢复码"]').waitFor()
     await page.locator('uni-checkbox').last().click()
     await button(page, '完成').last().click()
@@ -142,11 +137,11 @@ it('preserves lazy photos locally before deleting the cloud vault', async () => 
   const { page, context } = await device('cloud-only')
   try {
     await field(page, '存储密码').fill(storagePassword)
-    await button(page, '解锁并同步').click()
+    await button(page, '解锁').click()
     await expect.poll(async () => page.locator('.status-line .pill').innerText(), { timeout: 15_000 }).toBe('已同步')
     expect(await storedIds(page)).toEqual([])
     await button(page, '删除云端的全部数据').click()
-    await page.getByText('会先下载并检查本机衣橱的全部照片副本', { exact: false }).last().waitFor()
+    await page.getByText('会先把照片都下载到这台设备', { exact: false }).last().waitFor()
     await page.locator('.uni-modal__btn_primary').click()
     await expect.poll(async () => ((await (await api('/api/vault/blobs', token)).json()).blobs as unknown[]).length).toBe(0)
     await nav(page, '试衣间')

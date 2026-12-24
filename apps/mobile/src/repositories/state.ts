@@ -18,7 +18,7 @@ export function createRepository(storage: KeyValueStore, namespace = ROOT) {
       if (!primary && !backup) return { state: defaultState(), recovered: false }
       try { if (primary) return { state: read(primary), recovered: false } } catch { /* The previous committed snapshot is the recovery point. */ }
       if (backup) { try { return { state: read(backup), recovered: true } } catch { /* Never replace both unreadable copies with an empty wardrobe. */ } }
-      throw new Error('本地衣橱数据无法读取。现有数据已保留，请先导出备份或联系维护者，不要清空应用。')
+      throw new Error('衣橱数据读取不了。原来的数据还在，请不要清除浏览器数据。')
     },
     save(state: WardrobeState, expected?: WardrobeState): void {
       const validated = stateSchema.parse(state)
@@ -34,7 +34,7 @@ export function createRepository(storage: KeyValueStore, namespace = ROOT) {
         }
       } else if (expected) changed = false
       if (changed) {
-        throw new Error('衣橱已在另一页面更新，本次改动未保存。请重新打开页面后重试，或先导出当前内容。')
+        throw new Error('衣橱在另一个页面里改过了，这次的改动没有保存。请刷新后再试。')
       }
       if (previous) {
         let valid = false

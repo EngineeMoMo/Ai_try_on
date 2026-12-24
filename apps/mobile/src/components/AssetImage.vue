@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useAssetUrl } from './assetUrl'
 import AppIcon from './AppIcon.vue'
-const props = withDefaults(defineProps<{ mediaId?: string | null, label?: string, mode?: 'aspectFit' | 'aspectFill' }>(), { mode: 'aspectFit', label: '衣物照片' })
+const props = withDefaults(defineProps<{ mediaId?: string | null, label?: string, mode?: 'aspectFit' | 'aspectFill' }>(), { mode: 'aspectFit', label: '衣服照片' })
 const { src, failed } = useAssetUrl(() => props.mediaId)
 </script>
 <template>

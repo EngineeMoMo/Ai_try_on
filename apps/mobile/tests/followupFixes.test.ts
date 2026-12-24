@@ -75,7 +75,7 @@ it.each(['missing', 'blob_exists', 'blob_pending', 'blob_changed'])('reports inc
   await sync.syncNow()
   expect(sync.vault.status).toBe('partial')
   expect(sync.vault.lastSyncAt).toBe('')
-  expect(sync.vault.message).toContain(scenario === 'missing' ? '恢复备份' : '重新同步')
+  expect(sync.vault.message).toContain(scenario === 'missing' ? '从备份恢复' : '重新同步')
   expect(sync.vault.missing + sync.vault.pending).toBe(1)
   expect(server.document?.version).toBe(1)
   photos.set(asset.id, originalPhoto); server.pending = ''

@@ -33,11 +33,11 @@ describe('请求恢复与去重', () => {
     expect(send.mock.calls.map(call => call[0])).toEqual([body, body])
     expect(reopened.load()).toBeNull()
   })
-  it('待核对请求会阻止新的生成', async () => {
+  it('没有确认的提交会阻止新的生成', async () => {
     const send = vi.fn().mockRejectedValue(new Error('offline'))
     const journal = createSubmissionJournal(memory(), 'https://wardrobe.example.com', send)
     await expect(journal.submit(body)).rejects.toThrow()
-    await expect(journal.submit({ ...body, idempotency_key: 'new-request-456' })).rejects.toThrow('待核对')
+    await expect(journal.submit({ ...body, idempotency_key: 'new-request-456' })).rejects.toThrow('还没有确认')
     expect(send).toHaveBeenCalledTimes(1)
   })
   it('恢复时认证失效不能抹掉原请求', async () => {
@@ -54,7 +54,7 @@ describe('请求恢复与去重', () => {
   })
   it('服务返回假成功或损坏数据时保留请求', async () => {
     const journal = createSubmissionJournal(memory(), 'https://wardrobe.example.com', async () => ({ id: 'wrong' } as Job))
-    await expect(journal.submit(body)).rejects.toThrow('有效任务')
+    await expect(journal.submit(body)).rejects.toThrow('没有确认这次提交')
     expect(journal.load()).toEqual(body)
   })
   it('不同服务的请求恢复记录隔离', async () => {
@@ -87,7 +87,7 @@ describe('服务地址与口令', () => {
     const transport = vi.fn()
     vi.stubGlobal('uni', { request: transport })
     expect(hasToken()).toBe(false)
-    await expect(request('/api/jobs')).rejects.toThrow('当前服务')
+    await expect(request('/api/jobs')).rejects.toThrow('填写访问口令')
     expect(transport).not.toHaveBeenCalled()
   })
   it('HTTP失败返回可区分的状态码，供请求恢复决策使用', async () => {

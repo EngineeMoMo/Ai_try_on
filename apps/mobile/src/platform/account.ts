@@ -102,7 +102,7 @@ export async function refreshMe(): Promise<Me | null> {
   if (!agreement?.version || !Array.isArray(agreement.sections) || !agreement.sections.length || !agreement.sections.every(section => section?.title && section.text) ||
       !(agreement.accepted_at === null || (typeof agreement.accepted_at === 'string' && agreement.accepted_at && 'entitlement' in profile))) {
     await endSession()
-    throw new Error('服务端未提供有效的用户协议，请联系管理员更新服务。')
+    throw new Error('服务器没有给出用户协议，请联系管理员。')
   }
   const wasActive = !!account.me
   account.session.username = profile.user.username
@@ -145,7 +145,7 @@ export async function login(username: string, password: string, remember = false
 
 export async function acceptAgreement(version: string): Promise<void> {
   const captured = context(true)
-  if (!captured.token || account.agreement?.version !== version) throw new Error('用户协议已变化，请重新阅读。')
+  if (!captured.token || account.agreement?.version !== version) throw new Error('用户协议更新了，请重新阅读。')
   try {
     await request('/api/me/agreement', 'POST', { version, accepted: true })
   } catch (error) {

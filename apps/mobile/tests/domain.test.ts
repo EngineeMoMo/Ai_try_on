@@ -31,6 +31,6 @@ describe('本地日期',()=>{
 describe('版本化保存与恢复',()=>{
   it('保存与读取完整一致',()=>{const repo=createRepository(memoryStore());const state=demoState();repo.save(state);expect(repo.load().state).toEqual(state)})
   it('主数据损坏时从上次完整快照恢复',()=>{const store=memoryStore(),repo=createRepository(store,'test');const state=defaultState();repo.save(state);repo.save(demoState());store.set('test','broken');expect(repo.load().recovered).toBe(true);expect(repo.load().state).toEqual(state)})
-  it('所有副本损坏时保留数据不默认清空',()=>{const store=memoryStore();store.set('test','bad');expect(()=>createRepository(store,'test').load()).toThrow('保留');expect(store.get('test')).toBe('bad')})
+  it('所有副本损坏时保留数据不默认清空',()=>{const store=memoryStore();store.set('test','bad');expect(()=>createRepository(store,'test').load()).toThrow('原来的数据还在');expect(store.get('test')).toBe('bad')})
   it('备份写入失败时不覆盖主数据',()=>{const store=memoryStore(),repo=createRepository(store,'test');repo.save(defaultState());const failing={...store,set:(key:string,value:string)=>{if(key.endsWith('.previous'))throw new Error('storage full');store.set(key,value)}};expect(()=>createRepository(failing,'test').save(demoState())).toThrow('storage full');expect(repo.load().state.garments).toHaveLength(0)})
 })

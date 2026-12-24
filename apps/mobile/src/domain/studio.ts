@@ -5,7 +5,7 @@ import { inSeason } from './stats'
 import { borrowCatalog, CATALOG_GARMENTS, isCatalogId } from './catalog'
 
 /**
- * The outfit studio ("搭配台"): a look is one garment per body slot, like pieces hung on a mannequin.
+ * The outfit studio ("搭配"): a look is one garment per body slot, like pieces hung on a mannequin.
  * This is a layered preview for judging a combination, not an AI try-on and not a fit simulation.
  */
 export const SLOTS = ['head', 'neck', 'outer', 'top', 'dress', 'waist', 'bottom', 'shoes', 'bag', 'extra'] as const
@@ -103,13 +103,13 @@ export function reviewLook(state: WardrobeState, look: Look): LookReview {
   const { season, temperature, cold, hot } = conditions(state.settings)
   for (const g of items) {
     if (isCatalogId(g.id)) continue
-    if (g.collection === 'wishlist') review.problems.push(`「${g.name}」还在想买清单里，可以试搭，但不能安排穿着。`)
-    else if (g.availability === 'laundry') review.problems.push(`「${g.name}」正在洗护。`)
-    else if (g.availability === 'stored') review.problems.push(`「${g.name}」已收起。`)
-    if (!inSeason(g, season)) review.notes.push(`「${g.name}」不是${season}季的衣服。`)
+    if (g.collection === 'wishlist') review.problems.push(`「${g.name}」还没买，不能安排哪天穿`)
+    else if (g.availability === 'laundry') review.problems.push(`「${g.name}」在洗护中`)
+    else if (g.availability === 'stored') review.problems.push(`「${g.name}」已收起`)
+    if (!inSeason(g, season)) review.notes.push(`「${g.name}」不是${season}季的衣服`)
   }
   const borrowed = items.filter((g) => isCatalogId(g.id)).length
-  if (borrowed) review.notes.push(`有 ${borrowed} 件是内置款式，保存这套时会放进想买清单。`)
+  if (borrowed) review.notes.push(`有 ${borrowed} 件内置款式，保存时会加入想买`)
   const core = (['outer', 'top', 'dress', 'bottom', 'shoes'] as const).map((slot) => items.find((g) => slotOf(g) === slot)).filter((g): g is Garment => !!g)
   let worst: [Garment, Garment, number] | null = null
   let best = Infinity
@@ -118,13 +118,13 @@ export function reviewLook(state: WardrobeState, look: Look): LookReview {
     best = Math.min(best, score)
     if (!worst || score < worst[2]) worst = [core[i]!, core[j]!, score]
   }
-  if (worst && worst[2] < 0) review.notes.push(`「${worst[0].name}」和「${worst[1].name}」颜色对比很强，不喜欢可以换一件。`)
-  else if (core.length >= 2 && best >= 1) review.notes.push('颜色比较协调。')
+  if (worst && worst[2] < 0) review.notes.push(`「${worst[0].name}」和「${worst[1].name}」颜色对比强`)
+  else if (core.length >= 2 && best >= 1) review.notes.push('颜色协调')
   const hasOuter = !!look.outer
-  if (cold && !hasOuter) review.notes.push(`${temperature !== null ? `气温 ${temperature}℃ 偏低` : '冬季天冷'}，可以加一件外套。`)
-  if (hot && hasOuter) review.notes.push(`${temperature !== null ? `气温 ${temperature}℃ 较高` : '夏季天热'}，外套可能偏热。`)
-  if (!look.dress && !look.top) review.missing.push('还没选上装或连衣裙')
-  if (!look.dress && !look.bottom) review.missing.push('还没选下装')
-  if (!look.shoes) review.missing.push('还没选鞋')
+  if (cold && !hasOuter) review.notes.push(`${temperature !== null ? `${temperature}℃` : '天冷'}，可以加一件外套`)
+  if (hot && hasOuter) review.notes.push(`${temperature !== null ? `${temperature}℃` : '天热'}，穿外套可能热`)
+  if (!look.dress && !look.top) review.missing.push('没选上装')
+  if (!look.dress && !look.bottom) review.missing.push('没选下装')
+  if (!look.shoes) review.missing.push('没选鞋')
   return review
 }

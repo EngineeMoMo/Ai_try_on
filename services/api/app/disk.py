@@ -11,4 +11,4 @@ def require_disk_capacity(connection, directory: Path, reserve_bytes: int, size:
         WHERE backend='media' OR (backend='local' AND NOT EXISTS
         (SELECT 1 FROM vault_blobs b WHERE b.backend=d.backend AND b.object_key=d.object_key AND b.status='pending'))''').fetchone()[0]
     if shutil.disk_usage(directory).free < results + uploads + pending + size + reserve_bytes:
-        raise HTTPException(507, detail={'code': 'storage_quota_exceeded', 'message': '服务器磁盘剩余空间不足，暂不接收新的素材或生成任务。'})
+        raise HTTPException(507, detail={'code': 'storage_quota_exceeded', 'message': '服务器的磁盘快满了，暂时不能上传和生成。'})

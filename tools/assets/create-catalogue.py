@@ -6,7 +6,10 @@ Needs numpy, opencv and Pillow, which the local try-on model already brings alon
 
     services/local-models/fashn-vton/.venv/Scripts/python.exe tools/assets/create-catalogue.py [name ...]
 
-Prints the average colour of each garment; apps/mobile/src/domain/catalog.ts uses it for the coloured strips.
+The labels carry the app's logo, read from apps/mobile/src/static/brand/wordmark.svg: run this again after changing the logo, then copy the
+pictures to site/assets/garments (tools/site/capture-screenshots.mjs does that).
+
+Prints the average colour of each garment; apps/mobile/src/domain/catalog.ts has it as the garment's colour.
 """
 from __future__ import annotations
 
@@ -36,7 +39,7 @@ def wardrobe() -> dict:
         'navy-tea-dress': ((1, 1), p.tea_dress), 'black-slip-dress': ((1, 1), p.slip_dress), 'red-dress': ((1, 1), p.shift_dress), 'sage-shirt-dress': ((1.08, .95), p.shirt_dress),
         'navy-blazer': ((1.14, .92), p.blazer), 'beige-trench': ((1.08, .96), p.trench), 'cream-puffer': (SHORT, p.puffer),
         'white-sneakers': ((1, 1), p.sneakers), 'brown-boots': ((1, 1), p.boots),
-        'canvas-tote': ((1, 1), p.tote), 'caramel-bag': ((1, 1), lambda: p.tote('#A2683A', '#5E3A21')),
+        'canvas-tote': ((1, 1), p.tote), 'caramel-bag': ((1, 1), lambda: p.tote('#A2683A', '#5E3A21', '#4A2C17')),
         'plaid-scarf': ((1, 1), p.scarf), 'mustard-beanie': ((1, 1), p.beanie),
     }
 

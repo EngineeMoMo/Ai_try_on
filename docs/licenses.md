@@ -1,6 +1,6 @@
 # 许可核查清单
 
-更新于 2026-12-23。目的：接入模型或对外发布前，每个组件的来源、许可和限制都有据可查。
+更新于 2026-12-24。目的：接入模型或对外发布前，每个组件的来源、许可和限制都有据可查。
 
 **状态说明**：✅ 已核实（来自包元数据或官方源码页面，注明出处）；❓ 待核实（联网后到官方页面确认，**不要凭印象填写**）；⛔ 有限制。
 
@@ -34,10 +34,11 @@
 这只覆盖直接依赖。传递依赖的许可未逐个核查（❓）；发布前建议用许可扫描工具生成完整清单。
 
 ### 项目自带素材
-- **28 件内置款式**（`apps/mobile/src/static/catalog/*.webp`）：由 `tools/assets/create-catalogue.py` 用几何图形、布纹和光影计算画出来，没有用任何照片、商品图、品牌图案或 AI 生成图。衣领里的小标是衣序自己的标志。官网 `site/assets/garments/*.webp` 是同一批图的副本。
-- **标志和图标**（`apps/mobile/src/static/brand/*.svg`）：本项目自己画的。各种尺寸的图标由 `tools/assets/create-icons.mjs` 从同一张图生成。早先的 `tools/assets/create-pwa-icons.py` 已经不用。
-- **标题字体**（`apps/mobile/src/static/fonts/yixu-title.woff`、`site/assets/fonts/yixu-title.woff`）：从 Noto Serif SC 2.02 裁出用得到的几百个字，许可是 **SIL Open Font License 1.1**，全文放在字体旁边的 `OFL.txt`。许可要求：修改版继续用同一许可、不单独出售、带着许可文件。裁剪工具是 `tools/assets/create-title-font.py`，字体文件改名为 “Yixu Title”。
-- **测试用的衣物插画**（`apps/mobile/e2e/fixtures/garments/*.svg`）：早先的示例插画，本项目自制，现在只用于测试，不进入应用。
+- **28 件内置款式**（`apps/mobile/src/static/catalog/*.webp`）：由 `tools/assets/create-catalogue.py` 用几何图形、布纹和光影计算画出来，没有用任何照片、商品图、品牌图案或 AI 生成图。衣领、毛线帽和两个包上的标志是衣序自己的。官网 `site/assets/garments/*.webp` 是同一批图的副本。
+- **标志**（`apps/mobile/src/static/brand/*.svg`）：本项目自己画的，没有用任何字体的字形。各种尺寸的应用图标由 `tools/assets/create-icons.mjs` 从同一张图生成。早先的 `tools/assets/create-pwa-icons.py` 已经不用。
+- **界面图标**（`apps/mobile/src/components/icons.ts`）：大部分取自腾讯的 [TDesign 图标](https://github.com/Tencent/tdesign-icons)（npm 包 `tdesign-icons-svg` 0.4.8，**MIT**），只抄了用到的路径，没有把整个包装进应用。衣架、上衣、洗衣盆和收纳盒是本项目画的。许可原文在 `apps/mobile/src/static/licenses/tdesign-icons.txt`，会随应用一起发布。
+- **字体**：只用系统自带的，不附带任何字体文件。
+- **测试用的衣服插画**（`apps/mobile/e2e/fixtures/garments/*.svg`）：早先的示例插画，本项目自制，现在只用于测试，不进入应用。
 
 ### 商店名称
 应用里出现“京东”“天猫”“淘宝”“亚马逊”，只用来说明链接通向哪里；没有使用它们的标志，也没有和它们合作。以后接入联盟接口时，名称、标志和商品图的用法要按各家当时的规则来，见 [挑衣服与去商店购买](shopping.md)。

@@ -38,6 +38,5 @@ export function planned(state: WardrobeState, day: string): { names: string[], c
 }
 export function outfitWarnings(state: WardrobeState, outfit: Outfit): string[] {
   const items = outfit.garmentIds.map((id) => state.garments.find((g) => g.id === id))
-  return items.flatMap((g) => !g ? ['一件衣物已不存在'] : g.collection !== 'owned' ? [`${g.name}还在想买清单`] : g.availability === 'laundry' ? [`${g.name}正在洗护`] : g.availability === 'stored' ? [`${g.name}已收起`] : [])
+  return items.flatMap((g) => !g ? ['有一件衣服已经不在了'] : g.collection !== 'owned' ? [`${g.name}还没买`] : g.availability === 'laundry' ? [`${g.name}在洗护中`] : g.availability === 'stored' ? [`${g.name}已收起`] : [])
 }
-export function seasonLabel(seasons: string[]): string { return seasons.length === SEASONS.length ? '四季' : seasons.join(' / ') || '未设置季节' }

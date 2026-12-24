@@ -30,13 +30,13 @@ describe('批量修改', () => {
   it('重复编号只算一次；空选择、空修改被拒绝', async () => {
     const [a] = await importThree()
     expect(wardrobe.batchUpdate([a!, a!], { favorite: true })).toBe(1)
-    expect(() => wardrobe.batchUpdate([], { favorite: true })).toThrow('请先选择')
-    expect(() => wardrobe.batchUpdate([a!], {})).toThrow('至少选择一项')
+    expect(() => wardrobe.batchUpdate([], { favorite: true })).toThrow('先选几件衣服')
+    expect(() => wardrobe.batchUpdate([a!], {})).toThrow('至少改一项')
   })
   it('任何一件失败则全部不改（原子）', async () => {
     const [a, b] = await importThree()
     const before = JSON.stringify(wardrobe.snapshot())
-    expect(() => wardrobe.batchUpdate([a!, 'missing', b!], { availability: 'stored' })).toThrow('不存在')
+    expect(() => wardrobe.batchUpdate([a!, 'missing', b!], { availability: 'stored' })).toThrow('已经不在了')
     expect(JSON.stringify(wardrobe.snapshot())).toBe(before)
   })
   it('想买转已有衣橱；已有衣物不受影响', async () => {

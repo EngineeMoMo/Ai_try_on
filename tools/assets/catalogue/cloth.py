@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import math
 import re
+from functools import cache
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -51,6 +53,38 @@ def path(d: str, mirror: bool = False, raw: bool = False) -> np.ndarray:
 
 def flip(p: np.ndarray) -> np.ndarray:
     q = p.copy(); q[:, 0] = W - q[:, 0]; return q
+
+
+def strokes(d: str) -> list[np.ndarray]:
+    """The closed outlines in the path of an SVG file (absolute M L H V Q A Z), each as a row of points."""
+    out: list[list[np.ndarray]] = []
+    for cmd, body in re.findall(r'([MLHVQAZ])([^MLHVQAZ]*)', d):
+        n = [float(v) for v in re.findall(r'-?\d+\.?\d*', body)]
+        if cmd == 'M': out.append([np.array(n)])
+        if cmd in 'MZ': continue
+        row = out[-1]; p = row[-1]
+        if cmd == 'L': row.append(np.array(n))
+        elif cmd == 'H': row.append(np.array([n[0], p[1]]))
+        elif cmd == 'V': row.append(np.array([p[0], n[0]]))
+        elif cmd == 'Q': row += [(1-t)**2 * p + 2*(1-t)*t * np.array(n[:2]) + t*t * np.array(n[2:]) for t in np.linspace(0, 1, 26)[1:]]
+        else: # A circular arc: around its middle, the way `sweep` says.
+            r, large, sweep, q = n[0], n[3], n[4], np.array(n[5:]); half = (q - p) / 2; far = float(np.hypot(*half))
+            c = (p + q) / 2 + math.sqrt(max(0., r * r - far * far)) / far * (1 if large != sweep else -1) * np.array([-half[1], half[0]])
+            a, b = (math.atan2(*(v - c)[::-1]) for v in (p, q)); b += 2 * math.pi * ((sweep == 1 and b < a) - (sweep == 0 and b > a))
+            row += [c + max(r, far) * np.array([math.cos(t), math.sin(t)]) for t in np.linspace(a, b, 40)[1:]]
+    return [np.array(row, np.float32) for row in out]
+
+
+@cache
+def logo() -> list[tuple[str, np.ndarray]]:
+    """The strokes of the app's logo with their colours, read from the file the app shows, so the labels in the clothes always carry the current one."""
+    svg = (Path(__file__).resolve().parents[3] / 'apps/mobile/src/static/brand/wordmark.svg').read_text(encoding='utf-8')
+    found = []
+    for attributes in re.findall(r'<path ([^>]*)/>', svg):
+        colour, d = re.search(r'fill="(#\w+)"', attributes)[1], re.search(r'\bd="([^"]+)"', attributes)[1]
+        across = re.search(r'translate\((\d+)\)', attributes)
+        found += [(colour, row + np.array([float(across[1]) if across else 0., 0.], np.float32)) for row in strokes(d)]
+    return found
 
 
 def fill(points: np.ndarray) -> np.ndarray:

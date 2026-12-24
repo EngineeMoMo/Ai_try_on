@@ -108,13 +108,13 @@ export function currentSeason(date = new Date()): typeof SEASONS[number] {
 export function validateRelations(state: WardrobeState): void {
   const unique = (values: string[]) => new Set(values).size === values.length
   for (const list of [state.garments, state.outfits, state.plans, state.wearLogs, state.media, state.people]) {
-    if (!unique(list.map((item) => item.id))) throw new Error('数据含重复编号，未覆盖现有衣橱。')
+    if (!unique(list.map((item) => item.id))) throw new Error('数据里有重复的编号，现在的衣橱没有变。')
   }
   const garments = new Set(state.garments.map((g) => g.id))
   const outfits = new Set(state.outfits.map((o) => o.id))
   const media = new Set(state.media.map((m) => m.id))
-  if (state.garments.some((g) => (g.mediaId && !media.has(g.mediaId)) || (g.cutout && !media.has(g.cutout.mediaId))) || state.people.some((p) => !media.has(p.mediaId))) throw new Error('素材引用不完整，无法恢复。')
-  if (state.outfits.some((o) => !unique(o.garmentIds) || o.garmentIds.some((x) => !garments.has(x)))) throw new Error('搭配中的衣物引用不完整。')
-  if (state.plans.some((p) => !outfits.has(p.outfitId)) || state.wearLogs.some((w) => !outfits.has(w.outfitId))) throw new Error('日历中的搭配引用不完整。')
-  if (state.wearLogs.some((w) => w.garmentIds.some((g) => !garments.has(g)))) throw new Error('穿着记录中的衣物引用不完整。')
+  if (state.garments.some((g) => (g.mediaId && !media.has(g.mediaId)) || (g.cutout && !media.has(g.cutout.mediaId))) || state.people.some((p) => !media.has(p.mediaId))) throw new Error('有的照片找不到，不能恢复。')
+  if (state.outfits.some((o) => !unique(o.garmentIds) || o.garmentIds.some((x) => !garments.has(x)))) throw new Error('搭配里有找不到的衣服。')
+  if (state.plans.some((p) => !outfits.has(p.outfitId)) || state.wearLogs.some((w) => !outfits.has(w.outfitId))) throw new Error('计划里有找不到的搭配。')
+  if (state.wearLogs.some((w) => w.garmentIds.some((g) => !garments.has(g)))) throw new Error('穿着记录里有找不到的衣服。')
 }

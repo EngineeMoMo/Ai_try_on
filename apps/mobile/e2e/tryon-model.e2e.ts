@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type Locator, type Page } from 'playwright-core'
+import { addPhotos, button as buttonOn, connect, field as fieldOn, nav, sheet, started } from './app'
 import { PYTHON, ROOT, startServer, type Server } from './server'
 
 /**
@@ -26,9 +27,8 @@ let server: Server, browser: Browser, page: Page
 const children: ChildProcess[] = []
 const problems: string[] = []
 
-const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string): Locator => page.locator('.main-nav .nav-item', { hasText: name })
-const field = (label: string): Locator => page.locator(`uni-input[aria-label="${label}"] input`)
+const button = (text: string): Locator => buttonOn(page, text)
+const field = (label: string): Locator => fieldOn(page, label)
 const confirm = () => page.locator('.uni-modal__btn_primary').click()
 const toast = (text: string) => page.getByText(text).first().waitFor({ state: 'visible', timeout: 15000 })
 /** One of the built-in knits lying on a floor of blue-green boards. Nothing else in this test has that colour, so it shows whether the floor got onto the person. */
@@ -83,53 +83,41 @@ describe.skipIf(!ENABLED)('AI 试穿：真实浏览器 + 真实 API + 真实 wor
     server?.stop()
   })
 
-  it('在“我的”里连接服务：显示 1 项模型能力可用', async () => {
+  it('在“我的”里连接服务：照片试穿可用', async () => {
     await page.goto(server.base)
-    await page.getByText('今天，穿喜欢的。').waitFor()
-    await nav('我的').click()
-    await field('试穿服务地址').fill(server.base)
-    await field('服务访问口令').fill(server.token)
-    await button('保存并检查连接').click()
-    const note = page.locator('.connection-note')
-    await note.waitFor({ timeout: 20000 })
-    expect(await note.innerText()).toBe('服务已连接，当前1项模型能力可用。')
+    await started(page)
+    expect(await connect(page, server.token)).toBe('已连接')
+    await page.locator('.profile-page .cell', { hasText: '照片试穿' }).getByText('可用', { exact: true }).waitFor({ timeout: 20000 })
   })
 
   it('添加一件自己的上装（放在蓝绿色地板上拍的针织衫）', async () => {
-    await nav('衣橱').click()
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('uni-button.primary', { hasText: '添加衣物' }).click()])
-    await chooser.setFiles({ name: 'knit.png', mimeType: 'image/png', buffer: await knitOnFloor() })
-    await page.getByText('这件衣服').waitFor()
-    await field('衣物名称').fill('针织衫')
-    await button('保存修改').click()
-    await page.getByText('这件衣服').waitFor({ state: 'hidden' })
+    await addPhotos(page, [{ name: 'knit.png', mimeType: 'image/png', buffer: await knitOnFloor() }])
+    await field('名称').fill('针织衫')
+    await button('保存').click()
+    await sheet(page, '编辑衣服').waitFor({ state: 'detached' })
   })
 
   it('试衣间 → AI 试穿 → 添加本人照片，选自己的上装和内置的西裤，勾选同意，生成', async () => {
-    await nav('试衣间').click()
-    await page.locator('.mode-tabs uni-button', { hasText: 'AI 试穿' }).click()
-    await page.getByText('今天想试哪件？').waitFor()
-    await button('添加本人照片').click()
-    await page.getByText('请确认素材中的成年人已同意用于试穿').waitFor()
+    await nav(page, '试衣间')
+    await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click()
+    await button('添加照片').click()
+    await page.getByText('请确认里面是成年人，并且本人同意用来试穿').waitFor()
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), confirm()])
     await chooser.setFiles(PERSON)
-    await page.getByText('我的试穿照片').first().waitFor()
+    await page.locator('.canvas-badge', { hasText: '本人照片' }).waitFor()
     await page.locator('.fitting-item', { hasText: '针织衫' }).click()
-    await page.locator('.pick-head uni-button', { hasText: '内置款式' }).click()
+    await page.locator('.sources .chip', { hasText: '内置款式' }).click()
     await page.locator('.more-garments').click()
     await page.locator('.fitting-item', { hasText: '炭灰垂感西裤' }).click()
     const knit = page.locator('.try-on-piece', { hasText: '针织衫' }), trousers = page.locator('.try-on-piece', { hasText: '炭灰垂感西裤' })
-    await knit.getByText('只发送衣服，不带背景。').waitFor()
-    await trousers.getByText('内置款式，图里只有衣服。').waitFor()
-    expect(await page.getByText('本人已同意使用这些素材进行试穿。').count()).toBe(1)
-    expect(await page.getByText('同意将本次选中的素材交给').count()).toBe(0) // a local model is not a cloud service: no cloud consent box
-    await button('生成照片试穿').click()
-    await page.getByText('上传选中的试穿素材').waitFor()
+    await knit.getByText('只发送衣服，不带背景').waitFor()
+    await trousers.getByText('内置款式').waitFor()
+    expect(await page.locator('.check-row').allInnerTexts()).toEqual(['照片里的人已同意用来试穿']) // a local model is not a cloud service: no cloud consent box
+    await button('生成试穿照片').click()
+    await page.getByText('发送并生成').waitFor()
+    expect(await page.locator('.uni-modal').innerText()).toContain('「针织衫」「炭灰垂感西裤」')
     await confirm()
-    await page.getByText('确认生成').waitFor({ timeout: 30000 })
-    expect(await page.locator('.uni-modal').innerText()).toContain('无云端计费')
-    await confirm()
-    await toast('任务已提交')
+    await toast('开始生成了')
   })
 
   it('任务由 worker 交给真实模型，先下装后上装，约一分钟；不按刷新，状态自己变成已完成', async () => {
@@ -139,9 +127,9 @@ describe.skipIf(!ENABLED)('AI 试穿：真实浏览器 + 真实 API + 真实 wor
     expect((await row.locator('.pill').innerText()).trim()).toBe('已完成')
   })
 
-  it('保存 / 查看：结果图是 576×864，地板没有画到身上，深色西裤上没有白条，标明“AI 生成结果”，并能与原照片对比', async () => {
-    await button('保存 / 查看').click()
-    await page.getByText('AI 生成结果，存在本机').waitFor({ timeout: 30000 })
+  it('查看：结果图是 576×864，地板没有画到身上，深色西裤上没有白条，标明是 AI 生成，并能与原照片对比', async () => {
+    await page.locator('.canvas-state uni-button', { hasText: '查看' }).click()
+    await page.locator('.canvas-badge', { hasText: 'AI 生成，仅供参考' }).waitFor({ timeout: 30000 })
     const result = await page.locator('.result-canvas img[src^="blob:"]').evaluate(async (img: HTMLImageElement) => {
       await img.decode()
       const canvas = document.createElement('canvas'), width = canvas.width = img.naturalWidth, height = canvas.height = img.naturalHeight
@@ -159,14 +147,14 @@ describe.skipIf(!ENABLED)('AI 试穿：真实浏览器 + 真实 API + 真实 wor
     // With the whole photo instead of the cut-out, about 38000 pixels of the person take on the colour of the floor.
     expect(result.floor).toBeLessThan(500)
     await button('对比原照片').click()
-    await page.getByText('生成时的本人素材').waitFor()
+    await page.locator('.canvas-badge', { hasText: '原照片' }).waitFor()
   })
 
-  it('结果的本机副本可以删除，不影响服务端任务', async () => {
-    await button('返回素材选择').click()
-    await page.locator('.saved-result uni-button', { hasText: '删除' }).click() // not the job row's 删除任务
+  it('保存在这台设备上的结果可以删除，不影响服务端的记录', async () => {
+    await button('再试一套').click()
+    await page.locator('uni-button[aria-label="删除这张结果"]').click()
     await confirm()
-    await toast('本机结果已删除')
+    await toast('已删除')
     expect(await page.locator('.job-row').count()).toBe(1)
   })
 

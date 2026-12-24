@@ -64,12 +64,12 @@ class Jobs:
         references: list[tuple[str, str]] = []
         def lookup(media_id: str | None, expected: str, role: str):
             if not media_id:
-                problem(422, 'missing_media', '请选择本人素材和衣物照片。')
+                problem(422, 'missing_media', '先选本人照片和衣服。')
             row = connection.execute('SELECT * FROM media WHERE id=? AND owner=?', (media_id, owner)).fetchone() if connection else self.media.get(media_id, owner)
             if row is None:
-                problem(404, 'media_not_found', '素材不存在或不属于当前衣橱。')
+                problem(404, 'media_not_found', '照片已经不在了，请重新选择。')
             if row['kind'] != expected:
-                problem(422, 'media_kind_mismatch', '素材用途不匹配，请重新选择。')
+                problem(422, 'media_kind_mismatch', '照片的用途不对，请重新选择。')
             self.media.file(row)
             references.append((row['id'], role))
         if request.mode == 'image_to_video':
@@ -103,9 +103,9 @@ class Jobs:
         provider = next((p for p in self.providers.capabilities() if p['id'] == request.provider_id), None)
         capability = next((m for m in provider['modes'] if m['mode'] == request.mode), None) if provider else None
         available = bool(capability and capability['available'])
-        reason = None if available else (capability['reason'] if capability else '服务不支持所选模式。')
+        reason = None if available else (capability['reason'] if capability else '这个服务不支持这种试穿。')
         if available and request.mode != 'image_to_video' and request.category not in capability['categories']:
-            available, reason = False, '当前模型不支持该服装类别。'
+            available, reason = False, '这个模型试不了这类衣服。'
         if available and request.bottoms_media_id and not spec.supports_pair:
             available, reason = False, '这个服务一次只能试一件，请把上装和下装分开试。'
         if available and spec.paid:
@@ -129,10 +129,10 @@ class Jobs:
         receipt = self.database.one('SELECT * FROM job_requests WHERE owner=? AND request_key=?', (owner, request_key))
         if receipt:
             if receipt['fingerprint'] != fingerprint:
-                problem(409, 'idempotency_conflict', '相同请求编号的内容不同，请勿重复使用。')
+                problem(409, 'idempotency_conflict', '这次提交和之前的对不上，请重新选择后再生成。')
             existing = self.database.one('SELECT * FROM jobs WHERE id=? AND owner=?', (receipt['job_id'], owner))
             if existing is None:
-                problem(410, 'request_deleted', '此请求对应的任务已经删除，不能重放已删除的生成请求。')
+                problem(410, 'request_deleted', '这次的任务已经删除，不会重新生成。')
             return self.public(existing)
         if not request.consent.subject_authorized:
             problem(422, 'subject_consent_required', '请确认已获得本人同意。')
@@ -140,7 +140,7 @@ class Jobs:
         if spec is None:
             problem(422, 'provider_unknown', '没有这个试穿服务，请重新选择。')
         if spec.needs_cloud_consent and not request.consent.cloud_processing:
-            problem(422, 'cloud_consent_required', '云处理需要单独同意将素材交给第三方服务。')
+            problem(422, 'cloud_consent_required', '先同意把图片发送给第三方云服务。')
         estimate = self.estimate(request, owner)
         if not estimate['can_submit']:
             problem(503, 'provider_unavailable', estimate['reason'])
@@ -154,13 +154,13 @@ class Jobs:
                     problem(409, 'idempotency_conflict', '相同请求编号的内容不同。')
                 existing = connection.execute('SELECT * FROM jobs WHERE id=? AND owner=?', (receipt['job_id'], owner)).fetchone()
                 if existing is None:
-                    problem(410, 'request_deleted', '此请求对应的任务已经删除，不能重放已删除的生成请求。')
+                    problem(410, 'request_deleted', '这次的任务已经删除，不会重新生成。')
                 return self.public(existing)
             references = self.validate_inputs(request, owner, connection)
             if cost and self.budget_used(owner, connection, spec.id) + cost > self.settings.budget_limit(spec.id):
                 problem(409, 'budget_exhausted', '测试额度已被其他任务预留，当前任务未提交。')
             if connection.execute("SELECT COUNT(*) AS count FROM jobs WHERE owner=? AND status IN ('queued','running','cancel_requested','submission_unknown')", (owner,)).fetchone()['count'] >= 20:
-                problem(429, 'queue_full', '待处理任务过多，请先等待或取消现有任务。')
+                problem(429, 'queue_full', '排队的任务太多了，请等一等，或者先取消几个。')
             self.media.reserve_result(connection, job_id, owner)
             connection.execute('''INSERT INTO jobs(id,owner,provider_id,mode,status,input_json,fingerprint,idempotency_key,consent_json,created_at,updated_at,reserved_cost) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''', (job_id, owner, request.provider_id, request.mode, 'queued', json.dumps(payload), fingerprint, request.idempotency_key, json.dumps(consent), created, created, cost))
             connection.execute('INSERT INTO job_requests VALUES (?,?,?,?,?)', (owner, request_key, fingerprint, job_id, created))
@@ -192,7 +192,7 @@ class Jobs:
             if row is None:
                 problem(404, 'job_not_found', '任务不存在。')
             if row['status'] not in TERMINAL:
-                problem(409, 'job_active', '任务尚未结束或提交结果未知，不能删除记录来隐藏状态。')
+                problem(409, 'job_active', '任务还没有结束，或者结果还没有确认，暂时不能删除。')
             if connection.execute("SELECT 1 FROM jobs WHERE owner=? AND json_extract(input_json,'$.source_job_id')=? LIMIT 1", (owner, job_id)).fetchone():
                 problem(409, 'job_referenced', '任务被动态展示引用，请先处理关联任务。')
             referenced = [r['media_id'] for r in connection.execute('SELECT media_id FROM job_media WHERE job_id=?', (job_id,))]

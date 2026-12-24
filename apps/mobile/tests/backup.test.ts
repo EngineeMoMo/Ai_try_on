@@ -24,7 +24,7 @@ describe('加密备份',()=>{
     await expect(decryptBackup(JSON.stringify(envelope),password)).rejects.toThrow('备份已损坏')
   })
   it('不接受短密码或人为增大的迭代次数',async()=>{
-    await expect(encryptBackup(payload,'short')).rejects.toThrow('至少10')
+    await expect(encryptBackup(payload,'short')).rejects.toThrow('至少 10')
     const envelope=JSON.parse(await encryptBackup(payload,password));envelope.iterations=999999999
     await expect(decryptBackup(JSON.stringify(envelope),password)).rejects.toThrow()
   })

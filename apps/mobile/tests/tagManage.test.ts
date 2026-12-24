@@ -75,7 +75,7 @@ describe('重命名与合并（所有衣物，含想买清单）', () => {
     const before = JSON.stringify(wardrobe.snapshot())
     expect(() => wardrobe.renameTag('面试', '  # ')).toThrow('空')
     expect(() => wardrobe.renameTag('面试', '长'.repeat(21))).toThrow('太长')
-    expect(() => wardrobe.renameTag('不存在', '新')).toThrow('没有衣物')
+    expect(() => wardrobe.renameTag('不存在', '新')).toThrow('已经没有衣服用这个标签')
     expect(JSON.stringify(wardrobe.snapshot())).toBe(before)
   })
   it('改成原样（写法也相同）不写入', () => {

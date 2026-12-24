@@ -1,7 +1,7 @@
 {
-  "name": "衣序私人衣橱",
+  "name": "衣序",
   "short_name": "衣序",
-  "description": "私人衣橱、穿搭计划、挑衣服与试穿，数据默认保存在本机。",
+  "description": "管理衣服、搭配和每天穿什么，数据默认保存在本机。",
   "lang": "zh-CN",
   "start_url": "/",
   "scope": "/",

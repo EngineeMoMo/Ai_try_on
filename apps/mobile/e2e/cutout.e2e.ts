@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core'
+import { addPhotos, button as buttonOn, closeSheet, edit, field, nav, reload, settings, sheet, started } from './app'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const WEB = join(ROOT, 'apps', 'mobile', 'dist', 'build', 'h5')
@@ -39,8 +40,8 @@ beforeAll(async () => {
 })
 afterAll(async () => { await browser?.close(); server?.kill() })
 
-const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string): Locator => page.locator('.main-nav .nav-item', { hasText: name })
+const button = (text: string): Locator => buttonOn(page, text)
+const rack = (name: string): Locator => page.locator('.rack-item', { hasText: name })
 const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }) }
 interface Saved { name: string, category: string, mediaId: string, cutout: null | { mediaId: string, quality: string, enabled: boolean, checked: boolean, method: number, marks: Array<{ x: number, y: number, keep: boolean }> } }
 const garments = async (): Promise<Saved[]> =>
@@ -68,24 +69,23 @@ const shown = () => page.locator('.checker .photo-fill').evaluate((el) => getCom
 /** Open the sheet from the garment that is open, and wait for its first result. */
 async function openSheet(): Promise<void> {
   await button('调整抠图').click()
-  await page.getByText('抠图效果').waitFor()
+  await sheet(page, '调整抠图').waitFor()
   await expect.poll(shown, { timeout: 10_000 }).toContain('blob:')
 }
+
+/** Keeps what the sheet shows; the form behind it stays open. */
+const save = async () => { await sheet(page, '调整抠图').locator('.primary').click(); await sheet(page, '调整抠图').waitFor({ state: 'detached' }) }
 
 describe('自动抠图：像手机拍的照片', () => {
   it('导入三张在不同背景上的衣服照片（床单、桌面、白墙）', async () => {
     await page.goto(BASE)
-    await page.getByText('今天，穿喜欢的。').waitFor()
-    const files = [
+    await started(page)
+    await addPhotos(page, [
       { name: 'shirt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(await photo('shirt', '#e3e0da', '#d2cfc8'), 'base64') },
       { name: 'trousers.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(await photo('trousers', '#d9c7a3', '#c9b48c'), 'base64') },
       { name: 'shoes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(await photo('shoes', '#f6f6f4', '#ececea'), 'base64') },
-    ]
-    await nav('衣橱').click()
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('uni-button.primary', { hasText: '添加衣物' }).click()])
-    await chooser.setFiles(files)
-    await page.getByText('这件衣服').waitFor()
-    await page.keyboard.press('Escape')
+    ])
+    await closeSheet(page)
     expect((await garments()).length).toBe(3)
     // Give the second and third their real categories (the import defaults to 上装).
     await page.evaluate(() => {
@@ -94,14 +94,14 @@ describe('自动抠图：像手机拍的照片', () => {
       state.garments.forEach((g: { category: string }, i: number) => { g.category = kinds[i]! })
       localStorage.setItem('yixu.wardrobe.v1', JSON.stringify(state))
     })
-    await page.reload()
-    await page.getByText('今天，穿喜欢的。').waitFor()
+    await reload(page)
+    await started(page)
     expect((await garments()).map((g) => g.category)).toEqual(['tops', 'bottoms', 'shoes'])
   })
 
-  it('放进搭配台后自动抠图：三件都抠出来，质量不是“差”，并启用', async () => {
-    await nav('试衣间').click()
-    for (const name of ['shirt', 'trousers', 'shoes']) await page.locator('.hanging', { hasText: name }).click()
+  it('在试衣间穿上后自动抠图：三件都抠出来，质量不是“差”，并启用', async () => {
+    await nav(page, '试衣间')
+    for (const name of ['shirt', 'trousers', 'shoes']) await rack(name).click()
     await expect.poll(async () => (await garments()).filter((g) => g.cutout).length, { timeout: 20_000 }).toBe(3)
     const cuts = (await garments()).map((g) => g.cutout!)
     expect(cuts.map((c) => c.quality)).not.toContain('poor')
@@ -128,9 +128,9 @@ describe('自动抠图：像手机拍的照片', () => {
 
   it('抠图只做一次：刷新后直接使用保存好的抠图，不再重做', async () => {
     const before = (await garments()).map((g) => g.cutout!.mediaId)
-    await page.reload()
-    await nav('试衣间').click()
-    await page.locator('.hanging', { hasText: 'shirt' }).waitFor()
+    await reload(page)
+    await nav(page, '试衣间')
+    await rack('shirt').waitFor()
     await page.waitForTimeout(1500)
     expect((await garments()).map((g) => g.cutout!.mediaId)).toEqual(before)
   })
@@ -142,22 +142,21 @@ describe('自动抠图：像手机拍的照片', () => {
       for (const field of ['method', 'checked', 'tryOn', 'marks']) delete state.garments[0].cutout[field] // The record as the last version wrote it.
       localStorage.setItem('yixu.wardrobe.v1', JSON.stringify(state))
     })
-    await page.reload()
-    await nav('试衣间').click()
-    await page.locator('.hanging', { hasText: 'shirt' }).click()
+    await reload(page)
+    await nav(page, '试衣间')
+    await rack('shirt').click()
     await expect.poll(async () => (await garments())[0]!.cutout!.mediaId, { timeout: 10_000 }).not.toBe(before)
     expect((await garments())[0]!.cutout).toMatchObject({ method: 2, enabled: true, checked: false })
   })
 
-  it('“调整抠图”能打开，显示原照片和抠图效果，并能保存新的设置', async () => {
-    await nav('衣橱').click()
-    await page.locator('.garment-card').first().locator('button, uni-button').first().click()
-    await page.getByText('这件衣服').waitFor()
-    await page.getByText('搭配台和 AI 试穿都用抠好的样子', { exact: false }).first().waitFor()
+  it('“调整抠图”能打开，并排显示原照片和抠好的样子，并能保存', async () => {
+    await nav(page, '衣橱')
+    await edit(page, page.locator('.garment-card').first())
+    await page.locator('.cutout-note', { hasText: '已抠图' }).waitFor()
     await openSheet()
     await shot('cutout-sheet')
     const before = (await garments())[0]!.cutout!.mediaId
-    await button('保存并使用').click()
+    await save()
     await expect.poll(async () => (await garments())[0]!.cutout!.mediaId, { timeout: 10_000 }).not.toBe(before)
     expect((await garments())[0]!.cutout).toMatchObject({ marks: [], checked: true })
   })
@@ -170,62 +169,57 @@ describe('自动抠图：像手机拍的照片', () => {
       await expect.poll(shown, { timeout: 10_000 }).not.toBe(before)
     }
     await tap('.photo-frame.original', 0.5, 0.6, 720, 900) // Says that the middle of the shirt is backdrop.
-    await page.locator('uni-button', { hasText: '这里是衣服' }).click()
+    await button('点到的是衣服').click()
     await tap('.photo-frame.original', 0.05, 0.95, 720, 900) // And that the lower left corner of the photo is garment, so the result now reaches there.
     await shot('cutout-marks')
     await tap('.photo-frame.checker', 0.5, 0.2, 580, 740)
-    await button('撤销').click()
-    await button('保存并使用').click()
+    await sheet(page, '调整抠图').locator('uni-button[aria-label="撤销"]').click()
+    await save()
     await expect.poll(async () => (await garments())[0]!.cutout!.marks.length, { timeout: 10_000 }).toBe(2)
     const [hole, corner] = (await garments())[0]!.cutout!.marks
     expect(hole!.keep).toBe(false); expect(hole!.x).toBeCloseTo(0.5, 1); expect(hole!.y).toBeCloseTo(0.6, 1)
     expect(corner!.keep).toBe(true); expect(corner!.x).toBeCloseTo(0.05, 1); expect(corner!.y).toBeCloseTo(0.95, 1)
   })
 
-  it('“不使用抠图”会记住：搭配台显示原照片，刷新后也不会自己抠回来；恢复自动再保存就又用上', async () => {
+  it('“用原照片”会记住：试衣间显示原照片，刷新后也不会自己抠回来；重新来再保存就又用上', async () => {
     await openSheet()
-    await button('不使用抠图').click()
-    await page.getByText('没有使用抠图，搭配台和 AI 试穿都用原照片。').waitFor()
+    await button('用原照片').click()
+    await page.locator('.cutout-note', { hasText: '用原照片，没有抠图' }).waitFor()
     expect((await garments())[0]!.cutout).toMatchObject({ enabled: false, checked: true })
-    await page.reload()
-    await nav('试衣间').click()
-    await page.locator('.hanging', { hasText: 'shirt' }).click()
+    await reload(page)
+    await nav(page, '试衣间')
+    await rack('shirt').click()
     await page.locator('.stage .piece').first().waitFor()
     await page.waitForTimeout(1200)
     expect(await page.locator('.stage .piece.cut').count()).toBe(0)
     expect((await garments())[0]!.cutout!.enabled).toBe(false)
-    await nav('衣橱').click()
-    await page.locator('.garment-card').first().locator('button, uni-button').first().click()
+    await nav(page, '衣橱')
+    await edit(page, page.locator('.garment-card').first())
     await openSheet()
-    await button('恢复自动').click()
+    await button('重新来').click()
     await expect.poll(async () => page.locator('.checker .working').count(), { timeout: 10_000 }).toBe(0)
-    await button('保存并使用').click()
+    await save()
     await expect.poll(async () => (await garments())[0]!.cutout, { timeout: 10_000 }).toMatchObject({ enabled: true, marks: [] })
-    await page.reload() // Clears the stage for the next test.
+    await reload(page) // Clears the stage for the next test.
   })
 
-  it('加密备份再恢复后，抠图仍然对应得上，搭配台还在用抠图', async () => {
-    await page.keyboard.press('Escape').catch(() => undefined)
-    await nav('我的').click()
-    await button('加密备份 / 恢复').click()
-    await page.locator('uni-input[aria-label="备份密码"] input').fill('correct-horse-battery')
-    const [download] = await Promise.all([page.waitForEvent('download'), button('导出加密备份').click()])
+  it('加密备份再恢复后，抠图仍然对应得上，试衣间还在用抠图', async () => {
+    await settings(page, '备份与导出')
+    await field(page, '备份密码').fill('correct-horse-battery')
+    const [download] = await Promise.all([page.waitForEvent('download'), button('导出备份').click()])
     const file = join(mkdtempSync(join(tmpdir(), 'yixu-cut-')), 'backup.yixu')
     await download.saveAs(file)
     expect(readFileSync(file, 'utf8').length).toBeGreaterThan(1000)
-    await page.getByText('加密备份已生成').first().waitFor()
-    await page.keyboard.press('Escape')
-    await button('加密备份 / 恢复').click()
-    await page.locator('uni-input[aria-label="备份密码"] input').fill('correct-horse-battery')
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('选择文件恢复').click()])
+    await page.getByText('备份已生成').first().waitFor()
+    await field(page, '备份密码').fill('correct-horse-battery')
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('从备份恢复').click()])
     await chooser.setFiles(file)
     await page.locator('.uni-modal__btn_primary').click()
     await page.getByText('衣橱已恢复').first().waitFor()
-    await page.keyboard.press('Escape')
     const restored = await garments()
     expect(restored.every((g) => g.cutout && g.cutout.enabled)).toBe(true)
-    await nav('试衣间').click()
-    for (const name of ['shirt', 'trousers', 'shoes']) await page.locator('.hanging', { hasText: name }).click()
+    await nav(page, '试衣间')
+    for (const name of ['shirt', 'trousers', 'shoes']) await rack(name).click()
     await expect.poll(async () => page.locator('.stage .piece.cut').count(), { timeout: 10_000 }).toBe(3)
   })
 

@@ -46,8 +46,8 @@ it('rejects a stale page without overwriting the wardrobe or recovery snapshot',
   first.save(firstState)
   const before = new Map(storage)
   secondState.settings.displayName = 'Another tab'
-  expect(() => second.save(secondState)).toThrow('另一页面')
-  expect(() => second.save(secondState)).toThrow('另一页面')
+  expect(() => second.save(secondState)).toThrow('另一个页面')
+  expect(() => second.save(secondState)).toThrow('另一个页面')
   expect(storage).toEqual(before)
   const latest = second.load().state
   latest.settings.displayName = 'Fresh tab'
@@ -109,7 +109,7 @@ it('looks up legacy requests without replaying them under another account', asyn
   expect(store.get(legacy)).not.toBeNull()
   const ownerSend = vi.fn()
   const owner = createSubmissionJournal(store, 'https://test.invalid', ownerSend, 'account:a', async () => job)
-  await expect(owner.submit(body)).rejects.toThrow('旧版请求')
+  await expect(owner.submit(body)).rejects.toThrow('旧版本留下的提交')
   await expect(owner.retry()).resolves.toBe(job)
   expect(ownerSend).not.toHaveBeenCalled()
   expect(store.get(legacy)).toBeNull()
@@ -139,7 +139,7 @@ it('migrates an unconfirmed legacy request only after its input ownership is ver
   store.set('yixu.pending-job.v1:https://test.invalid', JSON.stringify(body))
   const send = vi.fn(async () => job)
   const journal = createSubmissionJournal(store, 'https://test.invalid', send, 'account:a', async () => null)
-  await expect(journal.submit({ ...body, idempotency_key: 'new-request' })).rejects.toThrow('待核对')
+  await expect(journal.submit({ ...body, idempotency_key: 'new-request' })).rejects.toThrow('还没有确认')
   expect(send).not.toHaveBeenCalled()
   expect(journal.load()?.idempotency_key).toBe(body.idempotency_key)
   await journal.retry()

@@ -1,6 +1,7 @@
 import { launchBrowser } from './browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core'
+import { button as buttonOn, closeSheet, field as fieldOn, nav as navOn, reload, settings, sheet, started, worn } from './app'
 import { startServer, type Server } from './server'
 import { solidPng } from './png'
 import { savedWardrobe } from './wardrobe'
@@ -9,10 +10,12 @@ import { savedWardrobe } from './wardrobe'
 const PORT = 8049
 let server: Server, browser: Browser, context: BrowserContext, page: Page
 const problems: string[] = [], visits: Array<{ url: string, referer: string | undefined }> = []
-const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string) => page.locator('.main-nav .nav-item', { hasText: name }).click()
+const button = (text: string): Locator => buttonOn(page, text)
+const nav = (name: string) => navOn(page, name)
+const tool = (name: string): Locator => page.locator('.tool', { hasText: name })
 const card = (name: string): Locator => page.locator('.piece-card', { hasText: name })
-const field = (label: string): Locator => page.locator(`uni-input[aria-label="${label}"] input`)
+const field = (label: string): Locator => fieldOn(page, label)
+const SEARCH = '搜款式，或粘贴商品链接'
 const toast = (text: string) => page.getByText(text).first().waitFor()
 /** Follows a link to a shop and says what the new window was told. */
 async function shopWindow(tap: Locator) {
@@ -40,12 +43,12 @@ beforeAll(async () => {
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`) })
   await page.goto(server.base)
-  await page.getByText('今天，穿喜欢的。').waitFor()
+  await started(page)
 })
 afterAll(async () => { await browser?.close(); server?.stop() })
 
 describe('还没有自己的衣服时', () => {
-  it('今天页用内置款式配好一套，可以换，也可以直接看上身', async () => {
+  it('今天页用内置款式配好一套，可以换一套', async () => {
     const pieces = () => page.locator('.look-pieces').first().innerText()
     const first = await pieces()
     expect(first.length).toBeGreaterThan(5)
@@ -55,10 +58,10 @@ describe('还没有自己的衣服时', () => {
   })
   it('AI 试穿默认列出内置款式，图片都能显示', async () => {
     await nav('试衣间')
-    await page.locator('.mode-tabs uni-button', { hasText: 'AI 试穿' }).click()
+    await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click()
     await page.locator('.chip.selected', { hasText: '内置款式' }).waitFor()
-    expect(await page.locator('.fitting-item').count()).toBe(10)
-    await button('再看 9 件').click()
+    expect(await page.locator('.fitting-item').count()).toBe(11) // Ten pieces, and the button for the others.
+    await button('还有 9 件').click()
     expect(await page.locator('.fitting-item').count()).toBe(19)
     const broken = () => page.evaluate(async () => { const shown = [...document.querySelectorAll<HTMLImageElement>('.fitting-item img')]; return shown.length === 19 ? shown.filter((img) => img.complete && !img.naturalWidth).length : -1 })
     await expect.poll(broken).toBe(0)
@@ -70,14 +73,24 @@ describe('挑衣服', () => {
     await nav('挑衣服')
     await page.locator('.piece-card').first().waitFor()
     expect(await page.locator('.piece-card').count()).toBe(28)
-    await page.locator('.chip', { hasText: '外套 3' }).click()
+    await page.locator('.kinds .chip', { hasText: '外套' }).click()
     expect((await page.locator('.piece-card').allInnerTexts()).map((t) => t.split('\n')[0])).toEqual(['藏青西装外套', '米色双排扣风衣', '奶白短款羽绒服'])
-    await page.locator('.chip', { hasText: '全部 28' }).click()
+    await page.locator('.kinds .chip', { hasText: '全部' }).click()
+  })
+  it('搜得到就列出来；内置款式里没有的，给出去商店搜的入口，不会自己打开', async () => {
+    await field(SEARCH).fill('卫衣')
+    await expect.poll(() => page.locator('.piece-card').count()).toBe(1)
+    await field(SEARCH).fill('蓑衣')
+    await page.getByText('内置款式里没有').waitFor()
+    expect(await page.locator('.in-shops .shop-name').allInnerTexts()).toEqual(['京东', '天猫', '亚马逊'])
+    expect(visits).toEqual([])
+    await page.locator('uni-button[aria-label="清空搜索"]').click()
+    await expect.poll(() => page.locator('.piece-card').count()).toBe(28)
   })
 
   it('找同款：点了才打开商店，只带上要搜的词；对方不知道从哪里来，也碰不到本页', async () => {
     await card('墨绿连帽卫衣').click()
-    await page.getByText('试试这件').waitFor()
+    await sheet(page, '墨绿连帽卫衣').waitFor()
     await page.waitForTimeout(300)
     expect(visits).toEqual([]) // looking at a piece tells nobody anything
     const jd = await shopWindow(page.locator('.shop-link', { hasText: '京东' }))
@@ -88,105 +101,119 @@ describe('挑衣服', () => {
     expect(amazon).toEqual({ url: 'https://www.amazon.com/s?k=dark%20green%20pullover%20hoodie', referer: undefined, opener: null })
   })
 
-  it('加入想买清单：连点也只加一件，自带照片和抠图；卡片上标出来', async () => {
-    const add = button('加入想买清单')
-    await add.evaluate((el: HTMLElement) => { el.click(); el.click(); el.click() })
-    await button('已在想买清单，去看看').waitFor()
+  it('加入想买：连点也只加一件，自带照片和抠图；卡片上标出来', async () => {
+    await tool('想买').evaluate((el: HTMLElement) => { el.click(); el.click(); el.click() })
+    await tool('已想买').waitFor()
+    await tool('已想买').click()
+    await expect.poll(async () => (await savedWardrobe(page)).garments.length).toBe(0)
+    await page.locator('.undo-bar', { hasText: '已从想买移除' }).locator('.undo-button').click()
+    await tool('已想买').waitFor()
     const { garments, media } = await savedWardrobe(page)
     expect(garments).toHaveLength(1)
     expect(garments[0]).toMatchObject({ name: '墨绿连帽卫衣', collection: 'wishlist', catalogId: 'catalog-green-hoodie', cutout: { enabled: true } })
     expect(media.map((m) => m.storage)).toEqual(['indexeddb', 'indexeddb'])
-    await page.keyboard.press('Escape')
+    await closeSheet(page)
     await card('墨绿连帽卫衣').getByText('想买').waitFor()
-    await button('想买清单 1').waitFor()
+    await page.locator('uni-button[aria-label="想买，1 件"]').waitFor()
   })
 
-  it('外套不能 AI 试穿，说明原因，可以放到搭配台', async () => {
+  it('外套不能 AI 试穿，就没有这个按钮，可以拿去搭配', async () => {
     await card('藏青西装外套').click()
-    await page.getByText('AI 试穿目前只做上装、下装和连衣裙').waitFor()
-    expect(await page.locator('.piece-actions uni-button', { hasText: 'AI 试穿' }).count()).toBe(0)
-    await button('放到搭配台').click()
+    await sheet(page, '藏青西装外套').waitFor()
+    expect(await page.locator('.modal-footer uni-button', { hasText: 'AI 试穿' }).count()).toBe(0)
+    await button('去搭配').click()
     await page.locator('.stage .piece').first().waitFor()
-    expect(await page.locator('.slot-name').allInnerTexts()).toEqual(['藏青西装外套'])
+    expect(await worn(page)).toEqual(['外套：藏青西装外套'])
   })
 })
 
-describe('搭配台用内置款式', () => {
-  it('保存搭配时，用到的内置款式进想买清单；再存一次不会重复', async () => {
-    for (const name of ['蓝白条纹衬衫', '卡其休闲裤', '墨绿连帽卫衣']) await page.locator('.hanging', { hasText: name }).first().click()
-    expect(await page.locator('.slot-name').allInnerTexts()).toEqual(['藏青西装外套', '墨绿连帽卫衣', '卡其休闲裤'])
+describe('用内置款式搭配', () => {
+  const LOOK = ['外套：藏青西装外套', '上装：墨绿连帽卫衣', '下装：卡其休闲裤']
+  it('保存搭配时，用到的内置款式进想买；再存一次不会重复', async () => {
+    for (const name of ['蓝白条纹衬衫', '卡其休闲裤', '墨绿连帽卫衣']) await page.locator('.rack-item', { hasText: name }).first().click()
+    expect(await worn(page)).toEqual(LOOK)
+    await page.locator('.save-look').click()
     await field('搭配名称').fill('周末出门')
-    await button('保存搭配').click()
-    await toast('搭配已保存，内置款式已放进想买清单')
+    await sheet(page, '保存搭配').locator('.primary').click()
+    await toast('搭配已保存，内置款式已加入想买')
     const saved = await savedWardrobe(page), names = new Map(saved.garments.map((g) => [g.id, g.name]))
     expect([...names.values()].sort()).toEqual(['卡其休闲裤', '墨绿连帽卫衣', '藏青西装外套'].sort())
     expect(saved.outfits[0]!.garmentIds.map((id) => names.get(id))).toEqual(['藏青西装外套', '墨绿连帽卫衣', '卡其休闲裤'])
-    await button('保存修改').waitFor()
-    await button('保存修改').click()
+    await page.locator('.stage-name', { hasText: '周末出门' }).waitFor()
+    await page.locator('.save-look').click(); await button('保存修改').click()
+    await toast('已保存修改')
     await expect.poll(async () => (await savedWardrobe(page)).garments.length).toBe(3)
-    await page.reload()
+    await reload(page)
     await nav('试衣间')
-    await button('我的搭配 1').click(); await button('在搭配台打开').click()
-    await expect.poll(() => page.locator('.slot-name').allInnerTexts()).toEqual(['藏青西装外套', '墨绿连帽卫衣', '卡其休闲裤'])
+    await button('我的搭配').click(); await page.locator('uni-button[aria-label="打开周末出门"]').click()
+    await expect.poll(() => worn(page)).toEqual(LOOK)
   })
 })
 
-describe('留在想买清单里的款式', () => {
-  it('编辑窗口只对能试穿的类别提供 AI 试穿', async () => {
+describe('留在想买里的款式', () => {
+  it('只有能试穿的类别才有 AI 试穿；还能接着找同款', async () => {
     await nav('衣橱')
-    await page.locator('.tabs .tab', { hasText: '想买清单' }).click()
+    await page.locator('.tabs .tab', { hasText: '想买' }).click()
     for (const [name, offered] of [['藏青西装外套', 0], ['卡其休闲裤', 1]] as const) {
-      await page.locator('.garment-card', { hasText: name }).locator('uni-button').first().click()
-      await button('放到搭配台').waitFor()
-      expect(await button('去AI试穿').count(), name).toBe(offered)
-      await page.keyboard.press('Escape'); await page.getByText('这件衣服').waitFor({ state: 'hidden' })
+      await page.locator('.garment-card', { hasText: name }).locator('.card-open').click()
+      await sheet(page, name).waitFor()
+      expect(await page.locator('.modal-footer uni-button', { hasText: 'AI 试穿' }).count(), name).toBe(offered)
+      expect(await page.locator('.modal .shop-link').count(), name).toBe(3)
+      await closeSheet(page)
     }
   })
 })
 
 describe('从商店里带回来的商品', () => {
-  it('粘贴整段分享文字：进想买清单，打开编辑，配上商品图', async () => {
+  it('粘贴整段分享文字：进想买，打开编辑，配上商品图', async () => {
     await nav('挑衣服')
-    await field('商品链接或分享文字').fill('【淘宝】https://m.tb.cn/h.5abcDEF?tk=XyZ1 CZ0001 「纯棉白色圆领短袖T恤女」 点击链接直接打开')
-    await button('放进想买清单').click()
-    await page.getByText('这件衣服').waitFor()
-    expect(await field('衣物名称').inputValue()).toBe('纯棉白色圆领短袖T恤女')
+    await field(SEARCH).fill('【淘宝】https://m.tb.cn/h.5abcDEF?tk=XyZ1 CZ0001 「纯棉白色圆领短袖T恤女」 点击链接直接打开')
+    await page.locator('.found', { hasText: '淘宝' }).locator('uni-button', { hasText: '加入想买' }).click()
+    await sheet(page, '编辑衣服').waitFor()
+    expect(await field('名称').inputValue()).toBe('纯棉白色圆领短袖T恤女')
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('添加照片').click()])
     await chooser.setFiles({ name: 'tee.png', mimeType: 'image/png', buffer: solidPng(120, 160, [250, 250, 250]) })
-    await button('换一张照片').waitFor()
-    await button('保存修改').click()
+    await button('换照片').waitFor()
+    await button('保存').click()
+    await toast('已保存')
     const made = (await savedWardrobe(page)).garments.find((g) => g.name === '纯棉白色圆领短袖T恤女')!
     expect(made).toMatchObject({ collection: 'wishlist', productUrl: 'https://m.tb.cn/h.5abcDEF?tk=XyZ1', price: null })
     expect(made.mediaId).toBeTruthy()
   })
   it('没有链接的文字：说清楚，什么都不加', async () => {
     const before = (await savedWardrobe(page)).garments.length
-    await nav('挑衣服')
-    await field('商品链接或分享文字').fill('这件真好看')
-    await button('放进想买清单').click()
-    await toast('这段文字里没有找到商品链接')
+    await nav('衣橱')
+    await page.locator('uni-button[aria-label="添加衣服"]').click(); await page.locator('.pop-item', { hasText: '粘贴商品链接' }).click()
+    await page.locator('uni-textarea[aria-label="商品链接或分享文字"] textarea').fill('这件真好看')
+    await page.getByText('这段文字里还没有链接').waitFor()
+    await button('加入想买').evaluate((el: HTMLElement) => el.click())
+    await closeSheet(page)
     expect((await savedWardrobe(page)).garments).toHaveLength(before)
-    await field('商品链接或分享文字').fill('')
   })
-  it('编辑里能直接去那件商品，买下后放进衣橱', async () => {
-    await button('想买清单').first().click()
-    await page.locator('.garment-card', { hasText: '纯棉白色圆领短袖T恤女' }).locator('uni-button').first().click()
+  it('能直接去那件商品，买下后放进衣橱；点错了可以撤销', async () => {
+    const tee = async () => (await savedWardrobe(page)).garments.find((g) => g.name === '纯棉白色圆领短袖T恤女')
+    await page.locator('.tabs .tab', { hasText: '想买' }).click()
+    await page.locator('.garment-card', { hasText: '纯棉白色圆领短袖T恤女' }).locator('.card-open').click()
     const shop = await shopWindow(button('去淘宝看看'))
     expect(shop).toEqual({ url: 'https://m.tb.cn/h.5abcDEF?tk=XyZ1', referer: undefined, opener: null })
-    await button('买下了').click()
-    await toast('已放入已有衣橱')
-    expect((await savedWardrobe(page)).garments.find((g) => g.name === '纯棉白色圆领短袖T恤女')).toMatchObject({ collection: 'owned', shoppingStatus: 'purchased' })
+    await tool('买下了').click()
+    await page.locator('.undo-bar', { hasText: '已放进衣橱' }).waitFor()
+    expect(await tee()).toMatchObject({ collection: 'owned', shoppingStatus: 'purchased' })
+    await button('撤销').click()
+    await expect.poll(async () => (await tee())?.collection).toBe('wishlist')
+    await tool('买下了').click()
+    await expect.poll(async () => (await tee())?.collection).toBe('owned')
+    await closeSheet(page)
   })
 })
 
 describe('之后', () => {
   it('加密备份带得上留下的内置款式', async () => {
-    await nav('我的')
-    await button('加密备份 / 恢复').click()
+    await settings(page, '备份与导出')
     await field('备份密码').fill('correct-horse-battery')
-    const [download] = await Promise.all([page.waitForEvent('download'), button('导出加密备份').click()])
+    const [download] = await Promise.all([page.waitForEvent('download'), button('导出备份').click()])
     expect(await download.failure()).toBeNull()
-    await toast('加密备份已生成')
+    await toast('备份已生成')
   })
   it('整个过程没有页面错误，也没有点击之外的外部请求', () => { expect(problems).toEqual([]); expect(visits).toHaveLength(4) })
 })

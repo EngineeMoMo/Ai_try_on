@@ -13,8 +13,8 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect())
 </script>
 <template>
-  <view class="show-more"><button class="secondary" @click="emit('more')">继续显示（还有 {{ rest }} 件）</button></view>
+  <view class="show-more"><button class="text-button" @click="emit('more')">再显示 {{ rest }} 件</button></view>
 </template>
 <style scoped>
-.show-more { display: flex; justify-content: center; padding: 26px 0 6px; }
+.show-more { display: flex; justify-content: center; padding: 20px 0 0; } .show-more .text-button { color: var(--muted); font-size: 14px; }
 </style>

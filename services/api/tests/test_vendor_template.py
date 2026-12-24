@@ -171,7 +171,7 @@ def test_result_image_must_be_a_real_bounded_png_without_redirects(monkeypatch, 
         with pytest.raises(ProviderError) as error:
             adapter_with(monkeypatch, tmp_path, handler).status('task-123')
         assert error.value.uncertain is True
-    with pytest.raises(ProviderError, match='大小'):
+    with pytest.raises(ProviderError, match='太大'):
         adapter_with(monkeypatch, tmp_path, status_handler('succeeded', done, image=b'\x00' * 5000), max_image_bytes=1000).status('task-123')
 
 

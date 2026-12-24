@@ -2,6 +2,7 @@ import { confirmAgreement, launchBrowser } from './browser'
 import { createHmac } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type Locator, type Page } from 'playwright-core'
+import { connect, settings, started } from './app'
 import { acceptFixtureAgreement, ADMIN_PASSWORD, startServer, type Server } from './server'
 
 /**
@@ -36,8 +37,7 @@ afterAll(async () => { await browser?.close(); server?.stop() })
 describe('登录后用户协议', () => {
   it('注册后不默认同意，拒绝会退出；恢复登录仍需确认，但同一版本只需同意一次', async () => {
     await page.goto(server.base)
-    await page.locator('.main-nav .nav-item', { hasText: '我的' }).click()
-    await button('保存并检查连接').click()
+    await connect(page); await settings(page, '账号与云存储')
     await page.getByRole('button', { name: '注册', exact: true }).click()
     const credentials = async () => { await input('账号用户名').fill('termsreader'); await input('账号密码').fill('agreement login password') }
     await credentials(); await button('注册并登录').click()
@@ -53,12 +53,12 @@ describe('登录后用户协议', () => {
     await page.reload(); await check.waitFor()
     expect(await submit.isDisabled()).toBe(true)
     await confirmAgreement(page)
-    await page.locator('.main-nav .nav-item', { hasText: '我的' }).click()
-    await page.getByRole('button', { name: '查看用户协议' }).click()
+    await settings(page, '账号与云存储')
+    await page.getByRole('button', { name: '用户协议' }).click()
     await page.getByText(/已于.*同意/).waitFor()
     await page.keyboard.press('Escape')
     await page.reload()
-    await page.locator('.main-nav .nav-item', { hasText: '我的' }).click()
+    await settings(page, '账号与云存储')
     await page.getByRole('button', { name: '退出登录', exact: true }).click()
     await input('账号用户名').waitFor()
   })
@@ -67,10 +67,8 @@ describe('登录后用户协议', () => {
 describe('在线支付界面', () => {
   it('开启后：有在线价格的套餐出现“在线支付”按钮，没有价格的套餐只有“申请开通”', async () => {
     await page.goto(server.base)
-    await page.getByText('今天，穿喜欢的。').waitFor()
-    await page.locator('.main-nav .nav-item', { hasText: '我的' }).click()
-    await button('保存并检查连接').click()
-    await page.getByText('服务已连接').first().waitFor()
+    await started(page)
+    await connect(page); await settings(page, '账号与云存储')
     await input('账号用户名').fill('payer'); await input('账号密码').fill('payer login password')
     await button('登录').last().click()
     await confirmAgreement(page)
@@ -81,12 +79,12 @@ describe('在线支付界面', () => {
     expect(await page.locator('uni-button[aria-label="申请开通线下版"]').count()).toBe(1)
   })
 
-  it('付款后回到应用：自动停在“我的”，提示已提交，地址栏的参数被去掉；取消则提示没有扣款', async () => {
+  it('付款后回到应用：自动打开账号页，提示已提交，地址栏的参数被去掉；取消则提示没有扣款', async () => {
     await page.goto(`${server.base}/?payment=success`)
     await page.getByText('付款已提交').waitFor()
     expect(new URL(page.url()).searchParams.has('payment')).toBe(false)
     await page.goto(`${server.base}/?payment=canceled`)
-    await page.getByText('你取消了付款，没有扣款').waitFor()
+    await page.getByText('已取消付款，没有扣款').waitFor()
   })
 
   it('Webhook：没有签名或签名不对被拒绝；签名正确但订单不存在则只是被确认收到，不会开通任何东西', async () => {

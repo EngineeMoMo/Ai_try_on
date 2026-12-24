@@ -82,11 +82,11 @@ export class HttpTransport implements Transport {
     let after = '', epoch: number | undefined
     do {
       const page = await this.json<{ blobs: RemoteBlob[], next?: string | null, epoch?: number }>(`/blobs?limit=200&verify=${verify}&after=${encodeURIComponent(after)}`)
-      if (epoch !== undefined && page.epoch !== epoch) throw new VaultError('云存储已在读取清单时变化，请重试。', 'vault_reset', 409)
+      if (epoch !== undefined && page.epoch !== epoch) throw new VaultError('云端刚刚有改动，请重试。', 'vault_reset', 409)
       epoch = page.epoch
       blobs.push(...page.blobs)
       after = page.next ?? ''
-      if (after && (seen.has(after) || seen.size >= 1000)) throw new VaultError('云端素材清单分页异常，请稍后重试。', 'invalid_inventory', 502)
+      if (after && (seen.has(after) || seen.size >= 1000)) throw new VaultError('云端的照片清单读取不了，请稍后再试。', 'invalid_inventory', 502)
       seen.add(after)
     } while (after)
     return blobs

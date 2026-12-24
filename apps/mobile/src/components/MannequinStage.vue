@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { Garment } from '../domain/schema'
 import { SLOTS, SLOT_LABELS, type Look, type Slot } from '../domain/studio'
+import { useSwipe, type TouchLike } from '../platform/touch'
 import PieceImage from './PieceImage.vue'
 import { findPicture } from './assetUrl'
 import { dressForm } from './figure'
 
-const props = defineProps<{ look: Look, garments: Garment[] }>()
-const emit = defineEmits<{ takeoff: [slot: Slot] }>()
+/** `active`: the piece that is being changed. A tap chooses it, pulling it sideways puts the next one of its kind there. */
+const props = withDefaults(defineProps<{ look: Look, garments: Garment[], active?: Slot | '' }>(), { active: '' })
+const emit = defineEmits<{ pick: [slot: Slot | ''], swap: [slot: Slot, step: number] }>()
 
 /**
- * Where each slot sits on the 300 x 640 figure, as percentages of the stage. Photos are fitted inside these boxes
+ * Where each slot sits on the 300 x 640 figure, as percentages of its box. Photos are fitted inside these boxes
  * ("aspectFit"), so a garment keeps its proportions; layering order is the z value (outerwear over top, scarf over all).
  */
 const BOX: Record<Slot, { left: number, top: number, width: number, height: number, z: number }> = {
@@ -32,27 +34,36 @@ const worn = computed(() => SLOTS.map((slot) => ({ slot, garment: props.garments
 
 /** Photos usually lie on a white or light backdrop; multiplying lets the figure show through it. Built-in pieces are transparent already. */
 const isPhoto = (garment: Garment) => !cut(garment) && findPicture(garment.mediaId)?.storage !== 'bundled'
-const style = (slot: Slot) => { const b = BOX[slot]; return { left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%`, zIndex: b.z } }
+const held = ref<Slot | ''>('')
+const { pull, pulling, on } = useSwipe((step) => { if (held.value) emit('swap', held.value, step) }, { far: 44 })
+function hold(slot: Slot, event: TouchLike) { held.value = slot; on.touchstart(event) }
+const style = (slot: Slot) => { const b = BOX[slot], x = held.value === slot ? pull.value : 0; return { left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%`, zIndex: b.z, ...(x ? { transform: `translateX(${x}px)`, opacity: String(1 - Math.min(0.6, Math.abs(x) / 260)), transition: pulling.value ? 'none' : undefined } : {}) } }
 const label = computed(() => worn.value.length ? `人台上穿着：${worn.value.map(({ slot, garment }) => `${SLOT_LABELS[slot]}${garment.name}`).join('、')}` : '空的人台')
 </script>
 <template>
-  <view class="stage" role="group" :aria-label="label">
-    <image class="figure" :src="dressForm" mode="aspectFit" aria-hidden="true" />
-    <button v-for="{ slot, garment } in worn" :key="slot" class="piece" :class="{ [`slot-${slot}`]: true, covered: !!look.outer, photo: isPhoto(garment), cut: !isPhoto(garment) }" :style="style(slot)" :aria-label="`取下${SLOT_LABELS[slot]}：${garment.name}`" @click="emit('takeoff', slot)">
-      <PieceImage :media-id="cut(garment) ? garment.cutout!.mediaId : garment.mediaId" :label="garment.name" :anchor="ANCHOR[slot]" />
-    </button>
-    <view v-if="!worn.length" class="stage-empty"><text>点一件衣服<br />给人台穿上</text></view>
+  <view class="stage" @click.self="emit('pick', '')">
+    <view class="figure-box" role="group" :aria-label="label" @click.self="emit('pick', '')">
+      <image class="figure" :src="dressForm" mode="aspectFit" aria-hidden="true" />
+      <button v-for="{ slot, garment } in worn" :key="slot" class="piece" :class="{ [`slot-${slot}`]: true, active: active === slot, covered: !!look.outer, photo: isPhoto(garment), cut: !isPhoto(garment) }" :style="style(slot)" :aria-label="`${SLOT_LABELS[slot]}：${garment.name}`" :aria-pressed="active === slot" @click.stop="emit('pick', active === slot ? '' : slot)" @touchstart="hold(slot, $event as unknown as TouchLike)" @touchmove="on.touchmove($event as unknown as TouchLike)" @touchend="on.touchend()" @touchcancel="on.touchcancel()">
+        <view :key="garment.id" class="piece-in"><PieceImage :media-id="cut(garment) ? garment.cutout!.mediaId : garment.mediaId" :label="garment.name" :anchor="ANCHOR[slot]" /></view>
+      </button>
+    </view>
+    <slot />
   </view>
 </template>
 <style scoped>
-.stage { isolation: isolate; position: relative; width: 100%; aspect-ratio: 300 / 640; background: var(--tile); border-radius: 6px; overflow: hidden; }
-.figure { position: absolute; inset: 0; width: 100%; height: 100%; }
-.piece { position: absolute; padding: 0; margin: 0; background: transparent; border: 0; min-height: 0; cursor: pointer; transition: transform .15s ease; }
+.stage { position: relative; display: flex; justify-content: center; background: var(--tile); overflow: hidden; }
+.figure-box { isolation: isolate; position: relative; height: 100%; max-width: 100%; aspect-ratio: 300 / 640; }
+.figure { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.piece { position: absolute; padding: 0; margin: 0; background: transparent; border: 0; min-height: 0; cursor: pointer; touch-action: pan-y; transition: transform .2s cubic-bezier(.2, 0, 0, 1), opacity .2s; }
 .piece.photo { mix-blend-mode: multiply; }
-.piece:hover { transform: translateY(-2px); }
-.piece.cut { filter: drop-shadow(0 3px 3px rgba(22, 36, 58, .26)); }
+.piece.cut { filter: drop-shadow(0 2px 3px #00000030); }
+/* The chosen piece gets a line along its own edge; a photo with its backdrop only has a box to draw around. */
+.piece.cut.active { filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+.piece.photo.active { outline: 1.5px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+.piece-in { width: 100%; height: 100%; animation: put-on .18s cubic-bezier(.2, 0, 0, 1); }
+@keyframes put-on { from { opacity: 0; transform: scale(.96); } }
 /* Sleeves belong inside those of the coat; the cut itself is hidden behind the coat. */
-.piece.covered.slot-top { clip-path: polygon(34% 0, 66% 0, 75% 14%, 75% 100%, 25% 100%, 25% 14%); }
-.piece.covered.slot-dress { clip-path: polygon(36% 0, 64% 0, 74% 9%, 74% 33%, 100% 46%, 100% 100%, 0 100%, 0 46%, 26% 33%, 26% 9%); }
-.stage-empty { position: absolute; left: 0; right: 0; top: 34%; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.9; z-index: 10; pointer-events: none; }
+.piece.covered.slot-top .piece-in { clip-path: polygon(34% 0, 66% 0, 75% 14%, 75% 100%, 25% 100%, 25% 14%); }
+.piece.covered.slot-dress .piece-in { clip-path: polygon(36% 0, 64% 0, 74% 9%, 74% 33%, 100% 46%, 100% 100%, 0 100%, 0 46%, 26% 33%, 26% 9%); }
 </style>

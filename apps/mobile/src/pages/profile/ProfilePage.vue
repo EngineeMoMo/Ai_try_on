@@ -1,142 +1,253 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { wardrobe } from '../../stores/wardrobe'
-import { request, setToken, hasToken, clearToken, validBaseUrl, type Provider } from '../../platform/api'
+import { adding } from '../../stores/adding'
+import { request, setToken, hasToken, validBaseUrl, MODE_LABELS, type Provider } from '../../platform/api'
 import { BackupCanceled, exportBackup, selectBackup, stageRestore, type BackupProgress } from '../../platform/backup'
 import { confirmAction, messageOf, notify } from '../../platform/utils'
-import { isApp, storageEstimate } from '../../platform/media'
+import { chooseImages, isApp, storageEstimate } from '../../platform/media'
 import { pwa, promptInstall, requestPersistence } from '../../platform/pwa'
 import { downloadText } from '../../platform/files'
+import { holdBack } from '../../platform/back'
 import { garmentsToCsv } from '../../domain/csv'
-import CsvImportSheet from '../../components/CsvImportSheet.vue'
 import { conditions } from '../../domain/conditions'
 import { dateKey } from '../../domain/outfits'
 import { formatBytes, type MediaAudit } from '../../domain/mediaAudit'
-import ModalSheet from '../../components/ModalSheet.vue'
-import AccountPanel from '../../components/AccountPanel.vue'
 import { account, loadConfig, resetAccount, restoreSession } from '../../platform/account'
-const name=ref(wardrobe.ui.data.settings.displayName),server=ref(wardrobe.ui.data.settings.serverUrl||suggestedServer()),token=ref(''),password=ref(''),backupOpen=ref(false),busy=ref(false),connection=ref(''),temperature=ref(String(conditions(wardrobe.ui.data.settings).temperature??''))
-function saveProfile(){try{const typed=String(temperature.value).trim(),value=Number(typed);if(typed&&!(value>=-30&&value<=50))throw new Error('气温请填 -30 到 50 之间的数字，或者留空。');wardrobe.settings({displayName:name.value.trim(),...(typed?{temperature:value,temperatureSetOn:dateKey()}:{temperatureSetOn:null})});notify('偏好已保存')}catch(e){notify(messageOf(e))}}
-async function connect(){
-  if(busy.value)return
-  try{
-    wardrobe.assertReal();busy.value=true;connection.value=''
-    const base=validBaseUrl(server.value)
-    const changed=base!==wardrobe.ui.data.settings.serverUrl
+import AccountPanel from '../../components/AccountPanel.vue'
+import AppIcon from '../../components/AppIcon.vue'
+import AssetImage from '../../components/AssetImage.vue'
+import PageBar from '../../components/PageBar.vue'
+import type { IconName } from '../../components/icons'
+
+/** `page`: the setting that is open; kept outside, so that it is still there after the user agreement took the whole screen. */
+const props = withDefaults(defineProps<{ page?: string }>(), { page: '' })
+const emit = defineEmits<{ 'update:page': [id: string] }>()
+
+/* ---- a list of settings; on a phone each one is a page of its own, on a wide screen it stands beside the list ---- */
+interface Page { id: string, name: string, icon: IconName, value?: string, title?: string }
+const service = computed(() => wardrobe.ui.data.settings.serverUrl ? (hasToken() ? '已连接' : '缺访问口令') : '未连接')
+const groups = computed<Page[][]>(() => [
+  [{ id: 'service', name: '试穿服务', icon: 'server', value: service.value }, ...(account.config?.accounts ? [{ id: 'account', name: '账号与云存储', icon: 'cloud' as const, value: account.session?.username ?? '未登录' }] : []), { id: 'people', name: '本人照片', icon: 'camera', value: wardrobe.ui.data.people.length ? `${wardrobe.ui.data.people.length} 份` : '' }],
+  [{ id: 'backup', name: '备份与导出', icon: 'download' }, { id: 'storage', name: '存储空间', icon: 'storage', value: usage.value && !wardrobe.ui.demo ? formatBytes(usage.value.usage) : '' }, ...(isApp() ? [] : [{ id: 'install', name: '添加到主屏幕', icon: 'phone' as const, value: pwa.standalone || pwa.installed ? '已添加' : '' }])],
+  [{ id: 'about', name: '关于衣序', icon: 'info' }],
+])
+const pages = computed(() => [{ id: 'me', name: '个人资料', icon: 'user' as IconName }, ...groups.value.flat()])
+const shown = computed(() => pages.value.find((item) => item.id === props.page) ?? pages.value[0]!)
+const close = () => emit('update:page', '')
+function open(id: string) { emit('update:page', id); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }) }
+let release = () => {}
+/** On a phone the back button leads from the setting to the list. */
+watch(() => props.page, (id) => { release(); release = id && typeof window !== 'undefined' && window.innerWidth <= 760 ? holdBack(close) : () => {} }, { immediate: true })
+onBeforeUnmount(() => release())
+
+/* ---- 个人资料 ---- */
+const name = ref(wardrobe.ui.data.settings.displayName), temperature = ref(String(conditions(wardrobe.ui.data.settings).temperature ?? ''))
+const numbers = computed(() => { const d = wardrobe.ui.data; return [`${d.garments.filter((g) => g.collection === 'owned').length} 件衣服`, `${d.outfits.length} 套搭配`] })
+function saveProfile() {
+  try {
+    const typed = String(temperature.value).trim(), value = Number(typed)
+    if (typed && !(value >= -30 && value <= 50)) throw new Error('气温请填 -30 到 50 之间的数字，或者留空。')
+    wardrobe.settings({ displayName: name.value.trim(), ...(typed ? { temperature: value, temperatureSetOn: dateKey() } : { temperatureSetOn: null }) })
+    notify('已保存')
+  } catch (e) { notify(messageOf(e)) }
+}
+
+/* ---- 试穿服务 ---- */
+const server = ref(wardrobe.ui.data.settings.serverUrl || suggestedServer()), token = ref(''), busy = ref(false), connection = ref(''), connected = ref(false)
+const abilities = ref<Array<{ name: string, ready: boolean, reason: string }>>([])
+async function connect() {
+  if (busy.value) return
+  try {
+    wardrobe.assertReal(); busy.value = true; connection.value = ''; connected.value = false; abilities.value = []
+    const base = validBaseUrl(server.value)
+    const changed = base !== wardrobe.ui.data.settings.serverUrl
     // A token or login from another server is never carried over. This must happen BEFORE the new token is stored: resetAccount() also clears
     // the household token, so doing it afterwards threw away the token the person had just typed (the first connection to a server always lost it).
-    if(changed)resetAccount()
-    wardrobe.settings({serverUrl:base})
-    if(token.value.trim())setToken(token.value)
-    await request('/api/health','GET',undefined,true)
-    const accounts=await loadConfig()
-    if(accounts&&!account.session)await restoreSession().catch(()=>false)
-    if(hasToken()&&!account.session){
-      const data=await request<{providers:Provider[]}>('/api/capabilities')
-      const count=data.providers.flatMap(p=>p.modes).filter(m=>m.available).length
-      connection.value=`服务已连接，当前${count}项模型能力可用。`
-    }else connection.value=accounts?'服务已连接。可以在下方登录账号；试穿服务的访问口令可以稍后再填。':'服务已连接。要使用试穿，请填写访问口令。'
-    token.value=''
-  }catch(e){connection.value=messageOf(e)}finally{busy.value=false}
+    if (changed) resetAccount()
+    wardrobe.settings({ serverUrl: base })
+    if (token.value.trim()) setToken(token.value)
+    await request('/api/health', 'GET', undefined, true)
+    const accounts = await loadConfig()
+    if (accounts && !account.session) await restoreSession().catch(() => false)
+    if (hasToken() && !account.session) {
+      const data = await request<{ providers: Provider[] }>('/api/capabilities')
+      abilities.value = Object.entries(MODE_LABELS).map(([mode, label]) => {
+        const offers = data.providers.flatMap((p) => p.modes).filter((m) => m.mode === mode), ready = offers.some((m) => m.available)
+        return { name: label, ready, reason: ready ? '' : offers.find((m) => m.reason)?.reason ?? '' }
+      })
+      connection.value = '已连接'
+    } else connection.value = accounts ? '已连接。可以登录账号，试穿还需要访问口令。' : '已连接，试穿还需要访问口令。'
+    connected.value = true; token.value = ''
+  } catch (e) { connection.value = messageOf(e) } finally { busy.value = false }
 }
-const csvImportOpen=ref(false)
-const progress=ref<{label:string,percent:number}|null>(null);let abort:AbortController|null=null
-function backupHooks(){abort=new AbortController();progress.value={label:'准备中…',percent:0};return{signal:abort.signal,onProgress:(p:BackupProgress)=>{progress.value={label:p.label,percent:p.total?Math.min(99,Math.round(p.done/p.total*100)):0}}}}
-function cancelBackup(){abort?.abort()}
-async function backup(){try{wardrobe.assertReal();busy.value=true;await exportBackup(wardrobe.snapshot(),password.value,backupHooks());notify('加密备份已生成，请保存好密码');password.value='';backupOpen.value=false}catch(e){notify(e instanceof BackupCanceled?e.message:messageOf(e))}finally{busy.value=false;progress.value=null;abort=null}}
-async function restore(){
-  try{wardrobe.assertReal();if(!password.value)throw new Error('先输入这份备份的密码。');const file=await selectBackup();if(!file)return;if(!(await confirmAction('恢复会替换当前衣橱','请先备份当前数据。恢复会替换衣物、搭配和计划，不会合并。密码错误或校验失败不会覆盖现有数据。','确认恢复')))return;busy.value=true;const staged=await stageRestore(file,password.value,backupHooks());try{wardrobe.restore(staged.state)}catch(e){await staged.rollback();throw e}notify('衣橱已恢复');password.value='';backupOpen.value=false}catch(e){notify(e instanceof BackupCanceled?e.message:messageOf(e))}finally{busy.value=false;progress.value=null;abort=null}
+function suggestedServer() { if (typeof location === 'undefined' || location.port === '5173') return ''; try { return validBaseUrl(location.origin) } catch { return '' } }
+
+/* ---- 本人照片 ---- */
+async function addPerson() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    wardrobe.assertReal()
+    if (!await confirmAction('添加本人照片', '请确认里面是成年人，并且本人同意用来试穿。现在只存到这台设备，生成时才会发送给试穿服务。', '已同意')) return
+    const asset = (await chooseImages('person-image'))[0]
+    if (asset) await wardrobe.addPerson(asset, '我的试穿照片')
+  } catch (e) { notify(messageOf(e)) } finally { busy.value = false }
 }
-async function deletePerson(id:string){if(await confirmAction('删除这份本人素材','删除本机照片或视频；已上传到试穿服务的副本需要在服务中另行删除。','删除')){try{await wardrobe.deletePerson(id);notify('本机素材已删除')}catch(e){notify(messageOf(e))}}}
-const audit=ref<MediaAudit|null>(null),usage=ref<{usage:number,quota:number}|null>(null)
-async function refreshAudit(){try{audit.value=await wardrobe.auditMedia();usage.value=await storageEstimate()}catch{audit.value=null}}
-async function cleanup(){
-  if(busy.value||!audit.value)return
-  const count=audit.value.unused.length+audit.value.untrackedIds.length
-  if(!count)return
-  if(!(await confirmAction('清理未使用的照片',`将删除${count}份没有被任何衣物或本人档案使用的照片${audit.value.unusedBytes?`，约${formatBytes(audit.value.unusedBytes)}`:''}。已保存的试穿结果不会被清理。清理后无法恢复。`,'清理')))return
-  try{wardrobe.assertReal();busy.value=true;const result=await wardrobe.cleanupUnusedMedia();notify(result.failed?`已清理${result.removed}份，${result.failed}份清理失败，可稍后重试`:`已清理${result.removed}份未使用照片`)}catch(e){notify(messageOf(e))}finally{busy.value=false;await refreshAudit()}
+async function deletePerson(id: string) {
+  const video = wardrobe.ui.data.people.find((p) => p.id === id)?.kind === 'video'
+  if (!await confirmAction(video ? '删除这段视频' : '删除这张照片', '从这台设备删除。已经发送到试穿服务的，要在服务里另外删除。', '删除')) return
+  try { await wardrobe.deletePerson(id); notify('已删除') } catch (e) { notify(messageOf(e)) }
 }
-onMounted(()=>{void refreshAudit();void loadConfig().then((on)=>on&&!account.session?restoreSession().catch(()=>false):false)})
-const installHint=computed(()=>{
-  if(isApp())return ''
-  if(pwa.standalone||pwa.installed)return '已作为应用安装使用。'
-  if(!pwa.secure)return '当前地址不是HTTPS，浏览器不允许安装。请用受信任的HTTPS地址打开（见部署说明）。'
-  if(pwa.ios)return '在Safari中点分享按钮，选择“添加到主屏幕”。'
-  return '点击浏览器菜单里的“安装应用”或“添加到主屏幕”。'
+
+/* ---- 备份与导出 ---- */
+const password = ref(''), progress = ref<{ label: string, percent: number } | null>(null)
+let abort: AbortController | null = null
+function backupHooks() { abort = new AbortController(); progress.value = { label: '准备中', percent: 0 }; return { signal: abort.signal, onProgress: (p: BackupProgress) => { progress.value = { label: p.label, percent: p.total ? Math.min(99, Math.round(p.done / p.total * 100)) : 0 } } } }
+const cancelBackup = () => abort?.abort()
+async function backup() {
+  try {
+    wardrobe.assertReal(); busy.value = true
+    await exportBackup(wardrobe.snapshot(), password.value, backupHooks())
+    notify('备份已生成，请保存好密码'); password.value = ''
+  } catch (e) { notify(e instanceof BackupCanceled ? e.message : messageOf(e)) } finally { busy.value = false; progress.value = null; abort = null }
+}
+async function restore() {
+  try {
+    wardrobe.assertReal()
+    if (!password.value) throw new Error('先输入这份备份的密码。')
+    const file = await selectBackup()
+    if (!file) return
+    if (!await confirmAction('用备份替换现在的衣橱', '现在的衣服、搭配和计划会被备份里的替换，不会合并。需要的话先导出一份备份。', '替换')) return
+    busy.value = true
+    const staged = await stageRestore(file, password.value, backupHooks())
+    try { wardrobe.restore(staged.state) } catch (e) { await staged.rollback(); throw e }
+    notify('衣橱已恢复'); password.value = ''
+  } catch (e) { notify(e instanceof BackupCanceled ? e.message : messageOf(e)) } finally { busy.value = false; progress.value = null; abort = null }
+}
+function exportCsv() { try { wardrobe.assertReal(); downloadText(`衣序衣服清单-${dateKey()}.csv`, garmentsToCsv(wardrobe.snapshot())); notify('已导出表格') } catch (e) { notify(messageOf(e)) } }
+function importCsv() { try { wardrobe.assertReal(); adding.sheet = 'table' } catch (e) { notify(messageOf(e)) } }
+
+/* ---- 存储空间 ---- */
+const audit = ref<MediaAudit | null>(null), usage = ref<{ usage: number, quota: number } | null>(null)
+const leftovers = computed(() => audit.value ? audit.value.unused.length + audit.value.untrackedIds.length : 0)
+async function refreshAudit() { try { audit.value = await wardrobe.auditMedia(); usage.value = await storageEstimate() } catch { audit.value = null } }
+async function cleanup() {
+  if (busy.value || !audit.value || !leftovers.value) return
+  if (!await confirmAction('清理没用到的照片', `删除 ${leftovers.value} 份没有衣服在用的照片${audit.value.unusedBytes ? `，约 ${formatBytes(audit.value.unusedBytes)}` : ''}。试穿结果会保留。清理后不能恢复。`, '清理')) return
+  try { wardrobe.assertReal(); busy.value = true; const result = await wardrobe.cleanupUnusedMedia(); notify(result.failed ? `清理了 ${result.removed} 份，${result.failed} 份没有成功，稍后再试` : `已清理 ${result.removed} 份`) } catch (e) { notify(messageOf(e)) } finally { busy.value = false; await refreshAudit() }
+}
+async function persist() { const ok = await requestPersistence(); notify(ok ? '已开启' : '浏览器没有同意，请定期备份') }
+onMounted(() => { void refreshAudit(); void loadConfig().then((on) => on && !account.session ? restoreSession().catch(() => false) : false) })
+
+/* ---- 添加到主屏幕 ---- */
+const installHint = computed(() => {
+  if (pwa.standalone || pwa.installed) return '已经添加，可以从桌面打开。'
+  if (!pwa.secure) return '当前地址不是 HTTPS，浏览器不允许添加。请用 HTTPS 地址打开。'
+  if (pwa.ios) return '在 Safari 里点分享按钮，选“添加到主屏幕”。'
+  return '在浏览器菜单里选“安装应用”或“添加到主屏幕”。'
 })
-async function install(){const outcome=await promptInstall();if(outcome==='accepted')notify('已添加到主屏幕');else if(outcome==='unavailable')notify('浏览器暂未提供安装入口，请使用浏览器菜单')}
-function exportCsv(){try{wardrobe.assertReal();downloadText(`衣序衣物清单-${dateKey()}.csv`,garmentsToCsv(wardrobe.snapshot()));notify('已导出衣物清单（不含照片）')}catch(e){notify(messageOf(e))}}
-async function persist(){const ok=await requestPersistence();notify(ok?'已启用持久存储':'浏览器没有同意持久存储，请定期导出备份')}
-function suggestedServer(){if(typeof location==='undefined'||location.port==='5173')return '';try{return validBaseUrl(location.origin)}catch{return ''}}
+async function install() { const outcome = await promptInstall(); if (outcome === 'accepted') notify('已添加到主屏幕'); else if (outcome === 'unavailable') notify('请用浏览器菜单里的“添加到主屏幕”') }
 </script>
 <template>
-  <view class="page-heading"><view><text class="title">我的小天地</text><text class="subtitle">偏好、素材和数据，都由你决定。</text></view></view>
-  <view class="profile-layout">
-    <view class="profile-column">
-      <view class="panel">
-        <view class="profile-identity"><view class="profile-avatar" aria-hidden="true">{{wardrobe.ui.data.settings.displayName.slice(0,1)||'衣'}}</view><view><text class="section-title">{{wardrobe.ui.data.settings.displayName||'我的私人衣橱'}}</text><text class="profile-motto">不是买更多，而是更喜欢已有的。</text></view></view>
-        <view class="field-grid"><view class="field"><text class="field-label">怎么称呼你</text><input v-model="name" class="field-input" maxlength="32" placeholder="选填昵称" aria-label="昵称" /></view><view class="field"><text class="field-label">今天的气温（选填，℃）</text><input v-model="temperature" class="field-input" type="number" placeholder="不填就按季节判断" aria-label="今天的气温" /></view></view>
-        <text class="panel-note temperature-note">气温只用于今天的推荐，明天起恢复按季节判断要不要加外套。</text>
-        <button class="secondary" @click="saveProfile">保存偏好</button>
-      </view>
-      <view class="panel">
-        <text class="section-title">连接服务</text>
-        <text class="panel-copy">衣橱无需服务器也能使用。连接你自己的服务后，可以登录账号使用云存储，也可以使用试穿（电脑关闭时，本地模型不可用）。</text>
-        <view class="field"><text class="field-label">服务地址</text><input v-model="server" class="field-input" maxlength="512" placeholder="https://你的服务地址" aria-label="试穿服务地址" /></view>
-        <view class="field"><text class="field-label">访问口令（试穿用；只登录账号时可以留空，也不是云厂商API Key）</text><input v-model="token" class="field-input" password maxlength="256" :placeholder="hasToken()?'本次运行已输入，可留空':'仅保存在本次运行内存，不写入备份'" aria-label="服务访问口令" /></view>
-        <button class="primary" :disabled="busy" @click="connect">{{busy?'连接中…':'保存并检查连接'}}</button>
-        <text v-if="connection" class="connection-note" role="status">{{connection}}</text>
-        <text class="panel-note">云厂商API Key只能配置在服务端。局域网本人素材使用HTTPS；手机上的localhost不是你的电脑。</text>
-      </view>
-      <AccountPanel />
+  <view class="profile" :class="{ inside: page }">
+    <view class="profile-list">
+      <PageBar title="我的" />
+      <button class="person" :class="{ active: shown.id === 'me' }" @click="open('me')">
+        <view class="avatar" aria-hidden="true"><text v-if="wardrobe.ui.data.settings.displayName">{{ wardrobe.ui.data.settings.displayName.slice(0, 1) }}</text><AppIcon v-else name="userFull" :size="28" tone="faint" /></view>
+        <view class="person-words"><text class="person-name">{{ wardrobe.ui.data.settings.displayName || '设置昵称' }}</text><view class="person-numbers"><text v-for="text in numbers" :key="text">{{ text }}</text></view></view>
+        <AppIcon name="right" :size="18" tone="faint" />
+      </button>
+      <view v-for="(group, i) in groups" :key="i" class="cells"><button v-for="item in group" :key="item.id" class="cell" :class="{ active: shown.id === item.id }" :aria-current="shown.id === item.id ? 'true' : undefined" @click="open(item.id)"><AppIcon :name="item.icon" :size="22" /><text class="cell-main">{{ item.name }}</text><text v-if="item.value" class="cell-value">{{ item.value }}</text><AppIcon name="right" :size="18" tone="faint" /></button></view>
     </view>
-    <view class="profile-column">
-      <view class="panel">
-        <text class="section-title">你的数据，你保管</text>
-        <text class="panel-copy">衣物和穿搭计划保存在本机。浏览器清理站点数据或卸载App可能清除照片，请定期导出备份。</text>
-        <button class="secondary" :disabled="wardrobe.ui.demo" @click="backupOpen=true">加密备份 / 恢复</button>
-        <view class="data-links"><button class="text-button" :disabled="wardrobe.ui.demo||isApp()" @click="exportCsv">导出衣物清单（CSV，不含照片）</button><button class="text-button" :disabled="wardrobe.ui.demo||isApp()" @click="csvImportOpen=true">从表格导入衣物（CSV）</button></view>
-        <text class="panel-note">{{isApp()?'原生文件备份需要安卓真机验证，当前不开放。':'浏览器版支持含照片的加密备份（分块加密，带进度条，可随时取消），一份备份最多含1GB照片和视频。'}}备份密码无法找回。</text>
+
+    <view class="profile-page">
+      <PageBar :title="shown.name" back="我的" @back="close" />
+      <view v-if="shown.id === 'me'" class="form">
+        <view class="field"><text class="field-label">昵称</text><input v-model="name" class="field-input" maxlength="32" placeholder="选填" aria-label="昵称" /></view>
+        <view class="field"><text class="field-label">今天的气温（℃）</text><input v-model="temperature" class="field-input" type="number" placeholder="不填就按季节判断" aria-label="今天的气温" /><text class="panel-note">只用于今天的推荐，明天自动清空。</text></view>
+        <button class="primary" @click="saveProfile">保存</button>
       </view>
-      <view class="panel">
-        <text class="section-title">存储与清理</text>
-        <text class="panel-copy">换掉衣物照片或删除衣物后，旧照片可能仍留在本机。这里可以清理没有被使用的照片，已保存的试穿结果不受影响。</text>
-        <template v-if="wardrobe.ui.demo"><text class="small muted">示例衣橱中不提供清理。</text></template><template v-else-if="audit"><view v-if="!isApp()&&pwa.persisted!==null" class="storage-row"><text>防止浏览器自动清除</text><text v-if="pwa.persisted" class="storage-value">已启用持久存储</text><button v-else class="text-button small" @click="persist">申请持久存储</button></view><view class="storage-row"><text>未使用的照片</text><text class="storage-value">{{audit.unused.length}} 份，{{formatBytes(audit.unusedBytes)}}</text></view><view v-if="audit.untrackedIds.length" class="storage-row"><text>未登记的残留文件</text><text class="storage-value">{{audit.untrackedIds.length}} 份</text></view><view v-if="usage" class="storage-row"><text>本站已用空间</text><text class="storage-value">{{formatBytes(usage.usage)}} / {{formatBytes(usage.quota)}}</text></view><button class="secondary" :disabled="busy||(!audit.unused.length&&!audit.untrackedIds.length)" @click="cleanup">{{audit.unused.length||audit.untrackedIds.length?'清理未使用照片':'没有可清理的照片'}}</button><text v-if="isApp()" class="panel-note">App端只清理衣橱记录里登记的照片；未登记文件的扫描需要真机验证后才开放。</text></template><text v-else class="small muted">暂时无法读取存储信息。</text>
+
+      <view v-else-if="shown.id === 'service'" class="form">
+        <text class="panel-copy">试穿在你自己的电脑上生成。在电脑上启动服务，再把地址和口令填到这里。</text>
+        <view class="field"><text class="field-label">服务地址</text><input v-model="server" class="field-input" maxlength="512" placeholder="https://" aria-label="试穿服务地址" /><text class="panel-note">手机上不能填 localhost，要填电脑在局域网里的 HTTPS 地址。</text></view>
+        <view class="field"><text class="field-label">访问口令</text><input v-model="token" class="field-input" password maxlength="256" :placeholder="hasToken() ? '已填写，不改就留空' : '启动服务时生成的那一串'" aria-label="服务访问口令" /><text class="panel-note">关闭页面后要重新填。云厂商的 API Key 不要填在这里。</text></view>
+        <button class="primary" :disabled="busy" @click="connect">{{ busy ? '连接中' : '保存并连接' }}</button>
+        <view v-if="connection" class="notice connection" :class="{ error: !connected }" role="status">{{ connection }}</view>
+        <view v-if="abilities.length" class="cells inset"><view v-for="a in abilities" :key="a.name" class="cell"><view class="cell-main"><text class="line">{{ a.name }}</text><text v-if="a.reason" class="line small muted">{{ a.reason }}</text></view><text class="cell-value">{{ a.ready ? '可用' : '不可用' }}</text></view></view>
       </view>
-      <view v-if="!isApp()" class="panel">
-        <text class="section-title">安装到手机</text>
-        <text class="panel-copy">安装后像普通App一样从桌面打开，没有网络时衣橱也能使用。照片仍只保存在这台设备的浏览器存储中。</text>
-        <button v-if="pwa.installable" class="secondary" @click="install">添加到主屏幕</button><text v-else class="small muted">{{installHint}}</text>
-        <text v-if="pwa.offlineReady" class="panel-note">离线打开已就绪。试穿服务仍需要网络和电脑在线。</text>
+
+      <AccountPanel v-else-if="shown.id === 'account'" class="form" />
+
+      <view v-else-if="shown.id === 'people'" class="form">
+        <text class="panel-copy">试穿时用的照片，只存在这台设备上。</text>
+        <view class="people"><view v-for="p in wardrobe.ui.data.people" :key="p.id" class="one"><view class="one-photo"><AssetImage v-if="p.kind === 'image'" :media-id="p.mediaId" :label="p.name" mode="aspectFill" /><AppIcon v-else name="video" :size="36" tone="muted" /></view><button class="text-button small danger-text" :aria-label="`删除${p.name}`" @click="deletePerson(p.id)">删除</button></view>
+          <button class="one-photo add-one" :disabled="busy" aria-label="添加照片" @click="addPerson"><AppIcon name="plus" :size="28" tone="muted" /></button></view>
       </view>
-      <view class="panel">
-        <text class="section-title">本人素材</text>
-        <text class="panel-copy">只保存已获得本人同意的素材。删除本机素材，不代表第三方服务已同步删除。</text>
-        <view v-for="p in wardrobe.ui.data.people" :key="p.id" class="storage-row"><text>{{p.name}}（{{p.kind==='image'?'照片':'视频'}}）</text><button class="text-button small" @click="deletePerson(p.id)">删除</button></view>
-        <text v-if="!wardrobe.ui.data.people.length" class="small muted">还没有本人素材，可到试衣间添加。</text>
+
+      <view v-else-if="shown.id === 'backup'" class="form">
+        <text class="panel-copy">{{ isApp() ? 'App 里暂时不能备份，请在浏览器版里导出。' : '衣服和照片只存在这台设备上。清理浏览器数据会把它们删掉，记得定期备份。' }}</text>
+        <template v-if="!isApp()">
+          <view class="field"><text class="field-label">备份密码</text><input v-model="password" class="field-input" password maxlength="128" placeholder="至少 10 个字符" aria-label="备份密码" /><text class="panel-note">备份里有私人照片，会用这个密码加密。密码忘了就打不开，也没有人能找回。</text></view>
+          <view class="actions"><button class="primary" :disabled="busy || wardrobe.ui.demo" @click="backup">{{ busy ? '处理中' : '导出备份' }}</button><button class="secondary" :disabled="busy || wardrobe.ui.demo" @click="restore">从备份恢复</button></view>
+          <view v-if="progress" class="notice progress"><view class="between row"><text>{{ progress.label }}</text><text class="small muted">{{ progress.percent }}%</text></view><view class="meter" role="progressbar" :aria-valuenow="progress.percent" aria-valuemin="0" aria-valuemax="100" aria-label="备份进度"><view class="meter-fill" :style="{ width: progress.percent + '%' }" /></view><button class="text-button small" aria-label="取消备份或恢复" @click="cancelBackup">取消</button></view>
+          <view class="cells inset"><button class="cell" :disabled="wardrobe.ui.demo" @click="exportCsv"><view class="cell-main"><text class="line">导出表格</text><text class="line small muted">CSV，不含照片</text></view><AppIcon name="right" :size="18" tone="faint" /></button><button class="cell" :disabled="wardrobe.ui.demo" @click="importCsv"><view class="cell-main"><text class="line">导入表格</text><text class="line small muted">一次添加很多件</text></view><AppIcon name="right" :size="18" tone="faint" /></button></view>
+        </template>
       </view>
-      <view class="panel">
-        <text class="section-title">关于试穿</text>
-        <text class="panel-copy">生成图与视频仅供视觉搭配参考，不保证尺码合身、真实垂坠或每一处花纹准确。原视频换装与图生动态是不同能力，会分别标记状态。</text>
+
+      <view v-else-if="shown.id === 'storage'" class="form">
+        <text v-if="wardrobe.ui.demo" class="panel-copy">示例衣橱不占空间。</text>
+        <template v-else-if="audit">
+          <view class="cells inset">
+            <view v-if="usage" class="cell"><text class="cell-main">已用空间</text><text class="cell-value">{{ formatBytes(usage.usage) }}，可用 {{ formatBytes(Math.max(0, usage.quota - usage.usage)) }}</text></view>
+            <view class="cell"><text class="cell-main">没用到的照片</text><text class="cell-value">{{ leftovers }} 份{{ audit.unusedBytes ? `，${formatBytes(audit.unusedBytes)}` : '' }}</text></view>
+            <view v-if="!isApp() && pwa.persisted !== null" class="cell"><view class="cell-main"><text class="line">防止浏览器自动清除</text></view><text v-if="pwa.persisted" class="cell-value">已开启</text><button v-else class="secondary small" @click="persist">开启</button></view>
+          </view>
+          <text class="panel-note">换掉照片或删除衣服以后，旧照片可能还留着。</text>
+          <button class="secondary clean" :disabled="busy || !leftovers" @click="cleanup">清理没用到的照片</button>
+        </template>
+        <text v-else class="panel-copy">暂时读不到存储信息。</text>
+      </view>
+
+      <view v-else-if="shown.id === 'install'" class="form">
+        <text class="panel-copy">添加以后可以像 App 一样从桌面打开，没有网络也能看衣橱。</text>
+        <button v-if="pwa.installable" class="primary" @click="install">添加到主屏幕</button><view v-else class="notice">{{ installHint }}</view>
+        <text v-if="pwa.offlineReady" class="panel-note">离线打开已经准备好。</text>
+      </view>
+
+      <view v-else class="form">
+        <text class="section-title">隐私</text><text class="panel-copy">不登录也能用。衣服、照片和计划存在这台设备上，只有生成试穿时，选中的图片才会发送到你自己的试穿服务。试穿失败不会改用云端服务，也不会自动付费。</text>
+        <text class="section-title">AI 试穿</text><text class="panel-copy">图片由模型生成，只能看搭配效果，不代表尺码、垂感和花纹。</text>
+        <text class="section-title">内置款式</text><text class="panel-copy">是画出来的示意图。去商店会打开京东、天猫、淘宝或亚马逊自己的页面，衣序不收佣金，也不知道你买了什么。</text>
       </view>
     </view>
   </view>
-  <CsvImportSheet v-if="csvImportOpen" @close="csvImportOpen=false" />
-  <ModalSheet v-if="backupOpen" title="加密备份与恢复" @close="backupOpen=false"><view class="notice">备份含私人照片，请使用至少10个字符的独立密码，不要和备份文件放在一起。文件校验通过前不会覆盖当前衣橱。</view><view class="field"><text class="field-label">备份密码</text><input v-model="password" class="field-input" password maxlength="128" placeholder="至少10个字符" aria-label="备份密码" /></view><text class="small muted">恢复已有备份时，输入创建它时使用的密码。一份备份最多含 1GB 照片和视频，大备份需要一些时间，可以随时取消。</text><view v-if="progress" class="backup-progress"><text class="small">{{progress.label}}</text><view class="meter" role="progressbar" :aria-valuenow="progress.percent" aria-valuemin="0" aria-valuemax="100" aria-label="备份进度"><view class="meter-fill" :style="{width:progress.percent+'%'}" /></view><view class="between row"><text class="small muted">{{progress.percent}}%</text><button class="text-button small" aria-label="取消备份或恢复" @click="cancelBackup">取消</button></view></view><template #footer><button class="secondary" :disabled="busy" @click="restore">选择文件恢复</button><button class="primary" :disabled="busy" @click="backup">{{busy?'处理中…':'导出加密备份'}}</button></template></ModalSheet>
 </template>
 <style scoped>
-.profile-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; align-items: start; }
-.profile-column { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
-.profile-identity { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
-.profile-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--rail); color: var(--white); font-size: 25px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.profile-motto { display: block; color: var(--muted); }
-.temperature-note { margin: -4px 0 16px; }
-.connection-note { display: block; margin-top: 14px; font-weight: 600; }
-.data-links { display: flex; flex-direction: column; align-items: flex-start; margin: 8px 0 0 -10px; }
-.storage-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 5px 0; border-top: 1px solid var(--line); }
-.storage-row:last-of-type { margin-bottom: 16px; }
-.storage-value { color: var(--muted); }
-.backup-progress { margin-top: 14px; padding: 12px 16px; background: var(--tile); border-radius: 6px; }
-@media (max-width: 960px) { .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 40px; } .profile-column { gap: 40px; } }
+.profile { display: grid; grid-template-columns: 300px minmax(0, 560px); gap: 0 56px; align-items: start; }
+.profile-list { position: sticky; top: 0; }
+.person { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px; border-radius: 12px; text-align: left; } .person:hover { background: var(--tile); }
+.avatar { width: 56px; height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--fill); font-size: 22px; font-weight: 600; }
+.person-words { flex: 1; min-width: 0; } .person-name { display: block; font-size: 18px; font-weight: 600; line-height: 1.4; } .person-numbers { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; color: var(--muted); }
+.profile-list .cells { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); border-radius: 0; } .profile-list .cell { padding: 0 12px; border-radius: 8px; } .profile-list .cell + .cell::before { display: none; } .profile-list .cell-value { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.active { background: var(--tile); }
+.form .field { max-width: 440px; } .line { display: block; }
+.inset { margin-top: 20px; background: var(--tile); } .inset .secondary { background: var(--white); }
+.connection { margin: 16px 0 0; } .progress { margin: 16px 0 0; } .clean { margin-top: 14px; }
+.form > .section-title { display: block; margin-top: 8px; } .form > .section-title + .panel-copy { margin-bottom: 18px; }
+.people { display: flex; flex-wrap: wrap; gap: 12px; } .one { width: 112px; text-align: center; } .one-photo { display: flex; align-items: center; justify-content: center; width: 112px; height: 150px; background: var(--tile); border-radius: 8px; overflow: hidden; }
+@media (max-width: 1100px) { .profile { grid-template-columns: 260px minmax(0, 1fr); gap: 0 32px; } }
+@media (max-width: 760px) {
+  .profile { display: block; }
+  .profile-page, .profile.inside .profile-list { display: none; }
+  .profile.inside .profile-page { display: block; animation: next-page .24s cubic-bezier(.2, 0, 0, 1); }
+  .profile-list { position: static; margin: 0 calc(-1 * var(--edge)) -100px; padding: 0 0 110px; min-height: 100vh; background: var(--page); }
+  .profile-list :deep(.page-bar) { margin: 0; }
+  .person { padding: 14px 16px 20px; border-radius: 0; background: var(--white); } .avatar { width: 60px; height: 60px; }
+  .profile-list .cells { margin: 10px 12px 0; padding: 0; border: 0; border-radius: 12px; } .profile-list .cell { padding: 0 12px 0 14px; border-radius: 0; } .profile-list .cell + .cell::before { display: block; left: 48px; }
+  .active { background: none; } .person.active { background: var(--white); }
+  .form { padding-top: 8px; } .form .field { max-width: none; } .form > .primary { width: 100%; } .form .actions > uni-button { flex: 1; }
+}
+@keyframes next-page { from { transform: translateX(30%); opacity: 0; } }
 </style>

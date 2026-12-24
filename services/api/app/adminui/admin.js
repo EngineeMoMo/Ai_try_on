@@ -149,17 +149,17 @@ async function users() {
       h('td', {}, `${bytes(e.used_bytes)} / ${bytes(e.quota_bytes)}`), h('td', {}, when(u.last_login_at)),
       h('td', {}, h('div', { class: 'row' },
         h('button', { on: { click: guard(async () => { await api(`/api/admin/users/${u.id}`, 'PATCH', { status: u.status === 'active' ? 'disabled' : 'active' }); reload() }) } }, u.status === 'active' ? '停用' : '启用'),
-        e.plan ? h('button', { class: 'danger', on: { click: guard(async () => { if (confirm(`收回 ${u.username} 的套餐「${e.plan.name}」？他在云端的数据不会被删除，只是不能再新增（有免费额度的除外）。`)) { await api(`/api/admin/users/${u.id}/revoke-plan`, 'POST'); toast('已收回套餐'); reload() } }) } }, '收回套餐') : null,
+        e.plan ? h('button', { class: 'danger', on: { click: guard(async () => { if (confirm(`收回 ${u.username} 的套餐「${e.plan.name}」？云端的数据不会删除，只是不能再新增（有免费额度的除外）。`)) { await api(`/api/admin/users/${u.id}/revoke-plan`, 'POST'); toast('已收回套餐'); reload() } }) } }, '收回套餐') : null,
         u.role === 'admin' ? null : h('button', { on: { click: guard(async () => {
           if (!confirm(`为 ${u.username} 生成一次性重置码？旧的重置码会作废。`)) return
           const r = await api(`/api/admin/users/${u.id}/reset-code`, 'POST')
           resetOut.hidden = false
           resetOut.replaceChildren(h('h2', {}, `${r.username} 的重置码（只显示这一次，1 小时内有效，只能用一次）`), h('pre', { class: 'codes' }, r.code),
-            h('p', { class: 'muted' }, '请通过私下渠道（当面、私信）交给本人。他在应用“账号”里点“忘记密码”，填用户名、这个码和新密码即可。重置不会影响他的“存储密码”。'),
+            h('p', { class: 'muted' }, '请当面或私信交给本人。在应用的“账号与云存储”里点“忘记密码”，填用户名、重置码和新密码。存储密码不受影响。'),
             h('button', { on: { click: () => navigator.clipboard && navigator.clipboard.writeText(r.code).then(() => toast('已复制')) } }, '复制'))
           resetOut.scrollIntoView()
         }) } }, '生成重置码'),
-        h('button', { on: { click: guard(async () => { const p = prompt(`给 ${u.username} 设置新密码（至少 10 位）。他的所有登录会退出。`); if (p) { await api(`/api/admin/users/${u.id}/password`, 'POST', { new_password: p }); toast('密码已重置') } }) } }, '重置密码'),
+        h('button', { on: { click: guard(async () => { const p = prompt(`给 ${u.username} 设置新密码（至少 10 位）。这个账号的所有登录都会退出。`); if (p) { await api(`/api/admin/users/${u.id}/password`, 'POST', { new_password: p }); toast('密码已重置') } }) } }, '重置密码'),
         h('button', { on: { click: guard(async () => { if (!planPick.value) throw new Error('还没有上架的套餐。'); const name = planPick.selectedOptions[0].textContent; if (confirm(`给 ${u.username} 开通「${name}」？这会记一笔已收款订单。`)) { await api(`/api/admin/users/${u.id}/grant`, 'POST', { plan_id: planPick.value, note: '管理员开通' }); toast('已开通'); reload() } }) } }, '开通所选套餐'),
         h('button', { on: { click: guard(async () => { const v = prompt('额度覆盖（MB）。留空表示取消覆盖：', u.quota_override_bytes != null ? String(u.quota_override_bytes / MB) : ''); if (v === null) return; await api(`/api/admin/users/${u.id}`, 'PATCH', v.trim() === '' ? { clear_quota_override: true } : { quota_override_mb: Number(v) }); reload() }) } }, '指定额度'))))
   })

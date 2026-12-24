@@ -31,7 +31,7 @@ export function createSubmissionJournal(storage: KeyValueStore, origin: string, 
     const raw = storage.get(source)
     if (!raw) return null
     const result = bodySchema.safeParse(JSON.parse(raw))
-    if (!result.success) throw new Error('待核对的请求记录损坏，请先核对服务器任务，不要重新生成。')
+    if (!result.success) throw new Error('上一次提交的记录损坏了。请先看试穿记录里有没有它，不要直接重新生成。')
     return result.data
   }
   const load = () => read(key)
@@ -39,11 +39,11 @@ export function createSubmissionJournal(storage: KeyValueStore, origin: string, 
   const checkLegacy = async (): Promise<Job | null> => {
     const legacy = read(legacyKey)
     if (!legacy) return null
-    if (!lookup) throw new Error('存在旧版待核对请求，请先在原账号核对；原记录已保留。')
+    if (!lookup) throw new Error('原来的账号还有一次没有确认的提交，请先登录那个账号恢复。')
     try {
       const existing = await lookup(legacy)
       if (!existing) {
-        if (load()) throw new Error('还有提交结果待核对，请先恢复原请求。')
+        if (load()) throw new Error('上一次提交还没有确认，请先点“恢复”。')
         storage.set(key, JSON.stringify(legacy))
         removeMatching(legacyKey, legacy)
       }
@@ -58,7 +58,7 @@ export function createSubmissionJournal(storage: KeyValueStore, origin: string, 
     try {
       const job = await send(body)
       if (!job || typeof job.id !== 'string' || !job.id || job.mode !== body.mode || job.provider_id !== body.provider_id || typeof job.status !== 'string') {
-        throw new Error('服务未返回有效任务，已保留原请求编号，请先恢复原请求。')
+        throw new Error('服务没有确认这次提交，请点“恢复”，不会重复生成。')
       }
       removeMatching(key, body)
       return job
@@ -72,9 +72,9 @@ export function createSubmissionJournal(storage: KeyValueStore, origin: string, 
     load,
     hasLegacy: () => storage.get(legacyKey) !== null,
     async submit(body: SubmissionBody): Promise<Job> {
-      if (load()) throw new Error('还有提交结果待核对，请先恢复原请求。')
-      if (await checkLegacy()) throw new Error('已找到当前账号的旧版请求，请先核对原任务，避免重复生成。')
-      if (load()) throw new Error('还有提交结果待核对，请先恢复原请求。')
+      if (load()) throw new Error('上一次提交还没有确认，请先点“恢复”。')
+      if (await checkLegacy()) throw new Error('找到了旧版本留下的提交，请先点“恢复”，免得重复生成。')
+      if (load()) throw new Error('上一次提交还没有确认，请先点“恢复”。')
       const parsed = bodySchema.parse(body)
       // Commit the exact request before sending. A timeout must never create a new request ID.
       storage.set(key, JSON.stringify(parsed))
@@ -88,7 +88,7 @@ export function createSubmissionJournal(storage: KeyValueStore, origin: string, 
         if (existing && legacy) { removeMatching(legacyKey, legacy); return existing }
         const migrated = load()
         if (migrated) return deliver(migrated, true)
-        throw new Error('当前账号没有待恢复的请求；旧版记录仍需在原账号核对。')
+        throw new Error('这个账号没有要恢复的提交，请登录原来的账号再恢复。')
       }
       return deliver(body, true)
     },
@@ -96,12 +96,12 @@ export function createSubmissionJournal(storage: KeyValueStore, origin: string, 
 }
 export function submissionJournal() {
   const origin = validBaseUrl(wardrobe.ui.data.settings.serverUrl)
-  if (account.session && !account.me?.user.id) throw new Error('请等待账号信息加载完成后再核对或提交。')
+  if (account.session && !account.me?.user.id) throw new Error('账号还没有加载完，请稍后再试。')
   const identity = account.session ? `account:${account.me!.user.id}` : 'household'
   const authorization = authHeader().Authorization
   const assertIdentity = () => {
     const current = account.session ? `account:${account.me?.user.id}` : 'household'
-    if (validBaseUrl(wardrobe.ui.data.settings.serverUrl) !== origin || current !== identity || authHeader().Authorization !== authorization) throw new Error('账号或服务已更换，请回到原账号恢复请求。')
+    if (validBaseUrl(wardrobe.ui.data.settings.serverUrl) !== origin || current !== identity || authHeader().Authorization !== authorization) throw new Error('账号或服务换过了，请回到原来的账号再恢复。')
   }
   return createSubmissionJournal(platformStorage, origin, body => {
     assertIdentity()

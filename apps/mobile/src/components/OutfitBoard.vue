@@ -19,9 +19,9 @@ const pieces = computed(() => {
   </view>
 </template>
 <style scoped>
-.outfit-board { position: relative; width: 100%; aspect-ratio: 1.36; background: var(--tile); border-radius: 6px; overflow: hidden; }
+.outfit-board { position: relative; width: 100%; aspect-ratio: 1.12; background: var(--tile); border-radius: 12px; overflow: hidden; }
+.outfit-board.compact { aspect-ratio: 1.2; border-radius: 8px; }
 .outfit-piece { position: absolute; }
 .outfit-piece :deep(.cloth) { padding: 0; }
-.board-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); }
-@media (max-width: 760px) { .outfit-board { aspect-ratio: 1.2; } .outfit-board.compact { aspect-ratio: 1.3; } }
+.board-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; font-size: 14px; color: var(--muted); }
 </style>

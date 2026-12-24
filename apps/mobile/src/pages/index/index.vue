@@ -1,77 +1,113 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { onBackPress } from '@dcloudio/uni-app'
 import { wardrobe } from '../../stores/wardrobe'
-import { OCCASIONS } from '../../domain/schema'
-import { dateKey } from '../../domain/outfits'
+import type { Outfit } from '../../domain/schema'
+import { closeTop } from '../../platform/back'
+import { ride } from '../../platform/motion'
 import { notify, messageOf } from '../../platform/utils'
-import AppIcon from '../../components/AppIcon.vue'
-import BrandMark from '../../components/BrandMark.vue'
-import BrowsePage from '../browse/BrowsePage.vue'
-import TodayPage from '../today/TodayPage.vue'
-import WardrobePage from '../wardrobe/WardrobePage.vue'
-import FittingPage from '../fitting/FittingPage.vue'
-import StudioPage from '../studio/StudioPage.vue'
+import { adding } from '../../stores/adding'
 import { addToStudio, openInStudio } from '../../stores/studio'
 import { account, loadConfig, paymentReturn, restoreSession, takePaymentReturn } from '../../platform/account'
-import UserAgreement from '../../components/UserAgreement.vue'
 import { wireVault } from '../../platform/vaultSync'
 import { network, OFFLINE_TEXT, watchNetwork } from '../../platform/network'
+import type { IconName } from '../../components/icons'
+import AppIcon from '../../components/AppIcon.vue'
+import BrandMark from '../../components/BrandMark.vue'
+import CsvImportSheet from '../../components/CsvImportSheet.vue'
+import GarmentEditor from '../../components/GarmentEditor.vue'
+import GarmentView from '../../components/GarmentView.vue'
+import LinkSheet from '../../components/LinkSheet.vue'
+import SaveLookSheet from '../../components/SaveLookSheet.vue'
+import ScheduleSheet from '../../components/ScheduleSheet.vue'
+import UndoBar from '../../components/UndoBar.vue'
+import UserAgreement from '../../components/UserAgreement.vue'
+import BrowsePage from '../browse/BrowsePage.vue'
+import FittingPage from '../fitting/FittingPage.vue'
 import PlannerPage from '../planner/PlannerPage.vue'
 import ProfilePage from '../profile/ProfilePage.vue'
-import GarmentEditor from '../../components/GarmentEditor.vue'
-import ModalSheet from '../../components/ModalSheet.vue'
-import OutfitBoard from '../../components/OutfitBoard.vue'
-const tabs=[{id:'today',name:'今天',icon:'sun'},{id:'wardrobe',name:'衣橱',icon:'wardrobe'},{id:'fitting',name:'试衣间',icon:'mirror'},{id:'browse',name:'挑衣服',icon:'tag'},{id:'planner',name:'计划',icon:'calendar'},{id:'profile',name:'我的',icon:'user'}]
-/** Five places fit at the bottom of a phone. The calendar is at the top there, and every day of the week on the start page leads to it. */
-const phoneTabs=tabs.filter(item=>item.id!=='planner')
-const plannerDay=ref(''),browsePiece=ref('')
-const fittingMode=ref<'studio'|'ai'>('studio')
-const tab=ref('today'),collection=ref<'owned'|'wishlist'>('owned'),editing=ref(''),fittingGarment=ref(''),composing=ref(false),composedIds=ref<string[]>([]),outfitName=ref(''),scheduling=ref(''),planDate=ref(dateKey()),planOccasion=ref<typeof OCCASIONS[number]>('通勤')
-const scheduledOutfit=computed(()=>wardrobe.ui.data.outfits.find(o=>o.id===scheduling.value))
-onMounted(()=>{watchNetwork();takePaymentReturn();if(paymentReturn.state)tab.value='profile';wireVault();void wardrobe.initialize().then(async()=>{if(await loadConfig())await restoreSession().catch(()=>false)})})
-/** Opened from another page with one day, or one piece, already chosen. */
-function planDay(day:string){navigate('planner');plannerDay.value=day}
-function showPiece(id:string){navigate('browse');browsePiece.value=id}
-function navigate(value:string){plannerDay.value='';browsePiece.value='';if(value==='wishlist'){collection.value='wishlist';tab.value='wardrobe'}else{tab.value=value;if(value==='wardrobe')collection.value='owned'}if(typeof window!=='undefined')window.scrollTo({top:0,behavior:'instant' as ScrollBehavior})}
-function fitting(id:string){editing.value='';fittingGarment.value=id;fittingMode.value='ai';navigate('fitting')}
-function studioWith(ids:string[]){editing.value='';openInStudio(ids);fittingMode.value='studio';navigate('fitting')}
-function studioAdd(id:string){editing.value='';addToStudio(id);fittingMode.value='studio';navigate('fitting')}
-function studioOutfit(id:string){const outfit=wardrobe.ui.data.outfits.find(o=>o.id===id);if(!outfit)return;openInStudio(outfit.garmentIds,outfit);fittingMode.value='studio';navigate('fitting')}
-function compose(ids:string[]){composedIds.value=[...ids];outfitName.value='';composing.value=true}
-function saveOutfit(){try{const outfit=wardrobe.createOutfit(composedIds.value,outfitName.value);composing.value=false;notify('搭配已收藏');scheduling.value=outfit.id}catch(e){notify(messageOf(e))}}
-function schedule(id:string){scheduling.value=id;planDate.value=dateKey();planOccasion.value=wardrobe.ui.data.outfits.find(o=>o.id===id)?.occasion??'通勤'}
-function savePlan(){try{wardrobe.schedule(scheduling.value,planDate.value,planOccasion.value);scheduling.value='';notify('已加入穿搭计划');navigate('planner')}catch(e){notify(messageOf(e))}}
+import StudioPage from '../studio/StudioPage.vue'
+import TodayPage from '../today/TodayPage.vue'
+import WardrobePage from '../wardrobe/WardrobePage.vue'
+
+interface Tab { id: string, name: string, icon: IconName, on: IconName }
+const tabs: Tab[] = [
+  { id: 'today', name: '今天', icon: 'home', on: 'homeFull' }, { id: 'wardrobe', name: '衣橱', icon: 'hanger', on: 'hangerFull' }, { id: 'fitting', name: '试衣间', icon: 'shirt', on: 'shirtFull' },
+  { id: 'browse', name: '挑衣服', icon: 'bag', on: 'bagFull' }, { id: 'planner', name: '计划', icon: 'calendar', on: 'calendarFull' }, { id: 'profile', name: '我的', icon: 'user', on: 'userFull' },
+]
+/** Five places fit at the bottom of a phone. The calendar is one step into 今天 there. */
+const phoneTabs = tabs.filter((item) => item.id !== 'planner')
+const tab = ref('today'), collection = ref<'owned' | 'wishlist'>('owned')
+const phoneTab = computed(() => tab.value === 'planner' ? 'today' : tab.value)
+const plannerDay = ref(''), profilePage = ref(''), fittingMode = ref<'studio' | 'ai'>('studio'), fittingGarment = ref('')
+/** What lies over the page: one piece to look at (with its neighbours), its form, a look to be saved, a look to be planned. */
+const viewing = ref<{ id: string, list: string[] } | null>(null), editing = ref(''), composing = ref<string[] | null>(null), scheduling = ref<{ id: string, day: string } | null>(null)
+
+onMounted(() => { watchNetwork(); takePaymentReturn(); if (paymentReturn.state) { tab.value = 'profile'; profilePage.value = 'account' } wireVault(); void wardrobe.initialize().then(async () => { if (await loadConfig()) await restoreSession().catch(() => false) }) })
+onBackPress(() => closeTop())
+
+const toTop = (behavior: ScrollBehavior) => { if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior }) }
+function navigate(value: string) {
+  viewing.value = null; plannerDay.value = ''; profilePage.value = value === 'service' ? 'service' : ''
+  if (value === 'wishlist') { collection.value = 'wishlist'; tab.value = 'wardrobe' } else if (value === 'service') tab.value = 'profile'; else { tab.value = value; if (value === 'wardrobe') collection.value = 'owned' }
+  toTop('instant')
+}
+/** The tab one is on already brings the page back to its beginning. */
+function pressTab(id: string) { if (tab.value !== id) navigate(id); else { profilePage.value = ''; toTop(ride()) } }
+const schedule = (id: string, day = '') => { scheduling.value = { id, day } }
+const planDay = (day: string) => { navigate('planner'); plannerDay.value = day }
+const open = (id: string, list: string[] = []) => { viewing.value = { id, list } }
+const edit = (id: string) => { viewing.value = null; editing.value = id }
+function toStudio(change: () => void) { change(); fittingMode.value = 'studio'; navigate('fitting') }
+const studioWith = (ids: string[]) => toStudio(() => openInStudio(ids))
+const studioAdd = (id: string) => toStudio(() => addToStudio(id))
+function studioOutfit(id: string) { const outfit = wardrobe.ui.data.outfits.find((o) => o.id === id); if (outfit) toStudio(() => openInStudio(outfit.garmentIds, outfit)) }
+function fitting(id: string) { fittingGarment.value = id; fittingMode.value = 'ai'; navigate('fitting') }
+function saveOutfit(name: string, occasion: Outfit['occasion'], next: string) {
+  try { const outfit = wardrobe.createOutfit(composing.value ?? [], name, occasion); composing.value = null; notify('搭配已保存'); if (next === 'plan') schedule(outfit.id) } catch (e) { notify(messageOf(e)) }
+}
+function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'today') navigate('wardrobe'); editing.value = id } }
 </script>
 <template>
   <UserAgreement v-if="account.session && account.agreement && !account.agreement.accepted_at" :key="account.session.token + account.agreement.version" :agreement="account.agreement" :username="account.session.username" />
-  <view v-else class="app-shell">
-  <view v-if="!network.online" class="offline-banner" role="status"><text>{{OFFLINE_TEXT}}</text></view>
-  <view v-if="wardrobe.ui.demo" class="demo-banner"><text>正在看示例衣橱，里面的衣服和记录都不是真的。</text><button @click="wardrobe.endDemo()">返回我的衣橱</button></view>
-  <view class="app-header"><view class="header-inner">
-    <button class="brand" aria-label="衣序，回到今天" @click="navigate('today')"><BrandMark /></button>
-    <view class="main-nav"><button v-for="item in tabs" :key="item.id" class="nav-item" :class="[{active:tab===item.id},`nav-${item.id}`]" :aria-current="tab===item.id?'page':undefined" @click="navigate(item.id)"><view v-if="item.id==='profile'" class="nav-face" aria-hidden="true">{{wardrobe.ui.data.settings.displayName.slice(0,1)||'衣'}}</view><text>{{item.name}}</text></button></view>
-    <button class="header-plan" :aria-current="tab==='planner'?'page':undefined" @click="navigate('planner')"><AppIcon name="calendar" :size="20" /><text>计划</text></button>
-  </view></view>
-  <view class="workspace"><view class="main">
-    <view v-if="!wardrobe.ui.initialized" class="loading">正在打开衣橱…</view>
-    <view v-else-if="wardrobe.ui.loadingError" class="notice error first-notice">{{wardrobe.ui.loadingError}}</view>
-    <template v-else>
-      <view v-if="wardrobe.ui.notice" class="notice warning first-notice">{{wardrobe.ui.notice}}</view>
-      <TodayPage v-if="tab==='today'" @navigate="navigate" @edit="editing=$event" @piece="showPiece" @studio="studioWith" @schedule="schedule" @plan="planDay" />
-      <WardrobePage v-else-if="tab==='wardrobe'" :initial-collection="collection" @edit="editing=$event" @compose="compose" @studio="studioWith" @navigate="navigate" />
-      <template v-else-if="tab==='fitting'"><view class="tabs mode-tabs"><button class="tab" :class="{active:fittingMode==='studio'}" :aria-pressed="fittingMode==='studio'" @click="fittingMode='studio'">搭配台</button><button class="tab" :class="{active:fittingMode==='ai'}" :aria-pressed="fittingMode==='ai'" @click="fittingMode='ai'">AI 试穿</button></view><StudioPage v-if="fittingMode==='studio'" @schedule="schedule" @navigate="navigate" @ai="fittingMode='ai'" /><FittingPage v-else :initial-garment-id="fittingGarment" @navigate="navigate" /></template>
-      <BrowsePage v-else-if="tab==='browse'" :key="browsePiece" :initial-piece="browsePiece" @navigate="navigate" @studio="studioAdd" @fitting="fitting" @edit="editing=$event" />
-      <PlannerPage v-else-if="tab==='planner'" :key="plannerDay" :initial-date="plannerDay" @navigate="navigate" @schedule="schedule" @studio="studioOutfit" />
-      <ProfilePage v-else />
-    </template>
-  </view></view>
-  <view class="bottom-nav"><button v-for="item in phoneTabs" :key="item.id" :class="{active:tab===item.id}" :aria-label="item.name" :aria-current="tab===item.id?'page':undefined" @click="navigate(item.id)"><AppIcon :name="item.icon" :size="23" :tone="tab===item.id?'rail':'muted'" /><text>{{item.name}}</text></button></view>
-  <GarmentEditor v-if="editing&&wardrobe.ui.data.garments.some(g=>g.id===editing)" :id="editing" @close="editing=''" @fitting="fitting" @studio="studioWith" />
-  <ModalSheet v-if="composing" title="给这套搭配起个名字" @close="composing=false"><OutfitBoard :garment-ids="composedIds" compact /><view class="field" style="margin-top:20px"><text class="field-label">搭配名称</text><input v-model="outfitName" class="field-input" maxlength="80" placeholder="如 周末的轻松感" aria-label="搭配名称" /></view><text class="small muted">保存的是衣物组合，不是 AI 生成的试穿照片。</text><template #footer><button class="secondary" @click="composing=false">取消</button><button class="primary" @click="saveOutfit">收藏搭配</button></template></ModalSheet>
-  <ModalSheet v-if="scheduling" title="安排哪天穿？" @close="scheduling=''"><OutfitBoard :garment-ids="scheduledOutfit?.garmentIds||[]" compact /><text class="section-title" style="display:block;margin:16px 0">{{scheduledOutfit?.name}}</text><view class="field-grid"><view class="field"><text class="field-label">日期</text><picker mode="date" :value="planDate" @change="planDate=$event.detail.value"><view class="field-select">{{planDate}}</view></picker></view><view class="field"><text class="field-label">场景</text><picker :range="OCCASIONS" :value="OCCASIONS.indexOf(planOccasion)" @change="planOccasion=OCCASIONS[Number($event.detail.value)]??'日常'"><view class="field-select">{{planOccasion}}</view></picker></view></view><text class="small muted">安排只记录计划，穿过以后再标记，穿着次数才会更新。</text><template #footer><button class="secondary" @click="scheduling=''">稍后安排</button><button class="primary" @click="savePlan">加入穿搭计划</button></template></ModalSheet>
+  <view v-else class="app-shell" :style="{ '--banner': `${(wardrobe.ui.demo ? 44 : 0) + (network.online ? 0 : 36)}px` }">
+    <view class="side">
+      <button class="brand" aria-label="衣序，回到今天" @click="pressTab('today')"><view class="brand-wide"><BrandMark /></view><view class="brand-small"><BrandMark mark :height="40" /></view></button>
+      <view class="main-nav"><button v-for="item in tabs" :key="item.id" class="nav-item" :class="{ active: tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined" @click="pressTab(item.id)"><AppIcon :name="tab === item.id ? item.on : item.icon" /><text>{{ item.name }}</text></button></view>
+    </view>
+    <view class="workspace">
+      <view v-if="!network.online" class="offline-banner" role="status"><text>{{ OFFLINE_TEXT }}</text></view>
+      <view v-if="wardrobe.ui.demo" class="demo-banner"><text>这是示例衣橱，改动不会保存</text><button @click="wardrobe.endDemo()">退出示例</button></view>
+      <view class="main">
+        <view v-if="!wardrobe.ui.initialized" class="loading">正在打开衣橱…</view>
+        <view v-else-if="wardrobe.ui.loadingError" class="notice error first-notice">{{ wardrobe.ui.loadingError }}</view>
+        <template v-else>
+          <view v-if="wardrobe.ui.notice" class="notice warning first-notice">{{ wardrobe.ui.notice }}</view>
+          <TodayPage v-if="tab === 'today'" @navigate="navigate" @open="open" @added="added" @studio="studioWith" @schedule="schedule" @plan="planDay" />
+          <WardrobePage v-else-if="tab === 'wardrobe'" :initial-collection="collection" @open="open" @added="added" @compose="composing = $event" @studio="studioWith" @navigate="navigate" />
+          <template v-else-if="tab === 'fitting'">
+            <StudioPage v-if="fittingMode === 'studio'" @mode="fittingMode = $event" @open="open" @schedule="schedule" @navigate="navigate" />
+            <FittingPage v-else :initial-garment-id="fittingGarment" @mode="fittingMode = $event" @navigate="navigate" />
+          </template>
+          <BrowsePage v-else-if="tab === 'browse'" @open="open" @added="added" @navigate="navigate" />
+          <PlannerPage v-else-if="tab === 'planner'" :key="plannerDay" :initial-date="plannerDay" @navigate="navigate" @schedule="schedule" @studio="studioOutfit" />
+          <ProfilePage v-else v-model:page="profilePage" />
+        </template>
+      </view>
+    </view>
+    <view class="bottom-nav"><button v-for="item in phoneTabs" :key="item.id" :class="{ active: phoneTab === item.id }" :aria-label="item.name" :aria-current="phoneTab === item.id ? 'page' : undefined" @click="pressTab(item.id)"><AppIcon :name="phoneTab === item.id ? item.on : item.icon" :tone="phoneTab === item.id ? 'ink' : 'muted'" /><text>{{ item.name }}</text></button></view>
+
+    <GarmentView v-if="viewing" :id="viewing.id" :list="viewing.list" @close="viewing = null" @edit="edit" @studio="studioAdd" @fitting="fitting" @outfit="studioOutfit" />
+    <GarmentEditor v-if="editing && wardrobe.ui.data.garments.some((g) => g.id === editing)" :id="editing" @close="editing = ''" />
+    <SaveLookSheet v-if="composing" :garment-ids="composing" @close="composing = null" @save="saveOutfit" />
+    <ScheduleSheet v-if="scheduling" :outfit-id="scheduling.id" :day="scheduling.day" @close="scheduling = null" @done="(day) => { scheduling = null; planDay(day) }" />
+    <LinkSheet v-if="adding.sheet === 'link'" @close="adding.sheet = ''" @added="added" />
+    <CsvImportSheet v-if="adding.sheet === 'table'" @close="adding.sheet = ''" />
+    <UndoBar />
   </view>
 </template>
 <style scoped>
-.mode-tabs { margin-top: 14px; }
-.first-notice { margin-top: 28px; }
+.first-notice { margin-top: 16px; }
+.brand-small { display: none; }
+@media (max-width: 1180px) { .brand-wide { display: none; } .brand-small { display: block; } }
 </style>

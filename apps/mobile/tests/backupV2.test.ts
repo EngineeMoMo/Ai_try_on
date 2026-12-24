@@ -98,14 +98,14 @@ describe('加密备份 v2：分块', () => {
     const forged = new Uint8Array(8 + heavy.length + (good.length - 8 - length))
     forged.set(good.subarray(0, 8)); forged.set(heavy, 8); forged.set(good.subarray(8 + length), 8 + heavy.length)
     new DataView(forged.buffer).setUint32(4, heavy.length, false)
-    await expect(stageRestore(new Blob([forged as BlobPart]), password, {}, w.sinks)).rejects.toThrow('头部无效')
+    await expect(stageRestore(new Blob([forged as BlobPart]), password, {}, w.sinks)).rejects.toThrow('来自更新的版本')
   })
   it('素材与记录不一致、示例衣橱、短密码：不生成坏备份', async () => {
     const w = world([1000]); w.blobs.set('m0', new Blob([new Uint8Array(999)], { type: 'image/jpeg' }))
-    await expect(buildBackup(w.state, password, {}, { read: w.read })).rejects.toThrow('大小与记录不一致')
+    await expect(buildBackup(w.state, password, {}, { read: w.read })).rejects.toThrow('和记录对不上')
     const demo = world([10]); demo.state.media[0]!.storage = 'bundled'
     await expect(buildBackup(demo.state, password, {}, { read: demo.read })).rejects.toThrow('示例衣橱')
-    await expect(buildBackup(world([10]).state, 'short', {}, { read: async () => new Blob([]) })).rejects.toThrow('至少10')
+    await expect(buildBackup(world([10]).state, 'short', {}, { read: async () => new Blob([]) })).rejects.toThrow('至少 10')
   })
   it('超过 1GB 的素材：生成前就拒绝，不去读文件', async () => {
     const w = world([10]); w.state.media[0]!.size = MAX_MEDIA_BYTES + 1

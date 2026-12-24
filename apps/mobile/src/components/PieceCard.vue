@@ -5,7 +5,7 @@ import { CATEGORIES } from '../domain/schema'
 import { wardrobe } from '../stores/wardrobe'
 import GarmentImage from './GarmentImage.vue'
 
-/** A piece to choose from. It lies on its tile like the clothes one owns, and says so when it is already kept. */
+/** A built-in piece to choose. It says so when it is already kept. */
 const props = defineProps<{ item: CatalogItem }>()
 defineEmits<{ open: [] }>()
 const garment = computed(() => catalogGarment(props.item))
@@ -16,7 +16,9 @@ const kept = computed(() => keptPiece(wardrobe.ui.data.garments, props.item.id))
   <button class="piece-card" @click="$emit('open')">
     <view class="garment-picture"><GarmentImage :garment="garment" /><text v-if="kept" class="availability-tag">{{ kept.collection === 'owned' ? '已在衣橱' : '想买' }}</text></view>
     <text class="garment-name">{{ item.name }}</text>
-    <view class="garment-meta"><text class="color-dot" :style="{ background: item.colorHex }" /><text>{{ item.color }}{{ kind }}</text></view>
+    <view class="garment-meta"><text>{{ item.color }}{{ kind }}</text></view>
   </button>
 </template>
-<style scoped>.piece-card { display: block; width: 100%; min-width: 0; text-align: left; }</style>
+<style scoped>
+.piece-card { display: block; width: 100%; min-width: 0; text-align: left; } .garment-picture { transition: transform .15s; } .piece-card:active .garment-picture { transform: scale(.97); }
+</style>

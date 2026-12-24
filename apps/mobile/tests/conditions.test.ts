@@ -44,8 +44,8 @@ describe('气温只用当天填的', () => {
   it('没填气温时按季节决定外套，说明里不出现温度', () => {
     const wearing = (day: string) => { const s = suggestOutfit(demoState(), 0, day); return { coat: s.garments.some((g) => g.category === 'outerwear'), text: s.highlights.join() } }
     expect(wearing('2026-07-15').coat).toBe(false)
-    expect(wearing('2026-12-23')).toMatchObject({ coat: true, text: expect.stringContaining('冬季天冷，加了一件') })
-    expect(wearing('2026-10-10').text).toContain('秋季早晚偏凉')
+    expect(wearing('2026-12-23')).toMatchObject({ coat: true, text: expect.stringContaining('天冷，加外套') })
+    expect(wearing('2026-10-10').text).toContain('早晚凉，加外套')
     for (const day of ['2026-07-15', '2026-10-10', '2026-12-23']) expect(wearing(day).text).not.toContain('℃')
   })
   it('填了气温就按气温：冬天的暖和日子不加外套，夏天的冷天加', () => {
@@ -76,9 +76,9 @@ describe('打开着的应用', () => {
   it('搭配台的季节和冷热提醒也跟着日历走', () => {
     vi.setSystemTime(new Date('2026-12-23T10:00:00'))
     const state = demoState(); state.garments[0]!.seasons = ['秋']
-    expect(reviewLook(state, { top: 'demo-garment-0', bottom: 'demo-garment-3' }).notes).toEqual(expect.arrayContaining(['「蓝色条纹衬衫」不是冬季的衣服。', '冬季天冷，可以加一件外套。']))
+    expect(reviewLook(state, { top: 'demo-garment-0', bottom: 'demo-garment-3' }).notes).toEqual(expect.arrayContaining(['「蓝色条纹衬衫」不是冬季的衣服', '天冷，可以加一件外套']))
     vi.setSystemTime(new Date('2026-07-15T10:00:00'))
-    expect(reviewLook(state, { outer: 'demo-garment-6' }).notes).toContain('夏季天热，外套可能偏热。')
+    expect(reviewLook(state, { outer: 'demo-garment-6' }).notes).toContain('天热，穿外套可能热')
   })
 })
 

@@ -17,36 +17,16 @@ describe('一套颜色', () => {
     for (const [name, value] of Object.entries(PALETTE)) expect(tokens.get(name), name).toBe(value.toUpperCase())
   })
   it('文字和底色的对比都够（WCAG AA，4.5 : 1）', () => {
-    const pairs = [['ink', 'white'], ['ink', 'tile'], ['ink', 'tape'], ['ink', 'tape-soft'], ['muted', 'white'], ['muted', 'tile'], ['rail', 'white'], ['rail', 'tile'], ['white', 'rail'], ['danger', 'white'], ['success', 'white'], ['warn-ink', 'tape-soft']] as const
+    const pairs = [['ink', 'white'], ['ink', 'tile'], ['ink', 'fill'], ['ink', 'page'], ['white', 'ink'], ['muted', 'white'], ['muted', 'tile'], ['muted', 'fill'], ['muted', 'page'], ['brand', 'white'], ['brand', 'tile'], ['white', 'brand'], ['success', 'white'], ['warn-ink', 'warn-soft'], ['ink', 'error-soft']] as const
     for (const [text, ground] of pairs) expect(contrast(text, ground), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
   })
+  it('用到的样式变量都有定义', () => {
+    const known = new Set(sources.flatMap((file) => [...read(file).matchAll(/--([a-z-]+)'?:/g)].map((m) => m[1]!)))
+    for (const file of sources) expect([...read(file).matchAll(/var\(--([a-z-]+)\)/g)].map((m) => m[1]!).filter((name) => !known.has(name)), file).toEqual([])
+  })
   it('旧版的颜色没有残留', () => {
-    for (const file of sources) expect(read(file).match(/#(172337|287565|344b9b|566479|a9374b|e3e8ef|e6ebf8|f8fafc)\b/gi), file).toBeNull()
+    for (const file of sources) expect(read(file).match(/#(172337|287565|344b9b|566479|a9374b|e3e8ef|e6ebf8|f8fafc|16243a|1d2f57|2b6e54|53627a|6b4a08|8794a8|b3293d|dfe5ea|e4eaf3|e9b73b|eef2f5|fbf3dd)\b/gi), file).toBeNull()
   })
-})
-
-describe('标题字体', () => {
-  it('每个标题用到的字，字体文件里都有（改过标题后要重新运行 tools/assets/create-title-font.py）', () => {
-    const has = new Set(read('static/fonts/yixu-title.txt'))
-    // The same places as in create-title-font.py.
-    const places = [/class="(?:[\w-]+ )*(?:title|empty-title|modal-title|look-title|canvas-title)(?: [\w-]+)*"[^>]*>(.*?)<\/(?:text|view)>/gs, /<ModalSheet\b[^>]*?\btitle="([^"]*)"/gs, /:title="([^"]*)"/gs]
-    let titles = 0
-    for (const file of sources.filter((name) => name.endsWith('.vue'))) for (const place of places) for (const [, text] of read(file).matchAll(place)) {
-      titles++
-      expect([...text!].filter((c) => c.codePointAt(0)! >= 0x2e80 && !has.has(c)).join(''), `${file}: ${text}`).toBe('')
-    }
-    expect(titles).toBeGreaterThan(20)
-    for (const c of '0123456789年月日') expect(has.has(c), c).toBe(true)
-  })
-  it('官网和手册的标题也一样', () => {
-    const site = fileURLToPath(new URL('../../../site/', import.meta.url)), has = new Set(readFileSync(`${site}assets/fonts/yixu-title.txt`, 'utf8'))
-    for (const page of ['index.html', 'manual/index.html']) {
-      const titles = [...readFileSync(site + page, 'utf8').matchAll(/<h[12]\b[^>]*>(.*?)<\/h[12]>/gs)].map(([, text]) => text!)
-      expect(titles.length, page).toBeGreaterThan(5)
-      for (const text of titles) expect([...text].filter((c) => c.codePointAt(0)! >= 0x2e80 && !has.has(c)).join(''), `${page}: ${text}`).toBe('')
-    }
-  })
-  it('字体文件和它的许可放在一起', () => { expect(read('static/fonts/OFL.txt')).toContain('SIL OPEN FONT LICENSE') })
 })
 
 describe('文字的写法', () => {

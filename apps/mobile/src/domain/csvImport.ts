@@ -54,7 +54,7 @@ export function detectDelimiter(text: string): string {
 export function parseCsv(text: string, delimiter = detectDelimiter(text)): { rows: string[][], lines: number[] } {
   const rows: string[][] = [], lines: number[] = []
   let row: string[] = [], cell = '', quoted = false, line = 1, rowLine = 1
-  const endCell = () => { if (cell.length > MAX_CELL) throw new Error(`第 ${rowLine} 行有一个单元格过长（超过 ${MAX_CELL} 个字符），文件可能不是衣物清单。`); row.push(cell); cell = '' }
+  const endCell = () => { if (cell.length > MAX_CELL) throw new Error(`第 ${rowLine} 行有一个单元格过长（超过 ${MAX_CELL} 个字符），文件可能不是衣服清单。`); row.push(cell); cell = '' }
   const endRow = () => {
     endCell()
     if (row.some((c) => c !== '')) { rows.push(row); lines.push(rowLine) } // lines holding only delimiters (empty spreadsheet rows) are skipped
@@ -148,7 +148,7 @@ export function planGarmentImport(text: string, existing: WardrobeState, makeId:
   })
   if (!column.has('name')) { plan.fatal = `第一行需要有“名称”这一列。现在的第一行是：${header.slice(0, 6).map(clean).join('、') || '（空）'}。可以先“下载导入模板”，照着填。`; return plan }
   const body = parsed.rows.slice(1)
-  if (body.length === 0) { plan.fatal = '只有表头，没有衣物行。'; return plan }
+  if (body.length === 0) { plan.fatal = '只有表头，没有衣服。'; return plan }
   if (body.length > MAX_IMPORT_ROWS) { plan.fatal = `一次最多导入 ${MAX_IMPORT_ROWS} 行，这个文件有 ${body.length} 行，请分成几份。`; return plan }
   plan.rows = body.length
   const get = (row: string[], field: Field): string => { const at = column.get(field); return at === undefined ? '' : clean(row[at] ?? '') }
@@ -188,7 +188,7 @@ export function planGarmentImport(text: string, existing: WardrobeState, makeId:
     const occasions: Garment['occasions'] = []
     for (const piece of get(row, 'occasions').split(/[\s,，、;；/|]+/).filter(Boolean)) {
       const match = OCCASIONS.find((o) => o === piece)
-      if (!match) warn(`场景“${piece.slice(0, 20)}”不认识（可用：${OCCASIONS.join('、')}），已忽略。`)
+      if (!match) warn(`场合“${piece.slice(0, 20)}”不认识（可用：${OCCASIONS.join('、')}），已忽略。`)
       else if (!occasions.includes(match)) occasions.push(match)
     }
 
@@ -243,8 +243,8 @@ export function planGarmentImport(text: string, existing: WardrobeState, makeId:
 export function importTemplateCsv(): string {
   const cell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
   const examples: Array<Record<string, string>> = [
-    { 名称: '示例：白衬衫', 类别: '上装', 颜色: '白色', 季节: '春/夏/秋', 场景: '通勤/日常', 标签: '基础款/面试', 状态: '可穿', 清单: '已有衣橱', 购物状态: '已买入', 品牌: '某品牌', 尺码: 'M', 价格: '199', 收纳位置: '衣柜左侧', 喜欢: '是', 备注: '备注可以留空' },
-    { 名称: '示例：牛仔外套', 类别: '外套', 颜色: '蓝色', 季节: '春/秋', 场景: '日常/出游', 标签: '周末', 状态: '可穿', 清单: '想买清单', 购物状态: '考虑中', 尺码: 'L', 商品链接: 'https://example.com/item' },
+    { 名称: '示例：白衬衫', 类别: '上装', 颜色: '白色', 季节: '春/夏/秋', 场合: '通勤/日常', 标签: '基础款/面试', 状态: '可穿', 清单: '已有衣橱', 购物状态: '已买入', 品牌: '某品牌', 尺码: 'M', 价格: '199', 收纳位置: '衣柜左侧', 喜欢: '是', 备注: '备注可以留空' },
+    { 名称: '示例：牛仔外套', 类别: '外套', 颜色: '蓝色', 季节: '春/秋', 场合: '日常/出游', 标签: '周末', 状态: '可穿', 清单: '想买清单', 购物状态: '考虑中', 尺码: 'L', 商品链接: 'https://example.com/item' },
   ]
   return '﻿' + [CSV_HEADER.map((h) => cell(h)).join(','), ...examples.map((e) => CSV_HEADER.map((h) => cell(e[h] ?? '')).join(','))].join('\r\n') + '\r\n'
 }

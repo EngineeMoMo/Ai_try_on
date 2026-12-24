@@ -206,7 +206,7 @@ def create_app(settings: Settings | None = None, providers: Providers | None = N
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError):
         # Pydantic's default response can echo user inputs; never echo tokens or payloads.
-        return JSONResponse(status_code=422, content={'detail': {'code': 'invalid_request', 'message': '请求字段或格式无效，请检查素材、类别及任务参数。'}})
+        return JSONResponse(status_code=422, content={'detail': {'code': 'invalid_request', 'message': '提交的内容不对，请重新选择后再试。'}})
 
     app.include_router(accounts_api.build_router())
     app.include_router(admin_api.build_router())
@@ -245,7 +245,7 @@ def create_app(settings: Settings | None = None, providers: Providers | None = N
             while chunk := await file.read(1024 * 1024):
                 data.extend(chunk)
                 if len(data) > limit:
-                    problem(413, 'media_too_large', '素材超过大小限制。')
+                    problem(413, 'media_too_large', '文件太大了。')
         finally:
             await file.close()
         if kind == 'person_video':

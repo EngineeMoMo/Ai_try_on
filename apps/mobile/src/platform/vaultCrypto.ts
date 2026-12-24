@@ -25,7 +25,7 @@ export class WrongSecret extends Error { constructor(message = '存储密码不�
 export class CorruptData extends Error { constructor(message = '云端的数据无法解密：可能被改动或损坏。') { super(message) } }
 
 function random(length: number): Uint8Array {
-  if (typeof crypto === 'undefined' || !crypto.getRandomValues) throw new Error('此环境没有安全随机数来源，无法使用云存储。')
+  if (typeof crypto === 'undefined' || !crypto.getRandomValues) throw new Error('这个浏览器不支持加密，不能使用云存储。')
   return crypto.getRandomValues(new Uint8Array(length))
 }
 const kek = (secret: string, salt: Uint8Array, iterations: number) => pbkdf2Async(sha256, text.encode(secret.normalize('NFKC')), salt, { c: iterations, dkLen: 32 })

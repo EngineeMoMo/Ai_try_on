@@ -63,9 +63,10 @@ function pool(ctx: Context): Garment[] {
 
 export interface Suggestion {
   garments: Garment[]
+  /** Only when there is nothing to suggest: what to do about it. */
   reason: string
   incomplete: boolean
-  /** Short, factual notes on why these pieces were picked (at most three). */
+  /** Why these pieces were picked, as a few words each (at most three). They are shown as labels, so no sentences. */
   highlights: string[]
 }
 
@@ -107,17 +108,17 @@ export function suggestOutfit(state: WardrobeState, offset = 0, today = dateKey(
     const pairs = base.length === 2 ? colorCompatibility(base[0]!, base[1]!) : null
     const resting = garments.map((g) => ({ g, since: sinceWorn(ctx, g) })).filter(({ g }) => isResting(ctx, g))
       .sort((a, b) => (a.since === null ? -1 : b.since === null ? 1 : b.since - a.since))[0]
-    if (resting) highlights.push(`「${resting.g.name}」${idleLabel({ daysSince: resting.since } as GarmentUsage)}，今天让它出场。`)
-    if (pairs !== null && pairs >= 2) highlights.push(`${base[0]!.color}与${base[1]!.color}搭配稳妥，不容易出错。`)
-    else if (pairs === 1) highlights.push(base[0]!.color === base[1]!.color ? '同色系搭配，看起来干净统一。' : '色调接近，整体比较协调。')
-    else if (pairs !== null && pairs < 0) highlights.push('这两件颜色对比较强，不喜欢可以换一套。')
-    if (outerwear) highlights.push(`${temperature !== null ? `气温 ${temperature}℃` : cold ? '冬季天冷' : `${season}季早晚偏凉`}，加了一件${outerwear.name}。`)
-    else if (cold) highlights.push(`${temperature !== null ? `气温 ${temperature}℃ 偏低` : '冬季天冷'}，但衣橱里没有可穿的外套。`)
+    if (resting) highlights.push(`${resting.g.name}${idleLabel({ daysSince: resting.since } as GarmentUsage)}`)
+    if (pairs !== null && pairs >= 2) highlights.push(`${base[0]!.color}配${base[1]!.color}`)
+    else if (pairs === 1) highlights.push(base[0]!.color === base[1]!.color ? '同色系' : '颜色接近')
+    else if (pairs !== null && pairs < 0) highlights.push('颜色对比强')
+    if (outerwear) highlights.push(`${temperature !== null ? `${temperature}℃` : cold ? '天冷' : '早晚凉'}，加外套`)
+    else if (cold) highlights.push(`${temperature !== null ? `${temperature}℃` : '天冷'}，没有可穿的外套`)
     const recentlyWorn = [...ctx.worn.values()].some((d) => daysBetween(d, today) <= 3)
-    if (recentlyWorn && garments.every((g) => (sinceWorn(ctx, g) ?? 99) > 3)) highlights.push('避开了最近三天穿过的衣物。')
+    if (recentlyWorn && garments.every((g) => (sinceWorn(ctx, g) ?? 99) > 3)) highlights.push('最近三天没穿过')
   }
   return {
     garments, incomplete, highlights: highlights.slice(0, 3),
-    reason: garments.length ? `从可穿衣物中挑选，优先${season}季与${occasion}场景，并减少近期重复。` : '先添加几件这个季节常穿的衣服，再试着组合一套。',
+    reason: garments.length ? '' : `没有${season}季能穿的衣服，先添加几件，或看看是不是在洗护、收起来了。`,
   }
 }
