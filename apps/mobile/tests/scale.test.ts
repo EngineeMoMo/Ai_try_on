@@ -15,7 +15,7 @@ function bigWardrobe(count: number, wears = count * 4): WardrobeState {
     s.garments.push(garmentSchema.parse({
       id: `g${i}`, name: `衣物${i}`, category: CATEGORIES[i % CATEGORIES.length]!.id, mediaId: `m${i}`, color: color.name, colorHex: color.hex,
       seasons: [SEASONS[i % 4]!, SEASONS[(i + 1) % 4]!], occasions: [OCCASIONS[i % OCCASIONS.length]!], availability: i % 17 === 0 ? 'laundry' : 'ready',
-      collection: i % 11 === 0 ? 'wishlist' : 'owned', shoppingStatus: 'purchased', accessory: 'other', cutout: null, brand: '品牌', size: 'M', price: 100 + i, location: '衣柜', note: '', productUrl: '', tags: [],
+      collection: i % 11 === 0 ? 'wishlist' : 'owned', shoppingStatus: 'purchased', accessory: 'other', cutout: null, brand: '品牌', size: 'M', price: 100 + i, location: '衣柜', note: '', productUrl: '', catalogId: '', tags: [],
       favorite: i % 7 === 0, createdAt: now, updatedAt: now,
     } satisfies Garment))
   }

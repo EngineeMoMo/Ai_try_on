@@ -1,7 +1,7 @@
 import { reactive, watch } from 'vue'
 import type { MediaAsset } from '../domain/schema'
 import { wardrobe } from '../stores/wardrobe'
-import { isApp, readBlob, saveBlob, persistAppFile, removeMedia } from './media'
+import { appPath, isApp, photoForUpload, saveBlob, persistAppFile, removeMedia } from './media'
 import { friendlyNetworkError } from './network'
 
 export type TryOnMode = 'photo_tryon'|'video_tryon'|'image_to_video'
@@ -75,8 +75,8 @@ export async function request<T>(path:string,method:'GET'|'POST'|'PUT'|'DELETE'=
 }
 export async function upload(asset:MediaAsset,kind:string):Promise<RemoteMedia>{
   const url=`${base()}/api/media`,header=auth()
-  if(isApp())return new Promise((resolve,reject)=>uni.uploadFile({url,filePath:asset.path,name:'file',formData:{kind},header,timeout:60000,success:(r)=>{let data:unknown;try{data=JSON.parse(r.data)}catch{reject(new Error('上传返回的数据无法读取。'));return}if(r.statusCode>=200&&r.statusCode<300)resolve(data as RemoteMedia);else reject(new Error(errorText(data,r.statusCode)))},fail:()=>reject(new Error('素材上传失败，请检查网络。'))}))
-  const form=new FormData();form.append('kind',kind);form.append('file',await readBlob(asset),asset.mime.startsWith('video/')?'video.mp4':'photo.jpg')
+  if(isApp())return new Promise((resolve,reject)=>uni.uploadFile({url,filePath:asset.storage==='bundled'?plus.io.convertLocalFileSystemURL(appPath(asset)):asset.path,name:'file',formData:{kind},header,timeout:60000,success:(r)=>{let data:unknown;try{data=JSON.parse(r.data)}catch{reject(new Error('上传返回的数据无法读取。'));return}if(r.statusCode>=200&&r.statusCode<300)resolve(data as RemoteMedia);else reject(new Error(errorText(data,r.statusCode)))},fail:()=>reject(new Error('素材上传失败，请检查网络。'))}))
+  const form=new FormData();form.append('kind',kind);form.append('file',await photoForUpload(asset),asset.mime.startsWith('video/')?'video.mp4':'photo.jpg')
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000)
   try{const response=await fetch(url,{method:'POST',headers:header,body:form,signal:controller.signal});const data=await response.json();if(!response.ok)throw new Error(errorText(data,response.status));return data as RemoteMedia}catch(e){throw friendlyNetworkError(e)}finally{clearTimeout(timer)}
 }

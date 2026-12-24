@@ -110,7 +110,7 @@ async function show(id) {
   const current = () => version === viewVersion && token === session?.token
   tab = id; renderTabs()
   const view = $('#view'); view.replaceChildren(h('p', { class: 'muted' }, '加载中…'))
-  try { const content = await VIEWS[id](); if (current()) view.replaceChildren(...content) }
+  try { const content = await VIEWS[id](); if (current()) view.replaceChildren(...content.filter(Boolean)) }
   catch (error) { if (current()) view.replaceChildren(h('p', { class: 'error' }, error.message)) }
   if (current()) view.focus({ preventScroll: true })
 }
@@ -123,7 +123,7 @@ async function overview() {
   return [
     h('h1', {}, '概览'),
     h('div', { class: 'grid' }, stat('用户', `${o.active_users} / ${o.users}`), stat('管理员', o.admins), stat('待处理订单', o.pending_orders), stat('已收款订单', o.paid_orders), stat('套餐数', o.plans), stat('服务器存储占用', bytes(o.storage_used_bytes))),
-    h('p', { class: 'muted' }, `服务器存储：${o.settings.storage_enabled ? '已开启' : '未开启'} · 注册方式：${{ closed: '关闭', invite: '凭邀请码', open: '开放' }[o.settings.registration]} · ${o.settings.storage_paid_required ? '需要购买套餐' : '有免费额度'}`),
+    h('p', { class: 'muted' }, `服务器存储：${o.settings.storage_enabled ? '已开启' : '未开启'}，注册方式：${{ closed: '关闭', invite: '凭邀请码', open: '开放' }[o.settings.registration]}，${o.settings.storage_paid_required ? '需要购买套餐' : '有免费额度'}`),
     o.pending_orders ? h('p', {}, h('button', { class: 'primary', on: { click: () => show('orders') } }, `去处理 ${o.pending_orders} 个订单`)) : null,
   ]
 }
@@ -145,7 +145,7 @@ async function users() {
     const e = u.entitlement
     return h('tr', {},
       h('td', {}, u.username, ' ', u.role === 'admin' ? h('span', { class: 'pill' }, '管理员') : null, u.status === 'disabled' ? h('span', { class: 'pill bad' }, '已停用') : null),
-      h('td', {}, STATE[e.state] || e.state, e.plan ? h('div', { class: 'muted' }, `${e.plan.name} · 到期 ${e.plan_expires_at ? when(e.plan_expires_at) : '永久'}`) : null),
+      h('td', {}, STATE[e.state] || e.state, e.plan ? h('div', { class: 'muted' }, `${e.plan.name}，到期 ${e.plan_expires_at ? when(e.plan_expires_at) : '永久'}`) : null),
       h('td', {}, `${bytes(e.used_bytes)} / ${bytes(e.quota_bytes)}`), h('td', {}, when(u.last_login_at)),
       h('td', {}, h('div', { class: 'row' },
         h('button', { on: { click: guard(async () => { await api(`/api/admin/users/${u.id}`, 'PATCH', { status: u.status === 'active' ? 'disabled' : 'active' }); reload() }) } }, u.status === 'active' ? '停用' : '启用'),
@@ -154,7 +154,7 @@ async function users() {
           if (!confirm(`为 ${u.username} 生成一次性重置码？旧的重置码会作废。`)) return
           const r = await api(`/api/admin/users/${u.id}/reset-code`, 'POST')
           resetOut.hidden = false
-          resetOut.replaceChildren(h('h3', {}, `${r.username} 的重置码（只显示这一次，1 小时内有效，只能用一次）`), h('pre', { class: 'codes' }, r.code),
+          resetOut.replaceChildren(h('h2', {}, `${r.username} 的重置码（只显示这一次，1 小时内有效，只能用一次）`), h('pre', { class: 'codes' }, r.code),
             h('p', { class: 'muted' }, '请通过私下渠道（当面、私信）交给本人。他在应用“账号”里点“忘记密码”，填用户名、这个码和新密码即可。重置不会影响他的“存储密码”。'),
             h('button', { on: { click: () => navigator.clipboard && navigator.clipboard.writeText(r.code).then(() => toast('已复制')) } }, '复制'))
           resetOut.scrollIntoView()
@@ -163,7 +163,7 @@ async function users() {
         h('button', { on: { click: guard(async () => { if (!planPick.value) throw new Error('还没有上架的套餐。'); const name = planPick.selectedOptions[0].textContent; if (confirm(`给 ${u.username} 开通「${name}」？这会记一笔已收款订单。`)) { await api(`/api/admin/users/${u.id}/grant`, 'POST', { plan_id: planPick.value, note: '管理员开通' }); toast('已开通'); reload() } }) } }, '开通所选套餐'),
         h('button', { on: { click: guard(async () => { const v = prompt('额度覆盖（MB）。留空表示取消覆盖：', u.quota_override_bytes != null ? String(u.quota_override_bytes / MB) : ''); if (v === null) return; await api(`/api/admin/users/${u.id}`, 'PATCH', v.trim() === '' ? { clear_quota_override: true } : { quota_override_mb: Number(v) }); reload() }) } }, '指定额度'))))
   })
-  return [h('h1', {}, '用户'), newUser, search, resetOut, h('p', { class: 'muted' }, '“开通所选套餐”使用下面选中的套餐：', planPick), h('table', {}, h('thead', {}, h('tr', {}, ...['用户', '套餐状态', '已用 / 额度', '最近登录', '操作'].map((t) => h('th', {}, t)))), h('tbody', {}, ...rows)), rows.length ? null : h('p', { class: 'muted' }, '没有找到用户。')]
+  return [h('h1', {}, '用户'), newUser, search, resetOut, h('label', { class: 'pick' }, '“开通所选套餐”用哪个套餐', planPick), h('table', {}, h('thead', {}, h('tr', {}, ...['用户', '套餐状态', '已用 / 额度', '最近登录', '操作'].map((t) => h('th', {}, t)))), h('tbody', {}, ...rows)), rows.length ? null : h('p', { class: 'muted' }, '没有找到用户。')]
 }
 
 // ---- money -------------------------------------------------------------------------------------------------------
@@ -201,7 +201,7 @@ async function orders() {
     h('td', {}, o.status === 'pending' ? h('div', { class: 'row' },
       h('button', { class: 'primary', style: 'margin:0', disabled: !!o.snapshot_legacy, on: { click: guard(async () => { if (confirm(`确认已收到 ${o.username} 的款项并开通「${o.plan_name}」？`)) { await api(`/api/admin/orders/${o.id}/confirm`, 'POST'); toast('已开通'); reload() } }) } }, o.snapshot_legacy ? '请核对后重新开通' : '确认收款并开通'),
       h('button', { on: { click: guard(async () => { await api(`/api/admin/orders/${o.id}/reject`, 'POST'); reload() }) } }, '拒绝'))
-      : o.status === 'paid' && !o.refunded_at ? h('button', { class: 'danger', on: { click: guard(async () => { if (confirm(`记录「${o.username} · ${o.plan_name}」已退款，并收回这个订单开通的套餐时长？（退款本身请在 Stripe 后台或线下完成；用户在云端的数据不会被删除。）`)) { const r = await api(`/api/admin/orders/${o.id}/refund`, 'POST'); toast(r.outcome === 'manual_review' ? '已记录退款；历史权益缺少可信快照，请人工核对并调整，尚未自动收回' : r.outcome === 'plan_changed' ? '已记录退款（当前套餐属于后续开通，未改动当前权益）' : '已记录退款并收回套餐'); reload() } }) } }, '标记退款并收回套餐') : '—')))
+      : o.status === 'paid' && !o.refunded_at ? h('button', { class: 'danger', on: { click: guard(async () => { if (confirm(`记录 ${o.username} 的「${o.plan_name}」已退款，并收回这个订单开通的套餐时长？（退款本身请在 Stripe 后台或线下完成；用户在云端的数据不会被删除。）`)) { const r = await api(`/api/admin/orders/${o.id}/refund`, 'POST'); toast(r.outcome === 'manual_review' ? '已记录退款；历史权益缺少可信快照，请人工核对并调整，尚未自动收回' : r.outcome === 'plan_changed' ? '已记录退款（当前套餐属于后续开通，未改动当前权益）' : '已记录退款并收回套餐'); reload() } }) } }, '标记退款并收回套餐') : '—')))
   return [h('h1', {}, '订单'), h('table', {}, h('thead', {}, h('tr', {}, ...['时间', '用户', '套餐', '来源', '备注', '状态', '操作'].map((t) => h('th', {}, t)))), h('tbody', {}, ...rows)), rows.length ? null : h('p', { class: 'muted' }, '还没有订单。')]
 }
 
@@ -215,7 +215,7 @@ async function codes() {
     if (f.get('expires_days')) body.expires_days = Number(f.get('expires_days'))
     if (kind === 'redeem') body.plan_id = f.get('plan_id')
     const { codes: made } = await api('/api/admin/codes', 'POST', body)
-    out.replaceChildren(h('h3', {}, '新生成的码（只显示这一次，请复制保存）'), h('pre', { class: 'codes' }, made.join('\n')), h('button', { on: { click: () => navigator.clipboard && navigator.clipboard.writeText(made.join('\n')).then(() => toast('已复制')) } }, '复制全部'))
+    out.replaceChildren(h('h2', {}, '新生成的码（只显示这一次，请复制保存）'), h('pre', { class: 'codes' }, made.join('\n')), h('button', { on: { click: () => navigator.clipboard && navigator.clipboard.writeText(made.join('\n')).then(() => toast('已复制')) } }, '复制全部'))
     toast('已生成')
   }) } },
   kind === 'redeem' ? h('label', {}, '套餐', h('select', { name: 'plan_id' }, ...planList.plans.filter((p) => p.active).map((p) => h('option', { value: p.id }, p.name)))) : null,
@@ -247,10 +247,10 @@ async function settings() {
   field('free_quota_mb', '免费额度（MB，仅在“不需要购买套餐”时生效）', h('input', { name: 'free_quota_mb', type: 'number', min: 0, value: s.free_quota_mb })),
   field('grace_days', '套餐过期后的宽限天数（宽限期内只能读取、不能新增，仍可续费；本系统不会自动删除用户的服务器数据）', h('input', { name: 'grace_days', type: 'number', min: 0, max: 3650, value: s.grace_days })),
   field('max_blob_mb', '单张照片（加密后）大小上限（MB）', h('input', { name: 'max_blob_mb', type: 'number', min: 1, max: 200, value: s.max_blob_mb })),
-  h('h3', { class: 'wide' }, '在线支付（Stripe）'),
+  h('h2', { class: 'wide' }, '在线支付（Stripe）'),
   check('payments_enabled', '开启在线支付（还需要服务端配置好下面的密钥和公开地址；关闭后用户只能线下付款或兑换码）', s.payments_enabled),
   h('p', { class: 'muted wide' }, `密钥不在这里设置，由服务端的 Docker secret 或环境变量提供（YIXU_STRIPE_SECRET_KEY、YIXU_STRIPE_WEBHOOK_SECRET、YIXU_PUBLIC_URL）。当前：API 密钥 ${secrets.stripe_secret_key ? '已配置' : '未配置'}，Webhook 签名密钥 ${secrets.stripe_webhook_secret ? '已配置' : '未配置'}，公开地址 ${secrets.public_url ? '已配置' : '未配置'}。整体状态：${secrets.payments_ready ? '可以收款' : '尚未就绪（三项齐全且公开地址是 https 才行）'}。在 Stripe 后台添加 Webhook，地址填 ${location.origin}/api/payments/stripe/webhook ，事件选 checkout.session.completed、checkout.session.async_payment_succeeded、checkout.session.expired、charge.refunded（全额退款时自动收回套餐）。这个地址必须能被 Stripe 从公网访问。`),
-  h('h3', { class: 'wide' }, '存储位置'),
+  h('h2', { class: 'wide' }, '存储位置'),
   field('backend', '新上传的照片放在哪里（已经上传的不会自动搬家，见部署手册的“迁移”）', h('select', { name: 'backend' }, ...[['local', '这台服务器的磁盘'], ['s3', 'S3 兼容云存储（AWS S3、阿里云 OSS、腾讯云 COS、Cloudflare R2、MinIO……）']].map(([v, l]) => h('option', { value: v, selected: s.backend === v }, l)))),
   field('s3_endpoint', '云存储地址（https://…，不含存储桶和路径）', h('input', { name: 's3_endpoint', value: s.s3_endpoint, maxlength: 200, placeholder: 'https://s3.amazonaws.com' })),
   field('s3_region', '区域', h('input', { name: 's3_region', value: s.s3_region, maxlength: 40, placeholder: 'us-east-1' })),
@@ -272,8 +272,8 @@ async function audit() {
 
 async function operations() {
   const data = await api('/api/admin/operations')
-  const summary = (title, queue) => h('p', {}, `${title}：${queue.count} 项 · 最老 ${Math.floor(queue.oldest_age_seconds / 60)} 分钟（${when(queue.oldest_at)}）。最多显示前 100 项。`)
-  const jobRows = data.unknown_jobs.items.map((job) => h('li', {}, `${job.id} · ${job.owner} · ${job.provider_id} `,
+  const summary = (title, queue) => h('p', {}, `${title}：${queue.count} 项，最老 ${Math.floor(queue.oldest_age_seconds / 60)} 分钟（${when(queue.oldest_at)}）。最多显示前 100 项。`)
+  const jobRows = data.unknown_jobs.items.map((job) => h('li', {}, `${job.id}，${job.owner}，${job.provider_id} `,
     h('button', { on: { click: guard(async () => {
       if (job.has_remote) await api(`/api/admin/jobs/${encodeURIComponent(job.id)}/resume-status`, 'POST')
       else {
@@ -287,7 +287,7 @@ async function operations() {
       }
       await reload()
     }) } }, job.has_remote ? '恢复原任务状态查询' : '核对并终结')))
-  const paymentRows = data.payments.items.map((event) => h('li', {}, `${event.id} · 订单 ${event.order_id || '待匹配'} · ${event.result || '等待处理'} · 重试 ${event.attempts} 次 `,
+  const paymentRows = data.payments.items.map((event) => h('li', {}, `${event.id}，订单 ${event.order_id || '待匹配'}，${event.result || '等待处理'}，重试 ${event.attempts} 次 `,
     event.status === 'processed' ? h('button', { on: { click: guard(async () => {
       const note = prompt('先在支付后台完成核实、退款或其他必要处理，再填写处理凭据（至少 5 字）。这里只记录处理结果，不会转账或补发权益。')
       if (!note) return
@@ -297,7 +297,7 @@ async function operations() {
   return [h('h1', {}, '异常处理'),
     h('button', { on: { click: guard(async () => { const result = await api('/api/admin/operations/retry', 'POST'); toast(`已删除 ${result.deletions.deleted} 项，支付对账完成 ${result.payments_processed} 项；未到重试时间的文件继续等待。`); await reload() }) } }, '重试到期删除与支付对账'),
     h('h2', {}, '未知生成任务'), summary('待核对', data.unknown_jobs), h('ul', {}, ...jobRows),
-    h('h2', {}, '文件删除'), summary('待删除', data.deletions), h('ul', {}, ...data.deletions.items.map((item) => h('li', {}, `${item.id} · ${item.backend} · 失败 ${item.attempts} 次 · 下次 ${when(item.retry_at)}`))),
+    h('h2', {}, '文件删除'), summary('待删除', data.deletions), h('ul', {}, ...data.deletions.items.map((item) => h('li', {}, `${item.id}，${item.backend}，失败 ${item.attempts} 次，下次 ${when(item.retry_at)}`))),
     h('h2', {}, '支付异常'), summary('待处理', data.payments), h('p', { class: 'muted' }, '停用账号收款、金额不符及部分退款需要核实，确认前不会补发权益。'), h('ul', {}, ...paymentRows),
     h('h2', {}, '未完成上传'), summary('待上传', data.pending_uploads), h('p', { class: 'muted' }, '超过一小时的上传预留会自动清理。照片缺失或超过限制的详细提示显示在用户的云存储面板。')]
 }

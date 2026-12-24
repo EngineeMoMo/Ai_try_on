@@ -1,7 +1,7 @@
+"""Simple garment drawings the browser tests photograph onto beds and tables (apps/mobile/e2e/cutout.e2e.ts). What the app itself shows comes from create-catalogue.py."""
 from pathlib import Path
-import html
 
-ROOT = Path(__file__).resolve().parents[2] / 'apps' / 'mobile' / 'src' / 'static' / 'demo'
+ROOT = Path(__file__).resolve().parents[2] / 'apps' / 'mobile' / 'e2e' / 'fixtures' / 'garments'
 ROOT.mkdir(parents=True, exist_ok=True)
 PREFIX = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 460"><defs><filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#34405A" flood-opacity=".13"/></filter><linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="COLOR1"/><stop offset="1" stop-color="COLOR2"/></linearGradient><pattern id="stripe" width="13" height="13" patternUnits="userSpaceOnUse"><rect width="13" height="13" fill="#ECF1F8"/><rect width="6" height="13" fill="#92ABC8"/></pattern></defs>'''
 items = {

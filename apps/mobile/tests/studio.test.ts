@@ -56,7 +56,7 @@ describe('穿上与取下', () => {
     const s = state()
     const look = lookFromIds(['demo-garment-7', 'demo-garment-3', 'demo-garment-0', 'demo-garment-9', 'demo-garment-6'], s.garments)
     expect(lookIds(look)).toEqual(['demo-garment-9', 'demo-garment-6', 'demo-garment-0', 'demo-garment-3', 'demo-garment-7'])
-    expect(lookGarments(look, s.garments).map((x) => x.name)[0]).toBe('玫瑰红羊毛围巾')
+    expect(lookGarments(look, s.garments).map((x) => x.name)[0]).toBe('蓝灰格纹围巾')
   })
   it('从已保存的搭配还原：未知编号被跳过；同部位冲突时后者生效', () => {
     const s = state()

@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>衣序 · 私人衣橱，把喜欢的衣服穿进每一天</title>
-  <meta name="description" content="衣序是一个私人衣橱：拍照存衣服，搭配成套，排进日历，记下穿过的，再看看哪些该多穿。照片和记录默认只留在你自己的设备里。">
-  <meta name="theme-color" content="#2b3f86">
-  <link rel="icon" type="image/png" href="assets/icon.png">
+  <title>衣序，把喜欢的衣服穿起来</title>
+  <meta name="description" content="衣序是一个私人衣橱：拍照存衣服，搭配成套，排进日历，记下穿过的。没拍照也能先用内置款式试穿。照片和记录默认只留在你自己的设备里。">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -14,9 +15,10 @@
 <a class="skip" href="#main">跳到正文</a>
 <header class="bar">
   <div class="bar-inner">
-    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="32" height="32"><span>衣序</span></a>
+    <a class="brand" href="./"><img src="assets/wordmark.svg" alt="衣序" width="408" height="200"></a>
     <nav aria-label="主导航">
       <a href="#flow">功能</a>
+      <a href="#pieces">内置款式</a>
       <a href="#privacy">数据与隐私</a>
       <a href="#status">现状</a>
       <a href="#start">开始使用</a>
@@ -27,173 +29,213 @@
 
 <main id="main">
   <div class="wrap">
-    <section class="hero" aria-labelledby="top">
-      <h1 id="top">把喜欢的衣服，穿进每一天</h1>
-      <p class="hero-lead">衣序是一个私人衣橱。拍下衣服存起来，搭配成一套，排进日历，穿过就记一笔，过阵子再看看哪些该多穿。照片和记录默认只留在你自己的设备里。</p>
-      <div class="status">
-        <span class="seal" aria-hidden="true">开发版</span>
-        <p><strong>目前是家庭自用的开发版。</strong>衣橱、搭配、日历和统计已经可以用；AI 试穿和安卓安装包还没有做好，下面的“现状”里写得很清楚。</p>
-      </div>
-      <div class="actions">
-        <a class="btn primary" href="manual/">阅读使用手册</a>
-        <a class="btn plain" href="#start">怎么开始用</a>
-      </div>
+    <div class="rack" role="img" aria-label="挂在衣杆上的九件内置款式：风衣、衬衫、牛仔裤、针织衫、碎花连衣裙、卫衣、百褶裙、围巾和手提包">
+      <div class="hang" style="--w:161"><img src="assets/garments/beige-trench.webp" alt="" width="764" height="972"></div>
+      <div class="hang" style="--w:148"><img src="assets/garments/stripe-shirt.webp" alt="" width="772" height="662"></div>
+      <div class="hang" style="--w:93"><img src="assets/garments/straight-jeans.webp" alt="" width="440" height="972"></div>
+      <div class="hang" style="--w:148"><img src="assets/garments/oat-knit.webp" alt="" width="772" height="653"></div>
+      <div class="hang" style="--w:122"><img src="assets/garments/navy-tea-dress.webp" alt="" width="552" height="972"></div>
+      <div class="hang" style="--w:148"><img src="assets/garments/green-hoodie.webp" alt="" width="772" height="740"></div>
+      <div class="hang" style="--w:134"><img src="assets/garments/teal-pleats.webp" alt="" width="772" height="948"></div>
+      <div class="hang" style="--w:62"><img src="assets/garments/plaid-scarf.webp" alt="" width="381" height="972"></div>
+      <div class="hang" style="--w:78"><img src="assets/garments/caramel-bag.webp" alt="" width="671" height="972"></div>
+    </div>
 
-      <div class="rail" role="img" aria-label="一根衣架杆上挂着八件示例衣物的插画">
-        <ul class="rail-items" aria-hidden="true">
-          <li class="hang" style="--i:0;--drop:0rem"><span class="hook"></span><img src="assets/garments/coat.svg" alt="" width="360" height="460"></li>
-          <li class="hang" style="--i:1;--drop:.9rem"><span class="hook"></span><img src="assets/garments/shirt.svg" alt="" width="360" height="460"></li>
-          <li class="hang" style="--i:2;--drop:.3rem"><span class="hook"></span><img src="assets/garments/knit.svg" alt="" width="360" height="460"></li>
-          <li class="hang" style="--i:3;--drop:1.1rem"><span class="hook"></span><img src="assets/garments/tee.svg" alt="" width="360" height="460"></li>
-          <li class="hang" style="--i:4;--drop:0rem"><span class="hook"></span><img src="assets/garments/dress.svg" alt="" width="360" height="460"></li>
-          <li class="hang" style="--i:5;--drop:.7rem"><span class="hook"></span><img src="assets/garments/jeans.svg" alt="" width="360" height="460"></li>
-          <li class="hang" style="--i:6;--drop:.2rem"><span class="hook"></span><img src="assets/garments/trousers.svg" alt="" width="360" height="460"></li>
-          <li class="hang" style="--i:7;--drop:1rem"><span class="hook"></span><img src="assets/garments/bag.svg" alt="" width="360" height="460"></li>
-        </ul>
+    <section class="hero" aria-labelledby="top">
+      <div>
+        <h1 id="top">把喜欢的衣服穿起来</h1>
+        <p class="hero-lead">衣序是一个私人衣橱。拍下衣服存起来，搭成一套，排进日历，穿过就记一笔。还没拍照也没关系，先用内置的 28 件款式搭一搭。照片和记录默认只留在你自己的设备里。</p>
+        <div class="actions">
+          <a class="btn primary" href="manual/">阅读使用手册</a>
+          <a class="btn plain" href="#start">怎么开始用</a>
+        </div>
       </div>
-      <p class="rail-note">图中衣物和下面的截图，都是项目自制的示例插画，不是真人照片，也不是 AI 生成的效果。</p>
+      <div class="now">
+        <p><strong>目前是家庭自用的开发版</strong>衣橱、搭配、计划和统计可以用。AI 试穿要自己准备一台带显卡的电脑，安卓安装包还没有做好。详细情况写在<a href="#status">现状</a>里。</p>
+      </div>
     </section>
 
-    <hr class="stitch">
+    <section class="part" id="flow" aria-labelledby="flow-title">
+      <h2 id="flow-title">从一件衣服，到一周的安排</h2>
+      <p class="lede">存下来的衣服才能搭配，搭好的才能排进日历，真的穿过的才会变成统计。</p>
 
-    <section id="flow" aria-labelledby="flow-title">
-      <div class="section-head">
-        <h2 id="flow-title">从一件衣服，到一周的安排</h2>
-        <p class="lede">每个环节都接着上一个：存下来的衣服才能搭配，搭配好的才能排进日历，真的穿过的才会变成统计。</p>
-      </div>
-
-      <div class="row">
-        <div class="copy">
-          <h3>存下：拍一张，存一件</h3>
-          <p>从相册选，或者直接拍照，一次最多 12 张。类别、颜色、季节和场景可以稍后再补，不用一次整理完。</p>
-          <p>已有的衣服和想买的衣服分开放。想买的不会出现在每日推荐里，买下后再放进衣橱。</p>
-          <p class="fine">支持 JPG、PNG、WebP，单张不超过 15MB；暂不支持 HEIC。</p>
+      <div class="feature wide">
+        <div class="words">
+          <h3>每天给你一套参考</h3>
+          <div>
+            <p>按季节和你选的场合，从能穿的衣服里挑一套；填上今天的气温会更准。它会避开刚穿过的，让很久没穿的出场，并写明为什么这样选。不喜欢就点“换一套”。</p>
+            <p class="fine">季节随日历更新，气温由你自己填，衣序不读实时天气。推荐是一套写得清楚的规则，不是懂时尚的模型。</p>
+          </div>
         </div>
-        <figure class="shot"><img src="assets/shots/wardrobe.png" width="1320" height="860" alt="衣橱页面：分类筛选和衣物网格" loading="lazy"><figcaption>衣橱：按类别、状态和关键词找衣服。</figcaption></figure>
+        <figure class="shot"><img src="assets/shots/today.png" width="1320" height="860" alt="今天页面：衣杆上挂着衣橱里的衣服，下面是今天的一套搭配、入选理由和这一周的安排"><figcaption>衣杆上每一条颜色是衣橱里的一件衣服，拉出来的几条就是今天这一套。</figcaption></figure>
       </div>
 
-      <div class="row flip">
-        <div class="copy">
-          <h3>搭出：每天给你一套参考</h3>
-          <p>按现在的季节和你选的场合，从能穿的衣服里挑一套；填上今天的气温会更准。会避开刚穿过的，让很久没穿的出场，并写明为什么这样选。不喜欢就点“换一套”。</p>
-          <p class="fine">季节随日历自动更新，气温由你自己填，衣序不读实时天气。推荐是一套清楚的规则，不是懂时尚的模型。</p>
-        </div>
-        <figure class="shot"><img src="assets/shots/today.png" width="1320" height="860" alt="今天页面：给今天的一套搭配，并附带选择理由" loading="lazy"><figcaption>今天：一套搭配，加上它入选的理由。</figcaption></figure>
-      </div>
-
-      <div class="row">
-        <div class="copy">
-          <h3>试搭：像在衣帽架上挑衣服</h3>
-          <p>从衣帽架上点选衣服、裤子、鞋、围巾、帽子和包，一件件挂到人台上，看整体顺不顺眼。一个部位只穿一件，连衣裙会换掉上装和下装；想买的东西也可以先试搭，再决定买不买。</p>
-          <p>你自己拍的衣服照片会自动去掉背景，再按部位摆上人台。背景干净的照片效果最好，不行时会如实告诉你。满意就保存成一套搭配，随时再打开修改，也可以直接排进日历。</p>
+      <div class="feature beside">
+        <div>
+          <h3>在人台上把整套搭出来</h3>
+          <p>从衣帽架上点一下，衣服就穿到人台上，再点一下取下。一个部位只穿一件，连衣裙会换掉上装和下装。想买的衣服和内置款式也能放在一起搭。</p>
+          <p>你自己拍的照片会在本机自动去掉背景，放在地板或床单上拍的也行。抠不准时会告诉你，点一两下就能改。</p>
           <p class="fine">这是把衣服摆在人台上的预览，不是 AI 试穿，不反映真实上身效果。</p>
         </div>
-        <figure class="shot"><img src="assets/shots/studio.png" width="1320" height="1230" alt="搭配台：人台上穿着帽子、围巾、衬衫、牛仔裤、鞋和包，下方是挂满衣服的衣帽架" loading="lazy"><figcaption>搭配台：衣帽架在下，人台在左，这一套的明细和保存在右。</figcaption></figure>
+        <figure class="shot"><img src="assets/shots/studio.png" width="1320" height="1130" alt="搭配台：人台穿着毛线帽、围巾、针织衫、牛仔裤和鞋，旁边是衣帽架和这一套的明细" loading="lazy"></figure>
       </div>
+    </section>
+  </div>
 
-      <div class="row flip">
-        <div class="copy">
-          <h3>排好：计划是计划，穿过才算穿过</h3>
-          <p>把搭配排进周历或月历。当天真的穿了，点一下“今天穿过了”，才会计入穿着次数。</p>
-          <p>洗护中或已收起的衣服会提醒你，未来的安排不能提前标成已穿。</p>
+  <section class="band" id="pieces" aria-labelledby="pieces-title">
+    <div class="wrap">
+      <div>
+        <h2 id="pieces-title">没有照片，也能先试</h2>
+        <p>28 件内置款式，从 T 恤、牛仔裤到风衣和靴子，都是这个项目自己画的，断网也能用。</p>
+        <p>衣橱还是空的时候，今天页会直接用它们搭一套给你看；有了自己的衣服，它们用来补上缺的那一件。</p>
+      </div>
+      <div class="pieces" role="img" aria-label="全部 28 件内置款式的图片">
+        <div><img src="assets/garments/white-tee.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/breton-tee.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/stripe-shirt.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/oat-knit.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/green-hoodie.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/black-turtleneck.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/wine-cardigan.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/pink-polo.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/straight-jeans.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/khaki-chinos.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/charcoal-slacks.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/grey-joggers.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/teal-pleats.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/caramel-skirt.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/denim-shorts.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/navy-tea-dress.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/black-slip-dress.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/red-dress.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/sage-shirt-dress.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/navy-blazer.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/beige-trench.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/cream-puffer.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/white-sneakers.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/brown-boots.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/canvas-tote.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/caramel-bag.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/plaid-scarf.webp" alt="" loading="lazy"></div>
+        <div><img src="assets/garments/mustard-beanie.webp" alt="" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section aria-label="挑衣服、试穿和记录">
+      <div class="feature beside">
+        <div>
+          <h3>喜欢，再去找同款</h3>
+          <p>先搭上看看。喜欢的话，点京东、天猫或亚马逊，就在新窗口里搜同款。</p>
+          <p>反过来也可以：在商店里看中的，把商品链接或整段分享文字粘贴回来，配一张商品图，先和自己的衣服搭一搭，再决定买不买。</p>
+          <p class="fine">衣序自己不联系任何商店，只有你点了才会打开，带过去的只有要搜的词。商品信息要自己填，不会自动抓取。</p>
         </div>
-        <figure class="shot"><img src="assets/shots/planner.png" width="1320" height="860" alt="计划页面：周历、当天的搭配和收藏的搭配" loading="lazy"><figcaption>计划：周历或月历，计划和实际穿着分开记。</figcaption></figure>
+        <figure class="shot"><img src="assets/shots/piece.png" width="1320" height="860" alt="试试这件窗口：孔雀蓝百褶长裙，可以 AI 试穿、放到搭配台、加入想买清单，或去京东、天猫、亚马逊找同款" loading="lazy"></figure>
       </div>
 
-      <div class="row">
-        <div class="copy">
-          <h3>整理：一次改很多件</h3>
-          <p>多选之后，统一修改类别、状态、季节、场景，或者设为喜欢；想买的衣服可以一键放进衣橱。所有衣服要么全部改好，要么全都不变。</p>
+      <div class="feature beside">
+        <div>
+          <h3>用自己的照片看上身</h3>
+          <p>选一张本人照片，再选一件上装、下装或连衣裙，也可以上装配下装一次试完。图片在你自己的电脑上生成，不经过别的公司。</p>
+          <p class="fine">需要一台带 NVIDIA 显卡的电脑，并自己下载约 2.3 GB 的模型。衣服试过十几张真实的手机照片，人像还只用过示例照片；外套、鞋、帽子和包不参加 AI 试穿。</p>
         </div>
-        <figure class="shot"><img src="assets/shots/batch.png" width="1320" height="860" alt="批量修改窗口：选择要统一修改的项目" loading="lazy"><figcaption>批量修改：只改你选的项目。</figcaption></figure>
+        <figure class="shot"><img src="assets/shots/fitting.png" width="1320" height="960" alt="AI 试穿页面：左边放本人照片，右边选要试的衣服" loading="lazy"></figure>
       </div>
 
-      <div class="row flip">
-        <div class="copy">
-          <h3>回看：哪些常穿，哪些落灰</h3>
+      <div class="feature wide">
+        <div class="words">
+          <h3>计划是计划，穿过才算穿过</h3>
+          <div>
+            <p>把搭配排进周历或月历，那几天就挂上了衣服。当天真的穿了，点一下“今天穿过了”，才会计入穿着次数。洗护中或已收起的衣服会提醒你。</p>
+          </div>
+        </div>
+        <figure class="shot"><img src="assets/shots/planner.png" width="1320" height="860" alt="计划页面：一周七天，有安排的日子挂着那一套衣服" loading="lazy"></figure>
+      </div>
+
+      <div class="feature pair">
+        <div>
+          <figure class="shot"><img src="assets/shots/wardrobe.png" width="1320" height="860" alt="衣橱页面：按类别和标签找衣服" loading="lazy"></figure>
+          <h3>拍一张，存一件</h3>
+          <p>从相册选或者直接拍照，一次最多 12 张。类别、颜色、季节、场合和标签可以稍后再补，多选以后还能一次改很多件。想买的衣服另外放，不会混进每日推荐。</p>
+          <p class="fine">支持 JPG、PNG、WebP，单张不超过 15MB，暂不支持 HEIC。</p>
+        </div>
+        <div>
+          <figure class="shot"><img src="assets/shots/stats.png" width="1320" height="860" alt="衣橱统计：件数、总价值、穿得最多和该多穿穿了" loading="lazy"></figure>
+          <h3>哪些常穿，哪些落灰</h3>
           <p>穿得最多的衣服和平均每次的成本，超过 60 天没穿的衣服，以及类别、颜色、季节的构成。数据只来自你点过“穿过了”的记录。</p>
         </div>
-        <figure class="shot"><img src="assets/shots/stats.png" width="1320" height="860" alt="衣橱统计：穿得最多和该多穿穿了" loading="lazy"><figcaption>统计：多穿一次喜欢，比多买一件更有意思。</figcaption></figure>
       </div>
 
-      <div class="row">
-        <div class="copy">
+      <div class="feature wide">
+        <div class="words">
           <h3>手机上也一样</h3>
-          <p>用手机浏览器打开后，可以添加到主屏幕，像应用一样启动，没有网络时衣橱也能使用。</p>
-          <p class="fine">这需要一个受信任的 HTTPS 地址，步骤在使用手册里。它不是安卓安装包。</p>
+          <div>
+            <p>用手机浏览器打开后，可以添加到主屏幕，像应用一样启动。第一次打开会把整个应用存进手机，之后没有网络也能用衣橱。</p>
+            <p class="fine">这需要一个受信任的 HTTPS 地址，步骤在使用手册里。它不是安卓安装包，还没有在真机上验证过。</p>
+          </div>
         </div>
         <div class="phones">
+          <figure class="shot"><img src="assets/shots/phone-today.png" width="780" height="1688" alt="手机上的今天页面" loading="lazy"></figure>
           <figure class="shot"><img src="assets/shots/phone-wardrobe.png" width="780" height="1688" alt="手机上的衣橱页面" loading="lazy"></figure>
+          <figure class="shot"><img src="assets/shots/phone-browse.png" width="780" height="1688" alt="手机上的挑衣服页面" loading="lazy"></figure>
           <figure class="shot"><img src="assets/shots/phone-planner.png" width="780" height="1688" alt="手机上的计划页面" loading="lazy"></figure>
         </div>
       </div>
     </section>
 
-    <hr class="stitch">
-
-    <section id="privacy" aria-labelledby="privacy-title">
-      <div class="section-head">
-        <h2 id="privacy-title">数据留在你手里</h2>
-        <p class="lede">衣橱是很私人的东西，所以默认的做法是：不离开你的设备，要离开时先问你。</p>
-      </div>
+    <section class="part" id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">数据留在你手里</h2>
+      <p class="lede">衣橱是很私人的东西，所以默认不离开你的设备，要离开时先问你。</p>
       <ul class="statements">
-        <li><strong>默认只保存在本机</strong><span>衣物、搭配、计划和照片都放在当前设备上。没有统计代码；公开注册和云同步默认关闭，只有管理员开启、你主动设置存储密码后，才会把加密后的内容存到服务器，服务器看不到内容。</span></li>
-        <li><strong>备份用你的密码加密</strong><span>备份文件用你设的密码加密，里面没有明文。密码找不回来，所以请记牢。</span></li>
-        <li><strong>试穿前要单独确认</strong><span>试穿服务由你自己搭建。用到本人照片要确认已获本人同意；交给云端处理要另外同意；费用默认关闭，额度是 0。</span></li>
-        <li><strong>可以清理，也会过期</strong><span>“存储与清理”能删掉不再使用的照片；你自己服务器上的试穿任务和素材，默认 30 天后自动过期。</span></li>
+        <li><strong>默认只存在本机</strong>衣物、搭配、计划和照片都放在当前设备上，没有统计代码。云同步默认关闭；管理员开启、你也设好存储密码以后，才会把加密过的内容存到服务器，服务器看不到里面是什么。</li>
+        <li><strong>备份用你的密码加密</strong>备份文件里没有明文。密码找不回来，请记牢。</li>
+        <li><strong>试穿前单独确认</strong>用到本人照片，要先确认已获本人同意；交给云端处理要另外同意。付费默认关闭，额度是 0。</li>
+        <li><strong>可以清理，也会过期</strong>“存储与清理”能删掉不再使用的照片；你自己服务器上的试穿任务和素材，默认 30 天后自动过期。</li>
       </ul>
-      <p class="lede" style="margin-top:2rem;max-width:var(--measure)">这是家庭测试版，不适合不加审查地开放到公网：目前是单个家庭口令，没有多用户隔离。</p>
+      <p class="lede aside">这是家庭测试版，不要不加审查就开放到公网：它没有经过独立的安全审查。</p>
     </section>
 
-    <hr class="stitch">
-
-    <section id="status" aria-labelledby="status-title">
-      <div class="section-head">
-        <h2 id="status-title">现在能做什么，还不能做什么</h2>
-        <p class="lede">一份没有包装的清单。</p>
-      </div>
+    <section class="part" id="status" aria-labelledby="status-title">
+      <h2 id="status-title">现在能做什么，还不能做什么</h2>
       <div class="two">
         <div class="yes">
           <h3>已经能用</h3>
           <ul>
-            <li>拍照或从相册导入衣物，编辑、搜索、多选批量修改</li>
-            <li>已有衣橱与想买清单分开管理</li>
-            <li>搭配台：衣帽架挑衣服，在人台上预览，保存并反复修改搭配</li>
-            <li>搭配、周历和月历，计划与实际穿着分开记录</li>
+            <li>拍照或从相册导入衣物，编辑、搜索、打标签、批量修改</li>
+            <li>28 件内置款式，没拍照也能搭配和试穿</li>
+            <li>去京东、天猫、亚马逊搜同款，把看中的商品存进想买清单</li>
+            <li>搭配台：在人台上预览，衣服照片自动去背景，搭配可以反复修改</li>
             <li>每日搭配参考，带理由，可以换一套</li>
+            <li>周历和月历，计划与实际穿着分开记录</li>
             <li>衣橱统计：穿得最多、该多穿穿了、单次成本</li>
-            <li>加密备份与恢复、导出 CSV 清单、清理不用的照片</li>
+            <li>加密备份与恢复，用表格导入和导出衣物清单，清理不用的照片</li>
             <li>添加到手机主屏幕，离线打开衣橱</li>
-            <li>私有试穿服务的任务框架：鉴权、预算、取消、重启恢复</li>
           </ul>
         </div>
         <div class="no">
           <h3>还没有做好</h3>
           <ul>
-            <li>AI 照片试穿<small>已在开发机上用作者的示例图和项目的示意插画评估运行过一个本地模型，约 20 秒出一张；还没有用真实的衣物照片和人像验证，所以不是默认功能。没配置模型服务时入口会明确显示“不可用”。</small></li>
-            <li>原视频换装、图生动态<small>适配器还没接入。</small></li>
+            <li>AI 照片试穿的效果验证<small>界面、任务和本机模型已经接通，一张约 20 多秒。衣服试过内置款式和十几张真实的手机照片，人像只用过示例照片，还没有用真实的本人照片验证。没有配置模型服务时，会明确显示“不可用”。</small></li>
+            <li>商店里的商品直接出现在应用里<small>现在只能打开商店的搜索结果，或者自己粘贴链接。接入商店联盟需要各家的账号和审核，见<a href="../docs/shopping.md">购物说明</a>。</small></li>
+            <li>原视频换装、图生动态<small>还没有接入模型。</small></li>
             <li>安卓安装包（APK）<small>只生成了应用资源；缺打包工具、应用 ID 和签名，也没有真机验证。</small></li>
-            <li>自动识别衣物、自动抠图<small>现在是手动分类和居中裁剪。</small></li>
-            <li>自动合并、邮件找回密码<small>云存储同步冲突时让你二选一，不自动合并；收费可以手动开通，也可以（管理员配置后）用 Stripe 在线支付，但在线支付和云存储都没有对真实的 Stripe / 云厂商联调过；忘记密码没有邮件找回，由管理员发一次性重置码。</small></li>
+            <li>自动识别衣物类别和颜色<small>现在要自己选。</small></li>
+            <li>自动合并、邮件找回密码<small>两台设备都改过时由你选一份，不自动合并。忘记密码由管理员发一次性重置码。在线支付和云存储没有对真实的 Stripe 或云厂商联调过。</small></li>
           </ul>
         </div>
       </div>
-      <p class="lede" style="margin-top:2rem;max-width:var(--measure)">试穿即使以后做好，也只作视觉参考，不保证尺码、松紧或面料效果。完整待办见仓库里的 <a href="../docs/todo.md">待办清单</a>。</p>
+      <p class="lede aside">试穿即使以后验证过，也只作视觉参考，不保证尺码、松紧或面料效果。完整待办见仓库里的<a href="../docs/todo.md">待办清单</a>。</p>
     </section>
 
-    <hr class="stitch">
-
-    <section id="start" aria-labelledby="start-title">
-      <div class="section-head">
-        <h2 id="start-title">怎么开始用</h2>
-        <p class="lede">目前有两种可行的方式，一种还没发布。</p>
-      </div>
+    <section class="part" id="start" aria-labelledby="start-title">
+      <h2 id="start-title">怎么开始用</h2>
       <ul class="ways">
         <li>
           <div><h3>在电脑浏览器里用</h3><span class="state">现在就能用</span></div>
           <div>
-            <p>在项目目录里安装并启动，然后打开 <code>http://localhost:5173/</code>。可以先点“先看看示例”体验，再导入自己的衣物。数据保存在这个浏览器里。</p>
-<pre><code>npm ci
+            <p>在项目目录里安装并启动，然后打开 <code>http://localhost:5173/</code>。不用先拍照，内置款式马上可以试；也可以点“先看看示例”，看一个装满衣服的衣橱。数据保存在这个浏览器里。</p>
+<pre tabindex="0"><code>npm ci
 npm run dev</code></pre>
           </div>
         </li>
@@ -205,7 +247,7 @@ npm run dev</code></pre>
           </div>
         </li>
         <li>
-          <div><h3>安卓安装包</h3><span class="state no">尚未发布</span></div>
+          <div><h3>安卓安装包</h3><span class="state">尚未发布</span></div>
           <div><p>还缺打包工具、应用 ID、签名和真机验证，所以现在没有可以下载安装的 APK，也请不要从其他地方下载自称“衣序”的安装包。</p></div>
         </li>
       </ul>
@@ -215,8 +257,8 @@ npm run dev</code></pre>
 
 <footer>
   <div class="wrap">
-    <p>衣序 · 开发版 0.1.0。本页截图使用自制示例插画与虚构的穿着记录，没有任何个人照片。</p>
-    <p><a href="manual/">使用手册</a> · <a href="../docs/privacy.md">隐私说明</a> · <a href="../docs/verification.md">验收记录</a></p>
+    <p>衣序开发版 0.1.0。本页的衣服都是项目自己画的插画，截图里的穿着记录是虚构的，没有任何个人照片，也没有 AI 生成的试穿图。</p>
+    <ul class="links"><li><a href="manual/">使用手册</a></li><li><a href="../docs/privacy.md">隐私说明</a></li><li><a href="../docs/verification.md">验收记录</a></li></ul>
   </div>
 </footer>
 </body>

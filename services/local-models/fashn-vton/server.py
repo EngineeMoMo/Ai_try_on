@@ -31,6 +31,8 @@ from fastapi.responses import JSONResponse, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
+from garment_page import fill_page
+
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 MAX_PIXELS = 36_000_000
 CATEGORIES = ('tops', 'bottoms', 'one-pieces')
@@ -180,7 +182,8 @@ def create_app(engine: Engine | None = None, start_loading: bool = True) -> Fast
         def generate():
             with decode(person_bytes, '人物图片') as person_image:
                 with decode(garment_bytes, '衣物图片') as garment_image:
-                    return engine.generate(person_image, garment_image, category)
+                    # In "model" mode the pipeline cuts the garment out of the photo by itself.
+                    return engine.generate(person_image, fill_page(garment_image) if GARMENT_TYPE == 'flat-lay' else garment_image, category)
 
         try:
             png = await run_in_threadpool(generate)

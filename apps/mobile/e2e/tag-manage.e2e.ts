@@ -34,7 +34,7 @@ const STATE = {
 }
 
 const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string) => page.locator('.sidebar .nav-item', { hasText: name })
+const nav = (name: string) => page.locator('.main-nav .nav-item', { hasText: name })
 const named = (label: string): Locator => page.locator(`uni-button[aria-label="${label}"]`)
 const rename = (tag: string): Locator => named(`重命名标签「${tag}」`)
 const remove = (tag: string): Locator => named(`删除标签「${tag}」`)
@@ -99,6 +99,7 @@ describe('管理标签', () => {
     await rename('求职').click()
     await nameField('求职').fill('基础款')
     await page.getByText('已有「基础款」，保存会合并。').waitFor()
+    await page.locator('uni-toast').waitFor({ state: 'hidden' }) // a message that is just fading out has too little contrast for a moment
     expect(await axeViolations(page)).toEqual([]) // the editing row, with its hint
     await button('合并').first().click()
     await page.getByText('「求职」会并入已有的「基础款」').waitFor()

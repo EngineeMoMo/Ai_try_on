@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core'
-import { solidPng } from './png'
+import { photoOnFloor, solidPng } from './png'
+import { openWardrobe } from './wardrobe'
 
 /**
  * Accessibility checks on the real built app: automated rules (axe-core, WCAG 2.1 A/AA) on every screen and dialog, at desktop and phone width,
@@ -36,10 +37,10 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); server?.kill(); if (process.env.A11Y_REPORT) console.log(report.join('\n')) })
 
 const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string): Locator => page.locator('.sidebar .nav-item', { hasText: name })
+const nav = (name: string): Locator => page.locator('.main-nav .nav-item', { hasText: name })
 
 interface Violation { id: string, impact: string | null, help: string, nodes: Array<{ target: string[], html: string, failureSummary?: string }> }
-async function scan(label: string): Promise<Violation[]> {
+async function scan(label: string, page: Page): Promise<Violation[]> {
   // evaluate() is not subject to the page's Content-Security-Policy (an inline <script> tag would be blocked)
   if (!(await page.evaluate(() => !!(window as unknown as { axe?: unknown }).axe))) await page.evaluate(AXE)
   const tags = (process.env.A11Y_TAGS ?? 'wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa,best-practice').split(',')
@@ -51,7 +52,7 @@ async function scan(label: string): Promise<Violation[]> {
   return result
 }
 const found: Record<string, Violation[]> = {}
-const check = async (label: string) => { found[label] = await scan(label) }
+const check = async (label: string, on = page) => { found[label] = await scan(label, on) }
 
 describe('自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践）', () => {
   it('首次打开的空衣橱', async () => {
@@ -63,10 +64,13 @@ describe('自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践）'
     await nav('衣橱').click(); await page.locator('.garment-card').first().waitFor(); await check('衣橱')
     await nav('试衣间').click(); await page.locator('.mode-tabs').waitFor(); await check('试衣间·搭配台')
     await page.locator('.mode-tabs uni-button', { hasText: 'AI 试穿' }).click(); await page.waitForTimeout(300); await check('试衣间·AI')
+    await nav('挑衣服').click(); await page.locator('.piece-card').first().waitFor(); await check('挑衣服')
     await nav('计划').click(); await page.waitForTimeout(300); await check('计划')
     await nav('我的').click(); await page.getByText('我的小天地').waitFor(); await check('我的')
   })
   it('对话框', async () => {
+    await nav('挑衣服').click(); await page.locator('.piece-card').first().click(); await page.getByText('试试这件').waitFor(); await check('试试这件')
+    await page.keyboard.press('Escape')
     await nav('衣橱').click(); await page.locator('.garment-card').first().click(); await page.waitForTimeout(400); await check('衣物编辑')
     await page.keyboard.press('Escape')
     await page.getByText('返回我的衣橱').click() // the backup dialog is not available in the demo wardrobe
@@ -76,15 +80,27 @@ describe('自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践）'
     await nav('衣橱').click(); await button('导入表格').click(); await page.getByText('从表格导入衣物').waitFor(); await check('表格导入对话框')
     await page.keyboard.press('Escape')
   })
+  it('AI 试穿里选好的衣服，和“调整抠图”（电脑和手机宽度）', async () => {
+    const own = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
+    own.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
+    await openWardrobe(own, BASE, [{ name: '地板上的毛衣', photo: photoOnFloor(480, 640, [38, 120, 74]) }])
+    await own.locator('.main-nav .nav-item', { hasText: '试衣间' }).click(); await own.locator('.mode-tabs uni-button', { hasText: 'AI 试穿' }).click()
+    await own.locator('.fitting-item').first().click(); await own.getByText('只发送衣服，不带背景。').waitFor(); await check('试衣间·要试穿', own)
+    await own.locator('uni-button', { hasText: '调整抠图' }).click(); await own.waitForFunction(() => document.querySelector('.checker .photo-fill') && !document.querySelector('.checker .working'))
+    await own.locator('.photo-frame.original').click(); await own.waitForTimeout(500); await check('调整抠图', own)
+    await own.setViewportSize({ width: 375, height: 812 }); await own.waitForTimeout(300); await check('手机·调整抠图', own)
+    await own.context().close()
+  })
   it('手机宽度（375px，底部导航）', async () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto(BASE); await page.getByText('今天，穿喜欢的。').waitFor(); await check('手机·空衣橱')
     await button('先看看示例').first().click()
-    for (const name of ['今天', '衣橱', '试衣间', '计划', '我的']) { await page.locator('.bottom-nav uni-button', { hasText: name }).click(); await page.waitForTimeout(300); await check(`手机·${name}`) }
+    for (const name of ['今天', '衣橱', '试衣间', '挑衣服', '我的']) { await page.locator('.bottom-nav uni-button', { hasText: name }).click(); await page.waitForTimeout(300); await check(`手机·${name}`) }
+    await page.locator('.header-plan').click(); await page.waitForTimeout(300); await check('手机·计划')
     await page.setViewportSize({ width: 1280, height: 900 })
   })
-  it('所有屏幕都没有违规（共 16 屏）', () => {
-    expect(Object.keys(found).length).toBe(16)
+  it('所有屏幕都没有违规（共 22 屏）', () => {
+    expect(Object.keys(found).length).toBe(22)
     expect(Object.fromEntries(Object.entries(found).filter(([, v]) => v.length).map(([k, v]) => [k, v.map((x) => x.id)]))).toEqual({})
   })
 })
@@ -109,7 +125,7 @@ describe('键盘操作', () => {
   })
   it('Enter 和 空格 都能按下按钮：切换页面', async () => {
     await nav('衣橱').focus(); await page.keyboard.press('Enter')
-    await page.locator('uni-input[aria-label="搜索衣橱"], input[aria-label="搜索衣橱"]').first().waitFor()
+    await page.getByText('先从常穿的那几件开始').waitFor()
     await nav('今天').focus(); await page.keyboard.press(' ')
     await page.getByText('今天，穿喜欢的。').waitFor()
   })

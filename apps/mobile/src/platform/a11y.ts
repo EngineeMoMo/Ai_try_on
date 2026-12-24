@@ -8,7 +8,7 @@
  */
 const PRESSABLE = 'uni-button, .uni-modal__btn'
 /** The page's structure, so a screen-reader user can jump between the header, the menu, the main content and the headings. */
-const STRUCTURE = '.app-header, .workspace > .sidebar, .bottom-nav, .workspace > .main, .demo-banner, .title, .section-title, .modal-title, .empty-title'
+const STRUCTURE = '.app-header, .app-header .main-nav, .bottom-nav, .workspace > .main, .demo-banner, .title, .section-title, .modal-title, .empty-title'
 const WATCHED = `${PRESSABLE}, uni-checkbox, uni-input, uni-textarea, uni-image, uni-toast, uni-modal, ${STRUCTURE}`
 
 const isDisabled = (el: Element) => el.hasAttribute('disabled') && el.getAttribute('disabled') !== 'false'
@@ -58,7 +58,7 @@ function enhanceStructure(el: Element): void {
     if (level) el.setAttribute('aria-level', level)
   }
   if (el.matches('.app-header')) set('banner')
-  else if (el.matches('.workspace > .sidebar')) set('navigation', '主导航')
+  else if (el.matches('.app-header .main-nav')) set('navigation', '主导航')
   else if (el.matches('.bottom-nav')) set('navigation', '主导航（手机）')
   else if (el.matches('.workspace > .main')) set('main')
   else if (el.matches('.demo-banner')) set('region', '示例衣橱说明')

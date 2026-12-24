@@ -54,7 +54,7 @@ afterAll(async () => {
 })
 
 const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string): Locator => page.locator('.sidebar .nav-item', { hasText: name })
+const nav = (name: string): Locator => page.locator('.main-nav .nav-item', { hasText: name })
 const field = (label: string): Locator => page.locator(`uni-input[aria-label="${label}"] input`)
 const confirm = async (): Promise<void> => { await page.locator('.uni-modal__btn_primary').click() }
 const cards = (): Locator => page.locator('.garment-card')

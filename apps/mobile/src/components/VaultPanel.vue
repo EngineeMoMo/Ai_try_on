@@ -93,15 +93,13 @@ const done = () => { acknowledgeRecoveryCode(); saved.value = false }
   </view>
 </template>
 <style scoped>
-.vault { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-.block-title { display: block; font-weight: 600; margin-bottom: 6px; }
-.explain { display: block; line-height: 1.8; margin-bottom: 12px; }
-.remember { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: 12px 0 4px; line-height: 1.6; }
-.status-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.pill.ok { background: #dff2ec; color: var(--success); } .pill.warn { background: #fff4de; color: #80612e; } .pill.bad { background: #fbe3e7; color: var(--danger); }
+.vault { margin: 20px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.block-title { display: block; font-weight: 600; margin-bottom: 4px; }
+.explain { display: block; line-height: 1.7; margin-bottom: 14px; }
+.status-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.pill.ok { background: #dcefe6; color: #225a44; } .pill.warn { background: var(--tape-soft); color: var(--warn-ink); } .pill.bad { background: #fbecee; color: #97202f; }
 .status-msg { display: block; margin: 4px 0 8px; line-height: 1.7; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-.danger-zone { margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 8px; }
-.danger-text { color: var(--danger); }
-.recovery-code { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 15px; line-height: 2; letter-spacing: .5px; background: #f1f4fa; border-radius: 8px; padding: 14px; margin: 14px 0; word-break: break-all; user-select: all; }
+.actions { margin-top: 12px; }
+.danger-zone { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 8px; }
+.recovery-code { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 16px; line-height: 2; background: var(--tile); border-radius: 6px; padding: 14px 18px; margin: 14px 0; word-break: break-all; user-select: all; }
 </style>

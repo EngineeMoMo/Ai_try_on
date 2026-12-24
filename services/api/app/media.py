@@ -101,9 +101,21 @@ class MediaStore:
                     if image.width * image.height > self.settings.max_pixels or min(image.size) < 32:
                         problem(413, 'image_dimensions', '图片尺寸必须至少32像素且不超过3600万像素。')
                     image.load()
-                    clean = ImageOps.exif_transpose(image).convert('RGB')
+                    upright = ImageOps.exif_transpose(image)
+                    trimmed = False
+                    if upright.mode in ('RGBA', 'LA', 'PA') or 'transparency' in upright.info:
+                        # A cut-out picture lies on white, like a product photo, and not on whatever colour hides under its transparent parts.
+                        layer = upright.convert('RGBA')
+                        clean = Image.new('RGB', layer.size, 'white')
+                        clean.paste(layer, mask=layer.getchannel('A'))
+                        trimmed = kind == 'garment_image' and layer.getchannel('A').getextrema()[0] == 0
+                    else:
+                        clean = upright.convert('RGB')
                     clean.info.clear()
-                    clean.thumbnail((4096, 4096))
+                    clean.thumbnail((3600, 3600) if trimmed else (4096, 4096))
+                    if trimmed:
+                        # Cut-outs end right at the garment, and a model may take whatever comes next for a part of it, so they get some white all round.
+                        clean = ImageOps.expand(clean, round(max(clean.size) * .06), 'white')
                     result = BytesIO()
                     clean.save(result, format='PNG')
                     width, height = clean.size

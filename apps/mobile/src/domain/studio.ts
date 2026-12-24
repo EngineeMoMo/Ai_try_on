@@ -2,6 +2,7 @@ import type { Category, Garment, WardrobeState, AccessoryType } from './schema'
 import { colorCompatibility, suggestOutfit } from './recommend'
 import { conditions } from './conditions'
 import { inSeason } from './stats'
+import { borrowCatalog, CATALOG_GARMENTS, isCatalogId } from './catalog'
 
 /**
  * The outfit studio ("搭配台"): a look is one garment per body slot, like pieces hung on a mannequin.
@@ -63,14 +64,16 @@ export function lookGarments(look: Look, garments: Garment[]): Garment[] {
   return lookIds(look).map((id) => byId.get(id)).filter((g): g is Garment => !!g)
 }
 
-/** Pieces that can be picked: the wardrobe, optionally with the wish list so a purchase can be tried against what you own. */
-export function pickable(state: WardrobeState, includeWishlist: boolean): Garment[] {
-  return state.garments.filter((g) => g.collection === 'owned' || includeWishlist)
+/** Pieces that can be picked: the wardrobe, optionally with the wish list and the built-in pieces, so a purchase can be tried against what you own. */
+export function pickable(state: WardrobeState, includeWishlist: boolean, includeCatalog = false): Garment[] {
+  const own = state.garments.filter((g) => g.collection === 'owned' || includeWishlist)
+  const kept = new Set(own.map((g) => g.catalogId))
+  return includeCatalog ? [...own, ...CATALOG_GARMENTS.filter((g) => !kept.has(g.id))] : own
 }
 
 /** Step to the next (or previous) garment for one slot, among wearable ones, to try variations quickly. */
-export function cycle(state: WardrobeState, look: Look, slot: Slot, step = 1, includeWishlist = false): Look {
-  const options = pickable(state, includeWishlist).filter((g) => slotOf(g) === slot && (g.collection === 'wishlist' || g.availability === 'ready'))
+export function cycle(state: WardrobeState, look: Look, slot: Slot, step = 1, includeWishlist = false, includeCatalog = false): Look {
+  const options = pickable(state, includeWishlist, includeCatalog).filter((g) => slotOf(g) === slot && (g.collection === 'wishlist' || g.availability === 'ready'))
     .sort((a, b) => a.id.localeCompare(b.id))
   if (!options.length) return look
   const at = options.findIndex((g) => g.id === look[slot])
@@ -78,9 +81,10 @@ export function cycle(state: WardrobeState, look: Look, slot: Slot, step = 1, in
   return wear({ ...look, [slot]: undefined } as Look, next)
 }
 
-/** Start from the daily suggestion, then "换一套" with a different offset. */
-export function randomLook(state: WardrobeState, offset = 0, today?: string): Look {
-  return lookFromIds(suggestOutfit(state, offset, today).garments.map((g) => g.id), state.garments)
+/** Start from the daily suggestion, then "换一套" with a different offset. With the built-in pieces, those are suggested like clothes one owns. */
+export function randomLook(state: WardrobeState, offset = 0, today?: string, includeCatalog = false): Look {
+  const source = includeCatalog ? borrowCatalog(state) : state
+  return lookFromIds(suggestOutfit(source, offset, today).garments.map((g) => g.id), source.garments)
 }
 
 export interface LookReview {
@@ -93,16 +97,19 @@ export interface LookReview {
 }
 
 export function reviewLook(state: WardrobeState, look: Look): LookReview {
-  const items = lookGarments(look, state.garments)
+  const items = lookGarments(look, [...state.garments, ...CATALOG_GARMENTS])
   const review: LookReview = { problems: [], notes: [], missing: [] }
   if (!items.length) return review
   const { season, temperature, cold, hot } = conditions(state.settings)
   for (const g of items) {
+    if (isCatalogId(g.id)) continue
     if (g.collection === 'wishlist') review.problems.push(`「${g.name}」还在想买清单里，可以试搭，但不能安排穿着。`)
     else if (g.availability === 'laundry') review.problems.push(`「${g.name}」正在洗护。`)
     else if (g.availability === 'stored') review.problems.push(`「${g.name}」已收起。`)
     if (!inSeason(g, season)) review.notes.push(`「${g.name}」不是${season}季的衣服。`)
   }
+  const borrowed = items.filter((g) => isCatalogId(g.id)).length
+  if (borrowed) review.notes.push(`有 ${borrowed} 件是内置款式，保存这套时会放进想买清单。`)
   const core = (['outer', 'top', 'dress', 'bottom', 'shoes'] as const).map((slot) => items.find((g) => slotOf(g) === slot)).filter((g): g is Garment => !!g)
   let worst: [Garment, Garment, number] | null = null
   let best = Infinity

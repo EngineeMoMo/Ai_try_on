@@ -18,10 +18,13 @@ export const COLORS = [
 ] as const
 
 export const MAX_TAGS = 10, MAX_TAG_LENGTH = 20
+export const MAX_MARKS = 40
 const id = z.string().min(1).max(128)
 const short = z.string().max(120)
 export const categorySchema = z.enum(['tops', 'bottoms', 'one-pieces', 'outerwear', 'shoes', 'bags', 'accessories'])
 export type Category = z.infer<typeof categorySchema>
+/** What the try-on models can put on a person: something for the upper body, for the lower body, or both at once. */
+export const TRY_ON_CATEGORIES: readonly Category[] = ['tops', 'bottoms', 'one-pieces']
 export type AccessoryType = typeof ACCESSORY_TYPES[number]['id']
 export const mediaSchema = z.object({
   id, kind: z.enum(['garment', 'person-image', 'person-video', 'result', 'cutout']),
@@ -39,20 +42,32 @@ export const garmentSchema = z.object({
   availability: z.enum(['ready', 'laundry', 'stored']), collection: z.enum(['owned', 'wishlist']),
   shoppingStatus: z.enum(['considering', 'purchased', 'passed', 'returned']).default('considering'),
   accessory: z.enum(['scarf', 'hat', 'belt', 'jewelry', 'other']).default('other'),
-  /** Background-removed copy of the photo, used by the outfit studio. The original photo is never changed. */
+  /** Background-removed copy of the photo, for the outfit studio and AI try-on. The original photo is never changed. */
   cutout: z.object({
     mediaId: id, quality: z.enum(['good', 'fair', 'poor']), tolerance: z.number().min(0).max(100),
-    background: z.tuple([z.number().min(0).max(255), z.number().min(0).max(255), z.number().min(0).max(255)]).nullable(),
-    /** Whether the studio uses it. Poor results start switched off; the user can switch them on or off. */
+    /** Not used any more. Earlier versions of the app refuse a record without it. */
+    background: z.tuple([z.number().min(0).max(255), z.number().min(0).max(255), z.number().min(0).max(255)]).nullable().default(null),
+    /** The places on the photo somebody tapped to correct it; see domain/cutout.ts. */
+    marks: z.array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), keep: z.boolean() })).max(MAX_MARKS).default([]),
+    /** Whether it is used at all. Poor results start switched off; the user can switch them on or off. */
     enabled: z.boolean(),
+    /** Off when AI try-on shall send the original photo of this garment although the studio uses the cut-out. */
+    tryOn: z.boolean().default(true),
+    /** Set once the user has decided about it, so that nothing automatic changes or questions it any more. */
+    checked: z.boolean().default(false),
+    /** Which automatic method made it (CUTOUT_METHOD). Results of an earlier one are made again when they are needed. */
+    method: z.number().int().min(1).default(1),
   }).nullable().default(null),
   /** Free labels the person makes up ("面试", "出差", "基础款"). At most 10, each at most 20 characters; see domain/tags.ts. */
   tags: z.array(z.string().min(1).max(MAX_TAG_LENGTH)).max(MAX_TAGS).default([]),
   brand: short, size: short, price: z.number().min(0).max(999999).nullable(),
   location: short, note: z.string().max(2000), productUrl: z.string().max(2048),
+  /** Set when the garment was kept from the built-in pieces (domain/catalog.ts), so the same piece is not kept twice. */
+  catalogId: z.string().max(64).default(''),
   favorite: z.boolean(), createdAt: z.string(), updatedAt: z.string(),
 })
 export type Garment = z.infer<typeof garmentSchema>
+export type CutoutRecord = NonNullable<Garment['cutout']>
 export const outfitSchema = z.object({
   id, name: z.string().min(1).max(80), garmentIds: z.array(id).min(1).max(12),
   occasion: z.enum(OCCASIONS), note: z.string().max(1000), createdAt: z.string(),

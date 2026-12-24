@@ -22,11 +22,11 @@ async function open(pieces: Piece[], more: Parameters<typeof openWardrobe>[3] & 
   return page
 }
 const button = (page: Page, text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (page: Page, name: string): Locator => page.locator('.sidebar .nav-item', { hasText: name })
+const nav = (page: Page, name: string): Locator => page.locator('.main-nav .nav-item', { hasText: name })
 const chip = (page: Page): Locator => page.locator('.today-controls .context-chip').first()
 async function pickSeason(page: Page, name: string) {
   await chip(page).click()
-  await page.locator('.uni-picker-item', { hasText: name }).first().click()
+  await page.locator('.uni-picker-select .uni-picker-item', { hasText: name }).first().click()
   await page.waitForTimeout(600) // uni-app finishes closing the list on a timer and ignores taps until then.
 }
 
@@ -60,12 +60,12 @@ describe('季节和气温跟着日历走', () => {
     const page = await open(BASICS, { day: '2026-12-20', settings: { season: '秋' } })
     expect((await chip(page).innerText()).trim()).toBe('冬季')
     await pickSeason(page, '春季')
-    await page.locator('.context-chip', { hasText: '春季 · 手动' }).waitFor()
-    await page.reload(); await page.locator('.context-chip', { hasText: '春季 · 手动' }).waitFor()
+    await page.locator('.context-chip', { hasText: '春季（手动）' }).waitFor()
+    await page.reload(); await page.locator('.context-chip', { hasText: '春季（手动）' }).waitFor()
     await pickSeason(page, '自动')
     await page.locator('.context-chip', { hasText: '冬季' }).waitFor()
     await pickSeason(page, '秋季')
-    await page.locator('.context-chip', { hasText: '秋季 · 手动' }).waitFor()
+    await page.locator('.context-chip', { hasText: '秋季（手动）' }).waitFor()
     // The page simply stays open until spring; coming back to it is enough.
     await page.clock.setSystemTime(new Date('2027-03-02T08:00:00'))
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -77,7 +77,7 @@ describe('季节和气温跟着日历走', () => {
 
   it('气温只影响当天的推荐，第二天就不再算数；不合理的数字不会保存', async () => {
     const page = await open(BASICS, { day: '2026-12-20' })
-    const board = () => page.locator('.outfit-board').first().innerText()
+    const board = () => page.locator('.look-pieces').first().innerText()
     expect(await board()).toContain('大衣')
     await nav(page, '我的').click()
     const temperature = page.locator('uni-input[aria-label="今天的气温"] input')

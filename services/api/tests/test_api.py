@@ -129,6 +129,35 @@ def test_media_validated_private_and_metadata_removed(runtime):
     assert error.value.status_code == 404
 
 
+@pytest.mark.parametrize('mode,transparent,solid', [('RGBA', (200, 30, 30, 0), (20, 60, 200, 255)), ('LA', (40, 0), (90, 255)), ('P', 0, 1)])
+def test_a_cut_out_picture_is_laid_on_white(runtime, mode, transparent, solid):
+    """The colour hidden under transparent parts must not reach the model as a coloured background."""
+    client, _, _ = runtime
+    picture, options = Image.new(mode, (120, 160), transparent), {}
+    if mode == 'P':
+        picture.putpalette([200, 30, 30, 20, 60, 200] + [0] * 762)
+        options['transparency'] = 0
+    picture.paste(solid, (40, 40, 80, 120))
+    output = BytesIO()
+    picture.save(output, 'PNG', **options)
+    media_id = client.post('/api/media', files={'file': ('cut.png', output.getvalue(), 'image/png')}, data={'kind': 'garment_image'}).json()['id']
+    with Image.open(BytesIO(client.get('/api/media/' + media_id).content)) as image:
+        assert image.mode == 'RGB' and image.size == (140, 180), 'a trimmed garment gets some white all round'
+        assert min(image.getpixel((5, 5))) > 250
+        assert max(image.getpixel((60, 80))) < 215 and image.getpixel((60, 80)) != image.getpixel((5, 5))
+
+
+@pytest.mark.parametrize('kind,alpha', [('person_image', 0), ('garment_image', 255)])
+def test_only_garment_cut_outs_get_space_around_them(runtime, kind, alpha):
+    client, _, _ = runtime
+    picture = Image.new('RGBA', (120, 160), (200, 30, 30, alpha))
+    picture.paste((20, 60, 200, 255), (0, 0, 120, 80))
+    output = BytesIO()
+    picture.save(output, 'PNG')
+    media = client.post('/api/media', files={'file': ('p.png', output.getvalue(), 'image/png')}, data={'kind': kind}).json()
+    assert (media['width'], media['height']) == (120, 160)
+
+
 def test_media_size_limit(runtime):
     client, _, _ = runtime
     response = client.post('/api/media', content=b'x', headers={'Content-Length': str(80 * 1024 * 1024)})

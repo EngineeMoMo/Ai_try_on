@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { account, applyForPlan, cancelOrder, changePassword, deleteAccount, endSession, login, payOnline, paymentReturn, priceLabel, redeemCode, refreshMe, register, resetPasswordWithCode, STATE_LABEL } from '../platform/account'
 import { confirmAction, messageOf, notify } from '../platform/utils'
 import { formatBytes } from '../domain/mediaAudit'
-import AppIcon from './AppIcon.vue'
 import VaultPanel from './VaultPanel.vue'
 import ModalSheet from './ModalSheet.vue'
 import UserAgreement from './UserAgreement.vue'
@@ -61,16 +60,16 @@ const removeAccount = async () => {
 }
 </script>
 <template>
-  <view v-if="config && config.accounts" class="panel profile-section account-panel">
-    <view class="row"><AppIcon name="user" color="#344B9B" /><text class="section-title">账号与云存储</text></view>
+  <view v-if="config && config.accounts" class="panel account-panel">
+    <text class="section-title account-title">账号与云存储</text>
 
     <view v-if="paymentReturn.state === 'success'" class="notice">付款已提交。支付服务商确认后套餐会自动开通，通常几秒钟；{{ account.session ? '这里会自动刷新。' : '请登录后查看。' }}</view>
     <view v-else-if="paymentReturn.state === 'canceled'" class="notice warning">你取消了付款，没有扣款。</view>
 
     <template v-if="!account.session">
-      <text v-if="mode !== 'reset'" class="profile-copy">登录你在这台服务上的账号。{{ config.storage.enabled ? '开通套餐后，照片和衣橱可以加密保存到服务器。' : '云存储由管理员开启，目前还没有开启。' }}</text>
+      <text v-if="mode !== 'reset'" class="panel-copy">登录你在这台服务上的账号。{{ config.storage.enabled ? '开通套餐后，照片和衣橱可以加密保存到服务器。' : '云存储由管理员开启，目前还没有开启。' }}</text>
       <view v-if="mode === 'reset'">
-        <text class="profile-copy reset-copy">忘记密码：向管理员要一个一次性重置码（1 小时内有效、只能用一次），再在这里设置新密码。重置密码不影响“存储密码”，存储密码丢了管理员也无法找回。</text>
+        <text class="panel-copy">忘记密码：向管理员要一个一次性重置码（1 小时内有效、只能用一次），再在这里设置新密码。重置密码不影响“存储密码”，存储密码丢了管理员也无法找回。</text>
         <view class="field"><text class="field-label">用户名</text><input v-model="username" class="field-input" maxlength="64" aria-label="重置用户名" /></view>
         <view class="field"><text class="field-label">重置码</text><input v-model="resetCode" class="field-input" maxlength="64" placeholder="XXXX-XXXX-XXXX" aria-label="重置码" /></view>
         <view class="field"><text class="field-label">新密码（至少 10 个字符）</text><input v-model="password" class="field-input" password maxlength="256" autocomplete="new-password" aria-label="新密码（重置）" @confirm="doReset" /></view>
@@ -95,7 +94,7 @@ const removeAccount = async () => {
       <ModalSheet v-if="readingAgreement && account.agreement" title="衣序用户协议" @close="readingAgreement = false"><UserAgreement :agreement="account.agreement" /></ModalSheet>
       <view v-if="ent" class="plan-card">
         <view class="between row"><text class="plan-state">{{ STATE_LABEL[ent.state] }}</text><button class="text-button small" :disabled="busy" @click="reload">刷新</button></view>
-        <text v-if="ent.plan" class="small muted">{{ ent.plan.name }} · 到期 {{ when(ent.plan_expires_at) }}<template v-if="ent.grace_ends_at"> · 宽限到 {{ when(ent.grace_ends_at) }}</template></text>
+        <text v-if="ent.plan" class="small muted">{{ ent.plan.name }}，到期 {{ when(ent.plan_expires_at) }}<template v-if="ent.grace_ends_at">，宽限到 {{ when(ent.grace_ends_at) }}</template></text>
         <template v-if="ent.storage_enabled">
           <view class="meter" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100" aria-label="云存储已用比例"><view class="meter-fill" :style="{ width: percent + '%' }" /></view>
           <text class="small muted">已用 {{ formatBytes(ent.used_bytes) }} / {{ formatBytes(ent.quota_bytes) }}</text>
@@ -106,7 +105,7 @@ const removeAccount = async () => {
         <text class="small block-title">{{ ent && ent.plan ? '续费或更换套餐' : '开通套餐' }}</text>
         <view v-if="!config.plans.length" class="small muted">管理员还没有上架套餐。</view>
         <view v-for="p in config.plans" :key="p.id" class="plan-row">
-          <view class="plan-info"><text class="plan-name">{{ p.name }}</text><text class="small muted">{{ formatBytes(p.quota_bytes) }} · {{ planLine(p.duration_days) }}{{ p.price_text ? ' · ' + p.price_text : '' }}</text><text v-if="p.description" class="small muted">{{ p.description }}</text></view>
+          <view class="plan-info"><text class="plan-name">{{ p.name }}</text><text class="small muted">{{ formatBytes(p.quota_bytes) }}，{{ planLine(p.duration_days) }}{{ p.price_text ? '，' + p.price_text : '' }}</text><text v-if="p.description" class="small muted">{{ p.description }}</text></view>
           <view class="plan-actions"><button v-if="config.payments?.enabled && p.payable_online" class="primary" :disabled="busy" :aria-label="`在线支付${p.name}`" @click="pay(p.id, p.name)">在线支付 {{ priceLabel(p) }}</button>
             <button class="secondary" :disabled="busy || !!pending" :aria-label="`申请开通${p.name}`" @click="apply(p.id)">申请开通</button></view>
         </view>
@@ -114,7 +113,7 @@ const removeAccount = async () => {
         <view v-if="pending" class="notice warning">{{ pending.provider === 'stripe' ? '你有一笔在线付款还没有完成：' + pending.plan_name + '。如果已经付款，请稍等几秒再刷新；也可以重新点“在线支付”。' : '你有一个申请正在等待管理员确认：' + pending.plan_name + '。付款在衣序之外完成，管理员确认收到后会开通。' }}<button class="text-button small" :disabled="busy" @click="cancel(pending.id)">取消申请</button></view>
 
         <view class="field redeem-field"><text class="field-label">有兑换码？</text><view class="redeem-row"><input v-model="redeem" class="field-input" maxlength="64" placeholder="XXXX-XXXX-XXXX" aria-label="兑换码" /><button class="secondary" :disabled="busy || redeem.trim().length < 4" @click="useCode">兑换</button></view></view>
-        <view v-if="me && me.orders.length" class="orders"><text class="small block-title">最近的申请与开通</text><view v-for="o in me.orders.slice(0, 5)" :key="o.id" class="order-line"><text class="small">{{ o.plan_name }}</text><text class="small muted">{{ o.refunded_at ? '已退款' : o.snapshot_legacy ? '历史权益需管理员核对' : ORDER[o.status] }} · {{ new Date(o.created_at).toLocaleDateString('zh-CN') }}</text></view></view>
+        <view v-if="me && me.orders.length" class="orders"><text class="small block-title">最近的申请与开通</text><view v-for="o in me.orders.slice(0, 5)" :key="o.id" class="order-line"><text class="small">{{ o.plan_name }}</text><text class="small muted">{{ o.refunded_at ? '已退款' : o.snapshot_legacy ? '历史权益需管理员核对' : ORDER[o.status] }}，{{ new Date(o.created_at).toLocaleDateString('zh-CN') }}</text></view></view>
       </template>
       <text v-else class="small muted note">管理员还没有开启云存储。账号可以先登录，开启后这里会出现套餐。</text>
       <VaultPanel v-if="config.storage.enabled" />
@@ -131,22 +130,18 @@ const removeAccount = async () => {
   </view>
 </template>
 <style scoped>
-.account-panel .profile-copy { margin-bottom: 14px; }
-.mode-chips { margin-bottom: 8px; }
-.reset-copy { display: block; margin-bottom: 14px; line-height: 1.8; }
-.remember { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: 12px 0 4px; line-height: 1.6; }
-.note { display: block; margin-top: 12px; line-height: 1.8; }
-.who { margin: 14px 0 12px; }
-.account-name { font-size: 16px; font-weight: 600; }
-.plan-card { background: #f4f6fb; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
-.plan-state { font-size: 14px; font-weight: 600; color: var(--accent); }
-.meter { height: 8px; background: #e1e6f0; border-radius: 4px; overflow: hidden; margin: 12px 0 6px; }
-.meter-fill { height: 100%; background: var(--accent); border-radius: 4px; }
-.block-title { display: block; font-weight: 600; margin: 8px 0 6px; }
-.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
-.plan-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.plan-info { min-width: 0; } .plan-name { display: block; font-size: 14px; font-weight: 600; } .plan-info .small { display: block; }
-.redeem-field { margin-top: 14px; } .redeem-row { display: flex; gap: 8px; } .redeem-row .field-input { flex: 1; }
-.delete-zone { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 8px; } .danger-text { color: var(--danger); }
-.orders { margin-top: 14px; } .order-line { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.account-title { display: block; margin-bottom: 6px; }
+.mode-chips { margin: 2px 0 14px; }
+.note { display: block; margin-top: 12px; line-height: 1.7; }
+.who { margin: 8px 0 2px; }
+.account-name { font-size: 17px; font-weight: 600; }
+.plan-card { background: var(--tile); border-radius: 6px; padding: 14px 18px; margin: 10px 0 20px; }
+.plan-state { font-weight: 600; }
+.block-title { display: block; font-weight: 600; margin: 10px 0 6px; }
+.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.plan-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.plan-info { min-width: 0; } .plan-name { display: block; font-weight: 600; } .plan-info .small { display: block; }
+.redeem-field { margin-top: 16px; } .redeem-row { display: flex; gap: 10px; } .redeem-row .field-input { flex: 1; min-width: 0; width: auto; }
+.delete-zone { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; }
+.orders { margin: 16px 0; } .order-line { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
 </style>

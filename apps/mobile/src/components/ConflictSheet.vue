@@ -18,7 +18,7 @@ async function choose(keep: 'cloud' | 'mine') {
   <ModalSheet title="两边都有新的改动" @close="() => undefined">
     <view class="notice warning">云端和这台设备各自有新的改动。衣序<b>不会自动合并</b>，也不会悄悄覆盖任何一边，请选一份保留。</view>
     <text class="small muted line">云端版本：第 {{ vault.conflict?.remoteVersion }} 版（来自你的另一台设备）。</text>
-    <text class="small muted line">想保险一点，可以先到「我的 → 加密备份」导出一份这台设备的数据，再回来选择。</text>
+    <text class="small muted line">想保险一点，可以先到「我的」里的“加密备份 / 恢复”导出一份这台设备的数据，再回来选择。</text>
     <view class="choices">
       <button class="secondary" :disabled="busy" @click="choose('cloud')"><text class="choice-title">保留云端的</text><text class="small muted">这台设备没同步的改动会丢失</text></button>
       <button class="secondary" :disabled="busy" @click="choose('mine')"><text class="choice-title">保留这台设备的</text><text class="small muted">云端上别处的新改动会被覆盖</text></button>
@@ -28,6 +28,6 @@ async function choose(keep: 'cloud' | 'mine') {
 <style scoped>
 .line { display: block; margin: 8px 0; line-height: 1.7; }
 .choices { display: grid; gap: 10px; margin-top: 16px; }
-.choices button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; height: auto; }
-.choice-title { font-size: 15px; font-weight: 600; }
+.choices button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 18px; height: auto; border-radius: 8px; }
+.choice-title { font-weight: 600; } .choices .small { font-weight: 400; }
 </style>

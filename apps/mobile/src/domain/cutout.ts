@@ -1,21 +1,28 @@
+import { separate, study, type Studied, type Tap } from './graphcut'
+
 /**
  * Automatic background removal for garment photos, with no model and no network.
  *
- * It works the way a person would cut out a flat-lay photo: learn what the backdrop looks like from the edges of the
- * picture, wipe everything connected to the edge that still looks like that backdrop, keep the main object(s), and soften
- * the cut. It is reliable for plain or softly shaded backdrops (a bed sheet, a wall, a table, a hanger against a door)
- * and honest about failing on busy ones: the result carries a quality grade so callers can fall back to the original photo.
+ * It works the way a person would cut out a flat-lay photo: what lies along the rim of the picture is backdrop, the garment is what has
+ * other colours or a clear outline (graphcut.ts finds the best dividing line), small leftovers go, and the cut is softened. Wood, tiles and
+ * carpets are fine; a garment in nearly the colour of its backdrop often needs a hint or two (`marks`). The result carries a quality grade
+ * so callers can fall back to the original photo.
  */
+
+/** Goes up whenever the automatic method gets so much better that earlier results are worth making again. */
+export const CUTOUT_METHOD = 2
 
 export interface RgbaImage { data: Uint8ClampedArray | Uint8Array, width: number, height: number }
 export type Rgb = [number, number, number]
 export type CutoutQuality = 'good' | 'fair' | 'poor'
 
+/** A place on the photo somebody tapped: "this belongs to the garment" or "this is backdrop". As shares of the photo's width and height. */
+export interface CutoutMark { x: number, y: number, keep: boolean }
+
 export interface CutoutOptions {
-  /** 0 (strict) to 100 (generous). 50 suits most photos; raise it for soft shadows, lower it for pale garments. */
+  /** 0 (keep whatever is doubtful) to 100 (remove it). 50 suits most photos; raise it for soft shadows, lower it for pale garments. */
   tolerance?: number
-  /** Treat this colour as the backdrop instead of guessing it from the picture's edges (the "tap the background" case). */
-  background?: Rgb | null
+  marks?: readonly CutoutMark[]
 }
 
 export interface CutoutResult {
@@ -23,13 +30,14 @@ export interface CutoutResult {
   rgba: Uint8ClampedArray
   width: number
   height: number
+  /** Where the crop begins in the picture that was cut. */
+  x: number
+  y: number
   quality: CutoutQuality
   /** Plain-language explanation when quality is not "good". */
   reason: string
   /** Share of the original picture that was kept. */
   foreground: number
-  /** The backdrop colour that was removed. */
-  background: Rgb
 }
 
 const srgbToLinear = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
@@ -45,7 +53,7 @@ export function toLab(r: number, g: number, b: number): Rgb {
 }
 const dist = (a: Rgb, l: number, A: number, B: number) => Math.hypot(a[0] - l, a[1] - A, a[2] - B)
 
-interface Cluster { lab: Rgb, rgb: Rgb, count: number, spread: number }
+interface Cluster { lab: Rgb, count: number, spread: number }
 
 function ringIndices(width: number, height: number): number[] {
   const t = Math.max(2, Math.round(Math.min(width, height) * 0.015))
@@ -57,8 +65,8 @@ function ringIndices(width: number, height: number): number[] {
   return out
 }
 
-/** Group edge pixels into a few colour clusters; the dominant one is the backdrop, a second only if it is nearly as common. */
-function backdropClusters(lab: Float32Array, rgb: Uint8ClampedArray | Uint8Array, ring: number[]): { clusters: Cluster[], coverage: number } {
+/** The colours of the rim in up to three groups, the most common first; rare ones are left out. */
+function backdropClusters(lab: Float32Array, ring: number[]): Cluster[] {
   const step = Math.max(1, Math.floor(ring.length / 1500))
   const sample = ring.filter((_, i) => i % step === 0)
   const centers: Rgb[] = []
@@ -76,41 +84,17 @@ function backdropClusters(lab: Float32Array, rgb: Uint8ClampedArray | Uint8Array
     }
     sums.forEach((s, k) => { if (s[3]) centers[k] = [s[0]! / s[3]!, s[1]! / s[3]!, s[2]! / s[3]!] })
   }
-  const clusters: Cluster[] = centers.map((c) => ({ lab: c, rgb: [0, 0, 0], count: 0, spread: 0 }))
-  const rgbSum = clusters.map(() => [0, 0, 0])
+  const clusters: Cluster[] = centers.map((c) => ({ lab: c, count: 0, spread: 0 }))
   const sq = clusters.map(() => 0)
   for (const i of ring) {
     let best = 0, bestD = Infinity
     clusters.forEach((c, k) => { const d = dist(c.lab, lab[i * 3]!, lab[i * 3 + 1]!, lab[i * 3 + 2]!); if (d < bestD) { bestD = d; best = k } })
-    const c = clusters[best]!; c.count++; sq[best]! += bestD * bestD
-    rgbSum[best]![0]! += rgb[i * 4]!; rgbSum[best]![1]! += rgb[i * 4 + 1]!; rgbSum[best]![2]! += rgb[i * 4 + 2]!
+    clusters[best]!.count++; sq[best]! += bestD * bestD
   }
-  clusters.forEach((c, k) => { if (c.count) { c.rgb = [rgbSum[k]![0]! / c.count, rgbSum[k]![1]! / c.count, rgbSum[k]![2]! / c.count]; c.spread = Math.sqrt(sq[k]! / c.count) } })
+  clusters.forEach((c, k) => { if (c.count) c.spread = Math.sqrt(sq[k]! / c.count) })
   clusters.sort((a, b) => b.count - a.count)
   const main = clusters[0]!
-  const kept = clusters.filter((c) => c.count >= main.count * 0.35)
-  return { clusters: kept, coverage: kept.reduce((n, c) => n + c.count, 0) / ring.length }
-}
-
-/**
- * Flood fill over `allowed` pixels from every allowed seed; returns a 0/1 mask. 4-connected.
- * The fill may not step across a sharp colour change (`step` in Lab distance between neighbours): a backdrop is smooth,
- * whereas the edge of a garment, or the boundary between its stripes, is not. This keeps pale garments on pale backdrops intact.
- */
-function flood(allowed: Uint8Array, seeds: number[], width: number, height: number, lab: Float32Array, step: number): Uint8Array {
-  const out = new Uint8Array(allowed.length)
-  const stack = new Int32Array(allowed.length)
-  const near = (i: number, j: number) => Math.hypot(lab[i * 3]! - lab[j * 3]!, lab[i * 3 + 1]! - lab[j * 3 + 1]!, lab[i * 3 + 2]! - lab[j * 3 + 2]!) <= step
-  let top = 0
-  for (const s of seeds) if (allowed[s] && !out[s]) { out[s] = 1; stack[top++] = s }
-  while (top) {
-    const i = stack[--top]!, x = i % width, y = (i - x) / width
-    if (x > 0 && allowed[i - 1] && !out[i - 1] && near(i, i - 1)) { out[i - 1] = 1; stack[top++] = i - 1 }
-    if (x < width - 1 && allowed[i + 1] && !out[i + 1] && near(i, i + 1)) { out[i + 1] = 1; stack[top++] = i + 1 }
-    if (y > 0 && allowed[i - width] && !out[i - width] && near(i, i - width)) { out[i - width] = 1; stack[top++] = i - width }
-    if (y < height - 1 && allowed[i + width] && !out[i + width] && near(i, i + width)) { out[i + width] = 1; stack[top++] = i + width }
-  }
-  return out
+  return clusters.filter((c) => c.count >= main.count * 0.35)
 }
 
 /** Box blur of the Lab image (radius r), to judge a region's colour without the camera noise. */
@@ -178,60 +162,100 @@ function components(mask: Uint8Array, value: number, width: number, height: numb
   return { labels, areas }
 }
 
-export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutResult {
-  const { width, height, data } = image
-  const total = width * height
-  const lab = new Float32Array(total * 3)
-  for (let i = 0; i < total; i++) { const [l, a, b] = toLab(data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!); lab[i * 3] = l; lab[i * 3 + 1] = a; lab[i * 3 + 2] = b }
-
-  const ring = ringIndices(width, height)
-  let clusters: Cluster[], coverage: number
-  if (options.background) {
-    const [r, g, b] = options.background
-    clusters = [{ lab: toLab(r, g, b), rgb: [r, g, b], count: ring.length, spread: 4 }]
-    coverage = 1
-  } else ({ clusters, coverage } = backdropClusters(lab, data, ring))
-  const slider = Math.min(100, Math.max(0, options.tolerance ?? 50))
-  const base = 6 + (slider / 100) * 30
-  const limits = clusters.map((c) => base + Math.min(14, 2.5 * c.spread))
-
-  // Pixels that look like the backdrop, then only those connected to the picture's edge are really backdrop.
-  // A hole shows the real backdrop, not merely something pale. Judge that on the smoothed colour with a much tighter limit,
-  // so a pale collar or light print inside a garment is kept while a bag-handle loop (true backdrop) is cut out.
-  const smooth = blurLab(lab, width, height, 2)
-  const tightLimits = clusters.map((c, k) => Math.min(limits[k]!, 3.5 + 0.8 * c.spread))
-  const looksLikeBackdrop = new Uint8Array(total), tight = new Uint8Array(total)
-  for (let i = 0; i < total; i++) {
-    for (let k = 0; k < clusters.length; k++) {
-      const d = dist(clusters[k]!.lab, lab[i * 3]!, lab[i * 3 + 1]!, lab[i * 3 + 2]!)
-      if (d <= limits[k]!) looksLikeBackdrop[i] = 1
-      if (dist(clusters[k]!.lab, smooth[i * 3]!, smooth[i * 3 + 1]!, smooth[i * 3 + 2]!) <= tightLimits[k]!) tight[i] = 1
-    }
+/**
+ * What the finished division looks like, for grading it: `rim` is how much of the photo's edge the garment lies against, `weak` how much of its
+ * outline runs where both sides look the same, `alike` how much of it has the colour of the backdrop.
+ */
+function measure(foreground: Uint8Array, lab: Float32Array, clusters: Cluster[], width: number, height: number): { rim: number, weak: number, alike: number } {
+  const t = Math.max(2, Math.round(Math.min(width, height) * 0.015))
+  let line = 0, touching = 0
+  const look = (x: number, y: number) => { line++; if (foreground[y * width + x]) touching++ }
+  for (let x = t; x < width - t; x++) { look(x, t); look(x, height - 1 - t) }
+  for (let y = t; y < height - t; y++) { look(t, y); look(width - 1 - t, y) }
+  let outline = 0, faint = 0, inside = 0, same = 0
+  const pair = (a: number, b: number, step: number) => {
+    if (!foreground[a] === !foreground[b]) return
+    const p = a - 2 * step, q = b + 2 * step // A few pixels to either side of the line.
+    outline++
+    if (Math.hypot(lab[p * 3]! - lab[q * 3]!, lab[p * 3 + 1]! - lab[q * 3 + 1]!, lab[p * 3 + 2]! - lab[q * 3 + 2]!) < 7) faint++
   }
-  const smoothness = Math.min(14, Math.max(6, 3 * Math.max(...clusters.map((c) => c.spread))))
-  const backdrop = flood(looksLikeBackdrop, ring, width, height, lab, smoothness)
-  // How much of the picture's edge looks like one or two steady colours. Low means a busy backdrop.
-  coverage = ring.reduce((n, i) => n + (looksLikeBackdrop[i] ? 1 : 0), 0) / ring.length
+  for (let y = t; y < height - t; y++) for (let x = t; x < width - t; x++) {
+    const i = y * width + x
+    pair(i, i + 1, 1); pair(i, i + width, width)
+    if (foreground[i]) { inside++; if (clusters.some((c) => dist(c.lab, lab[i * 3]!, lab[i * 3 + 1]!, lab[i * 3 + 2]!) <= 6 + c.spread)) same++ }
+  }
+  return { rim: line ? touching / line : 1, weak: outline ? faint / outline : 1, alike: inside ? same / inside : 1 }
+}
+
+/** A tap stands for the spot under the finger and for what has the same colour close by; the best outline from there on is found by the division. */
+const NEAR = 0.008, FAR = 0.05
+
+function tapped(smooth: Float32Array, width: number, height: number, marks: readonly CutoutMark[]): Tap[] {
+  const size = Math.max(width, height)
+  return marks.map((mark) => {
+    const cx = Math.min(width - 1, Math.max(0, Math.floor(mark.x * width))), cy = Math.min(height - 1, Math.max(0, Math.floor(mark.y * height)))
+    const start = cy * width + cx, colour: Rgb = [smooth[start * 3]!, smooth[start * 3 + 1]!, smooth[start * 3 + 2]!]
+    const done = new Uint8Array(width * height), pixels = [start]
+    done[start] = 1
+    for (let n = 0; n < pixels.length; n++) {
+      const i = pixels[n]!, x = i % width, y = (i - x) / width
+      for (const [xx, yy] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+        const j = yy * width + xx
+        if (xx < 0 || xx >= width || yy < 0 || yy >= height || done[j]) continue
+        done[j] = 1
+        const away = Math.hypot(xx - cx, yy - cy)
+        if (away <= size * NEAR || (away <= size * FAR && dist(colour, smooth[j * 3]!, smooth[j * 3 + 1]!, smooth[j * 3 + 2]!) <= 7)) pixels.push(j)
+      }
+    }
+    return { keep: mark.keep, pixels }
+  })
+}
+
+/** What only depends on the photo, which is most of the work. */
+interface Seen { lab: Float32Array, smooth: Float32Array, ring: number[], studied: Studied }
+let last: { image: RgbaImage, seen: Seen } | null = null
+
+/** Somebody who taps on a photo or moves the slider has the same one cut again and again, so the latest is remembered. */
+function look({ data, width, height }: RgbaImage): Seen {
+  if (last?.image.width === width && last.image.height === height && last.image.data.every((v, i) => v === data[i])) return last.seen
+  const total = width * height, lab = new Float32Array(total * 3), rim = new Uint8Array(total), ring = ringIndices(width, height)
+  for (let i = 0; i < total; i++) { const [l, a, b] = toLab(data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!); lab[i * 3] = l; lab[i * 3 + 1] = a; lab[i * 3 + 2] = b }
+  for (const i of ring) rim[i] = 1
+  const seen = { lab, smooth: blurLab(lab, width, height, 2), ring, studied: study(data, width, height, rim) }
+  last = { image: { data: data.slice(), width, height }, seen }
+  return seen
+}
+
+export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutResult {
+  const { width, height, data } = image, total = width * height, { lab, smooth, ring, studied } = look(image)
+  const taps = tapped(smooth, width, height, options.marks ?? [])
+  const { side: foreground, doubtful } = separate(studied, Math.min(100, Math.max(0, options.tolerance ?? 50)) / 50 - 1, taps)
+  // The colours of the backdrop, from the part of the rim that turned out to be backdrop: the garment may lie against the edge of the photo.
+  const around = ring.filter((i) => !foreground[i]), clusters = backdropClusters(lab, around.length ? around : ring)
+  /** The parts somebody tapped, by their label. */
+  const chosen = (keep: boolean, of: Int32Array) => new Set(taps.flatMap((tap) => tap.keep === keep ? tap.pixels.map((i) => of[i]!) : []))
 
   // Keep the main object(s); drop specks (dust, label corners) but keep a second part such as the other shoe.
-  const foreground = new Uint8Array(total)
-  for (let i = 0; i < total; i++) foreground[i] = backdrop[i] ? 0 : 1
   let { labels, areas } = components(foreground, 1, width, height)
-  const largest = Math.max(0, ...areas)
+  const largest = Math.max(0, ...areas), wanted = chosen(true, labels)
   const minArea = Math.max(largest * 0.04, total * 0.002)
-  for (let i = 0; i < total; i++) if (foreground[i] && areas[labels[i]!]! < minArea) foreground[i] = 0
-
-  // Small enclosed pockets that still look like the backdrop are holes (bag handle, scarf loop). A big pocket is a pale
-  // garment on a pale backdrop, so it stays. Tiny gaps inside the garment also stay.
+  for (let i = 0; i < total; i++) if (foreground[i] && areas[labels[i]!]! < minArea && !wanted.has(labels[i]!)) foreground[i] = 0
   const fgArea = foreground.reduce((n, v) => n + v, 0)
-  const pockets = new Uint8Array(total)
-  for (let i = 0; i < total; i++) pockets[i] = foreground[i] && tight[i] ? 1 : 0
-  // Only thick pockets count: thin ones are the light stripes of a pattern, not holes.
-  const thick = open(pockets, width, height, Math.max(2, Math.round(Math.min(width, height) * 0.02)))
-  ;({ labels, areas } = components(thick, 1, width, height))
+
+  // Backdrop that the garment encloses is a hole when it is thick and really shows the backdrop's colour (bag handle, scarf loop). Judged on
+  // the smoothed colour, so a pale collar or light print stays. Thin ones are the light stripes of a pattern; a big one is a pale garment on
+  // a pale backdrop, of which only the outline was found. Those are filled.
+  ;({ labels, areas } = components(foreground, 0, width, height))
+  const enclosed = new Uint8Array(total), reached = chosen(false, labels)
+  for (const i of ring) if (!foreground[i]) reached.add(labels[i]!)
   for (let i = 0; i < total; i++) {
-    if (thick[i] && pockets[i] && areas[labels[i]!]! >= total * 0.004 && areas[labels[i]!]! <= fgArea * 0.25) foreground[i] = 0
+    if (foreground[i] || reached.has(labels[i]!)) continue
+    foreground[i] = 1
+    if (clusters.some((c) => dist(c.lab, smooth[i * 3]!, smooth[i * 3 + 1]!, smooth[i * 3 + 2]!) <= 6 + 1.5 * c.spread)) enclosed[i] = 1
   }
+  const holes = open(enclosed, width, height, Math.max(2, Math.round(Math.min(width, height) * 0.02)))
+  ;({ labels, areas } = components(holes, 1, width, height))
+  for (let i = 0; i < total; i++) if (holes[i] && enclosed[i] && areas[labels[i]!]! >= total * 0.004 && areas[labels[i]!]! <= fgArea * 0.25) foreground[i] = 0
 
   // Pull the cut in by a pixel (removes the halo), then soften it.
   const eroded = new Uint8Array(total)
@@ -252,19 +276,18 @@ export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutRes
   // Bounding box of what is clearly kept.
   let minX = width, minY = height, maxX = -1, maxY = -1, kept = 0
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (alpha[y * width + x]! > 0.5) { kept++; if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y }
-  const ratio = kept / total
-  const bg = clusters[0]!.rgb
-  const borderForeground = ring.reduce((n, i) => n + (foreground[i] ? 1 : 0), 0) / ring.length
-
-  const boxArea = kept ? (maxX - minX + 1) * (maxY - minY + 1) : total
-  const fill = kept / boxArea
+  const ratio = kept / total, fill = kept / (kept ? (maxX - minX + 1) * (maxY - minY + 1) : total)
+  const facts = measure(foreground, lab, clusters, width, height)
   let quality: CutoutQuality = 'good', reason = ''
-  if (kept === 0 || ratio < 0.03) { quality = 'poor'; reason = '几乎没有抠出衣物，可能背景和衣服颜色太接近。' }
-  else if (ratio > 0.9) { quality = 'poor'; reason = '背景没有被去掉，衣物可能占满了整张照片。' }
-  else if (coverage < 0.55) { quality = 'poor'; reason = '背景太杂，无法判断哪里是背景。' }
-  else if (borderForeground > 0.35) { quality = 'poor'; reason = '衣物贴着照片边缘，抠图不可靠。' }
-  else if (fill < 0.2) { quality = 'poor'; reason = '只抠出了衣服的一小部分，衣服和背景的颜色可能太接近。' }
-  else if (borderForeground > 0.12 || ratio > 0.8 || coverage < 0.8 || fill < 0.32) { quality = 'fair'; reason = '背景不够干净，边缘可能不完整。' }
+  const grade = (value: CutoutQuality, why: string) => { quality = value; reason = why }
+  if (doubtful) grade('poor', '衣服和背景很难分开，不一定抠对了。')
+  else if (kept === 0 || ratio < 0.03) grade('poor', '几乎没有抠出衣服，可能背景和衣服的颜色太接近。')
+  else if (ratio > 0.9) grade('poor', '背景没有被去掉，衣服可能占满了整张照片。')
+  else if (facts.rim > 0.35) grade('poor', '衣服贴着照片边缘，抠不准。')
+  else if (fill < 0.2) grade('poor', '只抠出了衣服的一小部分，衣服和背景的颜色可能太接近。')
+  else if (facts.alike > 0.36 || facts.weak + facts.alike / 2 > 0.33) grade('fair', '衣服和背景的颜色接近，边缘可能不准。')
+  else if (facts.rim > 0.12) grade('fair', '衣服有一部分贴着照片边缘，那里可能不完整。')
+  else if (ratio > 0.8 || fill < 0.32) grade('fair', '背景可能没有去干净，或者少了一部分。')
   if (kept === 0) { minX = 0; minY = 0; maxX = width - 1; maxY = height - 1 }
 
   const pad = Math.max(1, Math.round(Math.max(maxX - minX, maxY - minY) * 0.02))
@@ -291,7 +314,7 @@ export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutRes
     rgba[dst] = r; rgba[dst + 1] = g; rgba[dst + 2] = bl
     rgba[dst + 3] = Math.round(a * 255)
   }
-  return { rgba, width: outW, height: outH, quality, reason, foreground: ratio, background: [Math.round(bg[0]), Math.round(bg[1]), Math.round(bg[2])] }
+  return { rgba, width: outW, height: outH, x: x0, y: y0, quality, reason, foreground: ratio }
 }
 
 /** Scale (width, height) down so the longer side is at most `max`; never up. */

@@ -12,7 +12,6 @@ import CsvImportSheet from '../../components/CsvImportSheet.vue'
 import { conditions } from '../../domain/conditions'
 import { dateKey } from '../../domain/outfits'
 import { formatBytes, type MediaAudit } from '../../domain/mediaAudit'
-import AppIcon from '../../components/AppIcon.vue'
 import ModalSheet from '../../components/ModalSheet.vue'
 import AccountPanel from '../../components/AccountPanel.vue'
 import { account, loadConfig, resetAccount, restoreSession } from '../../platform/account'
@@ -72,20 +71,72 @@ async function persist(){const ok=await requestPersistence();notify(ok?'已启�
 function suggestedServer(){if(typeof location==='undefined'||location.port==='5173')return '';try{return validBaseUrl(location.origin)}catch{return ''}}
 </script>
 <template>
-  <view class="page-heading"><view><text class="title">我的小天地</text><text class="subtitle">偏好、素材和数据，都由你决定。</text></view><text class="pill">本地优先</text></view>
-  <view class="profile-layout"><view><view class="panel"><view class="profile-identity"><view class="profile-avatar">{{wardrobe.ui.data.settings.displayName.slice(0,1)||'衣'}}</view><view><text class="section-title">{{wardrobe.ui.data.settings.displayName||'我的私人衣橱'}}</text><text class="subtitle">不是买更多，而是更喜欢已有的。</text></view></view><view class="field-grid"><view class="field"><text class="field-label">怎么称呼你</text><input v-model="name" class="field-input" maxlength="32" placeholder="选填昵称" aria-label="昵称" /></view><view class="field"><text class="field-label">今天的气温（选填，℃）</text><input v-model="temperature" class="field-input" type="number" placeholder="不填就按季节判断" aria-label="今天的气温" /></view></view><text class="profile-note temperature-note">气温只用于今天的推荐，明天起恢复按季节判断要不要加外套。</text><button class="secondary" @click="saveProfile">保存偏好</button></view>
-  <view class="panel profile-section"><view class="row"><AppIcon name="cloud" color="#344B9B" /><text class="section-title">连接服务</text></view><text class="profile-copy">衣橱无需服务器也能使用。连接你自己的服务后，可以登录账号使用云存储，也可以使用试穿（电脑关闭时，本地模型不可用）。</text><view class="field"><text class="field-label">服务地址</text><input v-model="server" class="field-input" maxlength="512" placeholder="https://你的服务地址" aria-label="试穿服务地址" /></view><view class="field"><text class="field-label">访问口令（试穿用；只登录账号时可以留空，也不是云厂商API Key）</text><input v-model="token" class="field-input" password maxlength="256" :placeholder="hasToken()?'本次运行已输入，可留空':'仅保存在本次运行内存，不写入备份'" aria-label="服务访问口令" /></view><view class="notice">云厂商API Key只能配置在服务端。局域网本人素材使用HTTPS；手机上的localhost不是你的电脑。</view><button class="primary" :disabled="busy" @click="connect">{{busy?'连接中…':'保存并检查连接'}}</button><text v-if="connection" class="connection-note">{{connection}}</text></view></view>
-  <view><AccountPanel /><view class="panel profile-section"><view class="row"><AppIcon name="lock" color="#344B9B" /><text class="section-title">你的数据，你保管</text></view><text class="profile-copy">衣物和穿搭计划保存在本机。浏览器清理站点数据或卸载App可能清除照片，请定期导出备份。</text><button class="secondary" :disabled="wardrobe.ui.demo" @click="backupOpen=true"><AppIcon name="download" :size="18" />加密备份 / 恢复</button><button class="text-button" :disabled="wardrobe.ui.demo||isApp()" @click="exportCsv">导出衣物清单（CSV，不含照片）</button><button class="text-button" :disabled="wardrobe.ui.demo||isApp()" @click="csvImportOpen=true">从表格导入衣物（CSV）</button><text class="profile-note">{{isApp()?'原生文件备份需要安卓真机验证，当前不开放。':'浏览器版支持含照片的加密备份（分块加密，带进度条，可随时取消），一份备份最多含1GB照片和视频。'}}备份密码无法找回。</text></view>
-  <view class="panel profile-section" v-if="!isApp()"><view class="row"><AppIcon name="photo" color="#344B9B" /><text class="section-title">安装到手机</text></view><text class="profile-copy">安装后像普通App一样从桌面打开，没有网络时衣橱也能使用。照片仍只保存在这台设备的浏览器存储中。</text><button v-if="pwa.installable" class="primary" @click="install">添加到主屏幕</button><text v-else class="small muted">{{installHint}}</text><text v-if="pwa.offlineReady" class="profile-note">离线打开已就绪。试穿服务仍需要网络和电脑在线。</text></view>
-  <view class="panel profile-section"><view class="row"><AppIcon name="delete" color="#344B9B" /><text class="section-title">存储与清理</text></view><text class="profile-copy">换掉衣物照片或删除衣物后，旧照片可能仍留在本机。这里可以清理没有被使用的照片，已保存的试穿结果不受影响。</text><template v-if="wardrobe.ui.demo"><text class="small muted">示例衣橱中不提供清理。</text></template><template v-else-if="audit"><view v-if="!isApp()&&pwa.persisted!==null" class="storage-row"><text>防止浏览器自动清除</text><text v-if="pwa.persisted" class="storage-value">已启用持久存储</text><button v-else class="text-button small" @click="persist">申请持久存储</button></view><view class="storage-row"><text>未使用的照片</text><text class="storage-value">{{audit.unused.length}} 份 · {{formatBytes(audit.unusedBytes)}}</text></view><view v-if="audit.untrackedIds.length" class="storage-row"><text>未登记的残留文件</text><text class="storage-value">{{audit.untrackedIds.length}} 份</text></view><view v-if="usage" class="storage-row"><text>本站已用空间</text><text class="storage-value">{{formatBytes(usage.usage)}} / {{formatBytes(usage.quota)}}</text></view><button class="secondary" :disabled="busy||(!audit.unused.length&&!audit.untrackedIds.length)" @click="cleanup">{{audit.unused.length||audit.untrackedIds.length?'清理未使用照片':'没有可清理的照片'}}</button><text v-if="isApp()" class="profile-note">App端只清理衣橱记录里登记的照片；未登记文件的扫描需要真机验证后才开放。</text></template><text v-else class="small muted">暂时无法读取存储信息。</text></view>
-  <view class="panel profile-section"><text class="section-title">本人素材</text><text class="profile-copy">只保存已获得本人同意的素材。删除本机素材，不代表第三方服务已同步删除。</text><view v-for="p in wardrobe.ui.data.people" :key="p.id" class="person-row"><view class="row"><AppIcon :name="p.kind==='image'?'photo':'video'" :size="20" /><text>{{p.name}}</text></view><button class="text-button small" @click="deletePerson(p.id)">删除</button></view><text v-if="!wardrobe.ui.data.people.length" class="small muted">还没有本人素材，可到试衣间添加。</text></view>
-  <view class="privacy-bottom"><text>关于试穿</text><text>生成图与视频仅供视觉搭配参考，不保证尺码合身、真实垂坠或每一处花纹准确。原视频换装与图生动态是不同能力，会分别标记状态。</text></view></view></view>
+  <view class="page-heading"><view><text class="title">我的小天地</text><text class="subtitle">偏好、素材和数据，都由你决定。</text></view></view>
+  <view class="profile-layout">
+    <view class="profile-column">
+      <view class="panel">
+        <view class="profile-identity"><view class="profile-avatar" aria-hidden="true">{{wardrobe.ui.data.settings.displayName.slice(0,1)||'衣'}}</view><view><text class="section-title">{{wardrobe.ui.data.settings.displayName||'我的私人衣橱'}}</text><text class="profile-motto">不是买更多，而是更喜欢已有的。</text></view></view>
+        <view class="field-grid"><view class="field"><text class="field-label">怎么称呼你</text><input v-model="name" class="field-input" maxlength="32" placeholder="选填昵称" aria-label="昵称" /></view><view class="field"><text class="field-label">今天的气温（选填，℃）</text><input v-model="temperature" class="field-input" type="number" placeholder="不填就按季节判断" aria-label="今天的气温" /></view></view>
+        <text class="panel-note temperature-note">气温只用于今天的推荐，明天起恢复按季节判断要不要加外套。</text>
+        <button class="secondary" @click="saveProfile">保存偏好</button>
+      </view>
+      <view class="panel">
+        <text class="section-title">连接服务</text>
+        <text class="panel-copy">衣橱无需服务器也能使用。连接你自己的服务后，可以登录账号使用云存储，也可以使用试穿（电脑关闭时，本地模型不可用）。</text>
+        <view class="field"><text class="field-label">服务地址</text><input v-model="server" class="field-input" maxlength="512" placeholder="https://你的服务地址" aria-label="试穿服务地址" /></view>
+        <view class="field"><text class="field-label">访问口令（试穿用；只登录账号时可以留空，也不是云厂商API Key）</text><input v-model="token" class="field-input" password maxlength="256" :placeholder="hasToken()?'本次运行已输入，可留空':'仅保存在本次运行内存，不写入备份'" aria-label="服务访问口令" /></view>
+        <button class="primary" :disabled="busy" @click="connect">{{busy?'连接中…':'保存并检查连接'}}</button>
+        <text v-if="connection" class="connection-note" role="status">{{connection}}</text>
+        <text class="panel-note">云厂商API Key只能配置在服务端。局域网本人素材使用HTTPS；手机上的localhost不是你的电脑。</text>
+      </view>
+      <AccountPanel />
+    </view>
+    <view class="profile-column">
+      <view class="panel">
+        <text class="section-title">你的数据，你保管</text>
+        <text class="panel-copy">衣物和穿搭计划保存在本机。浏览器清理站点数据或卸载App可能清除照片，请定期导出备份。</text>
+        <button class="secondary" :disabled="wardrobe.ui.demo" @click="backupOpen=true">加密备份 / 恢复</button>
+        <view class="data-links"><button class="text-button" :disabled="wardrobe.ui.demo||isApp()" @click="exportCsv">导出衣物清单（CSV，不含照片）</button><button class="text-button" :disabled="wardrobe.ui.demo||isApp()" @click="csvImportOpen=true">从表格导入衣物（CSV）</button></view>
+        <text class="panel-note">{{isApp()?'原生文件备份需要安卓真机验证，当前不开放。':'浏览器版支持含照片的加密备份（分块加密，带进度条，可随时取消），一份备份最多含1GB照片和视频。'}}备份密码无法找回。</text>
+      </view>
+      <view class="panel">
+        <text class="section-title">存储与清理</text>
+        <text class="panel-copy">换掉衣物照片或删除衣物后，旧照片可能仍留在本机。这里可以清理没有被使用的照片，已保存的试穿结果不受影响。</text>
+        <template v-if="wardrobe.ui.demo"><text class="small muted">示例衣橱中不提供清理。</text></template><template v-else-if="audit"><view v-if="!isApp()&&pwa.persisted!==null" class="storage-row"><text>防止浏览器自动清除</text><text v-if="pwa.persisted" class="storage-value">已启用持久存储</text><button v-else class="text-button small" @click="persist">申请持久存储</button></view><view class="storage-row"><text>未使用的照片</text><text class="storage-value">{{audit.unused.length}} 份，{{formatBytes(audit.unusedBytes)}}</text></view><view v-if="audit.untrackedIds.length" class="storage-row"><text>未登记的残留文件</text><text class="storage-value">{{audit.untrackedIds.length}} 份</text></view><view v-if="usage" class="storage-row"><text>本站已用空间</text><text class="storage-value">{{formatBytes(usage.usage)}} / {{formatBytes(usage.quota)}}</text></view><button class="secondary" :disabled="busy||(!audit.unused.length&&!audit.untrackedIds.length)" @click="cleanup">{{audit.unused.length||audit.untrackedIds.length?'清理未使用照片':'没有可清理的照片'}}</button><text v-if="isApp()" class="panel-note">App端只清理衣橱记录里登记的照片；未登记文件的扫描需要真机验证后才开放。</text></template><text v-else class="small muted">暂时无法读取存储信息。</text>
+      </view>
+      <view v-if="!isApp()" class="panel">
+        <text class="section-title">安装到手机</text>
+        <text class="panel-copy">安装后像普通App一样从桌面打开，没有网络时衣橱也能使用。照片仍只保存在这台设备的浏览器存储中。</text>
+        <button v-if="pwa.installable" class="secondary" @click="install">添加到主屏幕</button><text v-else class="small muted">{{installHint}}</text>
+        <text v-if="pwa.offlineReady" class="panel-note">离线打开已就绪。试穿服务仍需要网络和电脑在线。</text>
+      </view>
+      <view class="panel">
+        <text class="section-title">本人素材</text>
+        <text class="panel-copy">只保存已获得本人同意的素材。删除本机素材，不代表第三方服务已同步删除。</text>
+        <view v-for="p in wardrobe.ui.data.people" :key="p.id" class="storage-row"><text>{{p.name}}（{{p.kind==='image'?'照片':'视频'}}）</text><button class="text-button small" @click="deletePerson(p.id)">删除</button></view>
+        <text v-if="!wardrobe.ui.data.people.length" class="small muted">还没有本人素材，可到试衣间添加。</text>
+      </view>
+      <view class="panel">
+        <text class="section-title">关于试穿</text>
+        <text class="panel-copy">生成图与视频仅供视觉搭配参考，不保证尺码合身、真实垂坠或每一处花纹准确。原视频换装与图生动态是不同能力，会分别标记状态。</text>
+      </view>
+    </view>
+  </view>
   <CsvImportSheet v-if="csvImportOpen" @close="csvImportOpen=false" />
-  <ModalSheet v-if="backupOpen" title="加密备份与恢复" @close="backupOpen=false"><view class="notice">备份含私人照片，请使用至少10个字符的独立密码，不要和备份文件放在一起。文件校验通过前不会覆盖当前衣橱。</view><view class="field"><text class="field-label">备份密码</text><input v-model="password" class="field-input" password maxlength="128" placeholder="至少10个字符" aria-label="备份密码" /></view><text class="small muted">恢复已有备份时，输入创建它时使用的密码。一份备份最多含 1GB 照片和视频，大备份需要一些时间，可以随时取消。</text><view v-if="progress" class="backup-progress"><text class="small">{{progress.label}}</text><view class="bp-meter" role="progressbar" :aria-valuenow="progress.percent" aria-valuemin="0" aria-valuemax="100" aria-label="备份进度"><view class="bp-fill" :style="{width:progress.percent+'%'}" /></view><view class="between row"><text class="small muted">{{progress.percent}}%</text><button class="text-button small" aria-label="取消备份或恢复" @click="cancelBackup">取消</button></view></view><template #footer><button class="secondary" :disabled="busy" @click="restore">选择文件恢复</button><button class="primary" :disabled="busy" @click="backup">{{busy?'处理中…':'导出加密备份'}}</button></template></ModalSheet>
+  <ModalSheet v-if="backupOpen" title="加密备份与恢复" @close="backupOpen=false"><view class="notice">备份含私人照片，请使用至少10个字符的独立密码，不要和备份文件放在一起。文件校验通过前不会覆盖当前衣橱。</view><view class="field"><text class="field-label">备份密码</text><input v-model="password" class="field-input" password maxlength="128" placeholder="至少10个字符" aria-label="备份密码" /></view><text class="small muted">恢复已有备份时，输入创建它时使用的密码。一份备份最多含 1GB 照片和视频，大备份需要一些时间，可以随时取消。</text><view v-if="progress" class="backup-progress"><text class="small">{{progress.label}}</text><view class="meter" role="progressbar" :aria-valuenow="progress.percent" aria-valuemin="0" aria-valuemax="100" aria-label="备份进度"><view class="meter-fill" :style="{width:progress.percent+'%'}" /></view><view class="between row"><text class="small muted">{{progress.percent}}%</text><button class="text-button small" aria-label="取消备份或恢复" @click="cancelBackup">取消</button></view></view><template #footer><button class="secondary" :disabled="busy" @click="restore">选择文件恢复</button><button class="primary" :disabled="busy" @click="backup">{{busy?'处理中…':'导出加密备份'}}</button></template></ModalSheet>
 </template>
 <style scoped>
-.backup-progress { margin-top: 14px; padding: 12px 14px; background: #f4f6fb; border-radius: 10px; }
-.bp-meter { height: 8px; background: #e1e6f0; border-radius: 4px; overflow: hidden; margin: 10px 0 6px; }
-.bp-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .2s; }
-.profile-layout{display:grid;grid-template-columns:1.35fr 1fr;gap:24px}.profile-identity{display:flex;align-items:center;gap:16px;margin-bottom:25px}.profile-avatar{width:58px;height:58px;border-radius:19px;background:var(--accent-soft);color:var(--accent);font-size:27px;display:flex;align-items:center;justify-content:center}.profile-section{margin-top:24px}.profile-copy{display:block;font-size:13px;line-height:1.9;color:var(--muted);margin:14px 0 20px}.profile-note{display:block;font-size:11px;color:var(--muted);margin-top:16px;line-height:1.8}.temperature-note{margin:-4px 0 14px}.connection-note{display:block;margin-top:14px;font-size:12px;line-height:1.7;color:var(--accent)}.person-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:13px}.storage-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:13px}.storage-row:last-of-type{margin-bottom:14px}.storage-value{color:var(--muted);font-size:12px}.privacy-bottom{padding:22px 8px;color:var(--muted);font-size:11px;line-height:1.9}.privacy-bottom text{display:block}.privacy-bottom text:first-child{font-size:12px;font-weight:600;margin-bottom:7px}@media(max-width:1050px){.profile-layout{grid-template-columns:1fr}}@media(max-width:760px){.profile-section{margin-top:18px}.profile-layout{gap:18px}}
+.profile-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; align-items: start; }
+.profile-column { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+.profile-identity { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+.profile-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--rail); color: var(--white); font-size: 25px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.profile-motto { display: block; color: var(--muted); }
+.temperature-note { margin: -4px 0 16px; }
+.connection-note { display: block; margin-top: 14px; font-weight: 600; }
+.data-links { display: flex; flex-direction: column; align-items: flex-start; margin: 8px 0 0 -10px; }
+.storage-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 5px 0; border-top: 1px solid var(--line); }
+.storage-row:last-of-type { margin-bottom: 16px; }
+.storage-value { color: var(--muted); }
+.backup-progress { margin-top: 14px; padding: 12px 16px; background: var(--tile); border-radius: 6px; }
+@media (max-width: 960px) { .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 40px; } .profile-column { gap: 40px; } }
 </style>

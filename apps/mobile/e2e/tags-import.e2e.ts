@@ -22,7 +22,7 @@ const SHEET = [
 ].join('\r\n')
 
 const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string) => page.locator('.sidebar .nav-item', { hasText: name })
+const nav = (name: string) => page.locator('.main-nav .nav-item', { hasText: name })
 const field = (label: string): Locator => page.locator(`uni-input[aria-label="${label}"] input`)
 const cards = () => page.locator('.garment-card')
 const tagChip = (text: string): Locator => page.locator('.tag-chips uni-button', { hasText: text })
@@ -111,7 +111,7 @@ describe('从表格导入', () => {
     await button('全选当前').click()
     await button('批量修改').click()
     await field('批量添加标签').fill('夏天 新标签')
-    await page.locator('uni-button', { hasText: '基础款 · 2件' }).click() // remove 基础款 from both
+    await page.locator('uni-button', { hasText: '基础款（2件）' }).click() // remove 基础款 from both
     await button('应用到 2 件').click()
     await toast('已修改2件')
     await tagChip('#夏天 2').waitFor()

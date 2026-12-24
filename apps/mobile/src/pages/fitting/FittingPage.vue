@@ -7,10 +7,17 @@ import { request, upload, downloadResult, hasToken, authHeader, validBaseUrl, ca
 import { generationActivity, submissionJournal } from '../../platform/submission'
 import { createPoller, finishedSince, isWorking } from '../../platform/jobPolling'
 import { account } from '../../platform/account'
-import type { Garment, MediaAsset } from '../../domain/schema'
+import { CATEGORIES, TRY_ON_CATEGORIES, type Category, type Garment, type MediaAsset } from '../../domain/schema'
+import { CATALOG_GARMENTS, isCatalogId } from '../../domain/catalog'
 import { pickForFitting } from '../../domain/fitting'
+import { ensureCutout, tryOnPictureId } from '../../stores/cutouts'
 import AppIcon from '../../components/AppIcon.vue'
 import AssetImage from '../../components/AssetImage.vue'
+import CutoutSheet from '../../components/CutoutSheet.vue'
+import GarmentImage from '../../components/GarmentImage.vue'
+import TryOnPiece from '../../components/TryOnPiece.vue'
+import { findPicture } from '../../components/assetUrl'
+import { posture } from '../../components/figure'
 
 const props = defineProps<{ initialGarmentId?: string }>()
 let active = true
@@ -27,7 +34,19 @@ const legacyPending = ref(false)
 const jobPeople = new Map<string, string>()
 const selectedProvider = computed(() => providers.value.find(p => p.id === providerId.value))
 const capability = computed(() => selectedProvider.value?.modes.find(m => m.mode === mode.value))
-const garments = computed(() => wardrobe.ui.data.garments.filter(g => ['tops', 'bottoms', 'one-pieces'].includes(g.category)))
+/** What the try-on models know: clothes for the upper body, for the lower body, and for both at once. */
+const mine = computed(() => wardrobe.ui.data.garments.filter(g => TRY_ON_CATEGORIES.includes(g.category)))
+const builtIn = CATALOG_GARMENTS.filter(g => TRY_ON_CATEGORIES.includes(g.category))
+const garments = computed(() => [...mine.value, ...builtIn])
+/** Which clothes are on offer. Somebody without photos of their own starts with the built-in ones; a pick stays when the list changes. */
+const source = ref<'mine' | 'catalog'>((props.initialGarmentId ? isCatalogId(props.initialGarmentId) : !mine.value.length) ? 'catalog' : 'mine')
+const kind = ref<Category | 'all'>('all')
+const PART = 10
+const limit = ref(PART)
+const offered = computed(() => source.value === 'mine' ? mine.value : builtIn)
+const listed = computed(() => offered.value.filter(g => kind.value === 'all' || g.category === kind.value))
+watch([source, kind], () => { limit.value = PART })
+function choose(value: 'mine' | 'catalog') { source.value = value; kind.value = 'all' }
 const people = computed(() => wardrobe.ui.data.people.filter(p => p.kind === (mode.value === 'video_tryon' ? 'video' : 'image')))
 const person = computed(() => people.value.find(p => p.id === personId.value))
 const pairs = computed(() => !!capability.value?.pairs)
@@ -37,6 +56,9 @@ const chosen = computed(() => {
   return pairs.value ? list : list.slice(0, 1)
 })
 const chosenIds = computed(() => chosen.value.map(g => g.id))
+// The clothes are sent without the room around them, which the models would paint onto the person. That is prepared as soon as they are picked.
+watch(chosenIds, ids => { ids.forEach(id => { void ensureCutout(id) }) }, { immediate: true })
+const adjusting = ref('')
 const waiting = computed(() => jobs.value.some(isWorking))
 const photoJobs = computed(() => jobs.value.filter(j => j.mode === 'photo_tryon' && j.status === 'succeeded'))
 const savedResults = computed(() => wardrobe.ui.data.media.filter(m => m.kind === 'result'))
@@ -47,13 +69,13 @@ const originalId = computed(() => {
 })
 const blocked = computed(() => {
   if (wardrobe.ui.demo) return '示例素材仅用于体验衣橱，不提交AI。'
-  if (!wardrobe.ui.data.settings.serverUrl) return '先连接你自己的试穿服务。'
+  if (!wardrobe.ui.data.settings.serverUrl) return '试穿在你自己的电脑上生成，先连接试穿服务。'
   if (!hasToken()) return '请在「我的」输入当前服务的访问口令。'
   if (pending.value) return '有一次提交结果待核对，请先恢复原请求，避免重复生成。'
   return capability.value?.available ? '' : capability.value?.reason || '该模式尚未配置可用的模型。'
 })
 
-watch(() => props.initialGarmentId, value => { if (value) picked.value = [value] })
+watch(() => props.initialGarmentId, value => { if (value) { picked.value = [value]; choose(isCatalogId(value) ? 'catalog' : 'mine') } })
 watch([mode, people], () => {
   if (!people.value.some(p => p.id === personId.value)) personId.value = people.value[0]?.id ?? ''
 }, { immediate: true })
@@ -138,8 +160,12 @@ async function generate() {
     if (provider.location === 'cloud' && !cloudConsent.value) throw new Error('请同意将本次素材发送给选定云服务。')
     const selectedMode = mode.value, category = chosen.value[0]?.category, source = sourceJobId.value
     const personAsset = wardrobe.ui.data.media.find(m => m.id === person.value?.mediaId)
+    if (selectedMode !== 'image_to_video') {
+      stage.value = '正在去掉衣服照片里的背景'
+      await Promise.all(chosenIds.value.map(ensureCutout))
+    }
     const [garmentAsset, bottomsAsset] = chosen.value.map(g => {
-      const asset = wardrobe.ui.data.media.find(m => m.id === g.mediaId)
+      const asset = findPicture(tryOnPictureId(g))
       if (!asset && selectedMode !== 'image_to_video') throw new Error(`「${g.name}」还没有照片，先在衣橱里补一张。`)
       return asset
     })
@@ -149,7 +175,8 @@ async function generate() {
     authorization = authHeader().Authorization ?? ''
     const ensureOrigin = () => { if (validBaseUrl(wardrobe.ui.data.settings.serverUrl) !== origin || authHeader().Authorization !== authorization) throw new Error('账号或服务地址已改变，本次操作已停止。') }
     journal = submissionJournal()
-    if (!await confirmAction('上传选中的试穿素材', `处理位置：${provider.name}。${provider.privacy}\n只上传本次选中的素材；生成费用会再次确认。`, '允许上传')) return
+    const asPhoto = selectedMode === 'image_to_video' ? [] : chosen.value.filter(g => !isCatalogId(g.id) && tryOnPictureId(g) === g.mediaId)
+    if (!await confirmAction('上传选中的试穿素材', `处理位置：${provider.name}。${provider.privacy}\n只上传本次选中的素材${asPhoto.length ? `，其中${asPhoto.map(g => `「${g.name}」`).join('')}是带背景的原照片` : ''}；生成费用会再次确认。`, '允许上传')) return
     ensureOrigin(); stage.value = '正在上传选中的素材'
     const input: JobInput = { provider_id: provider.id, mode: selectedMode, duration_seconds: 5 }
     if (selectedMode === 'image_to_video') input.source_job_id = source
@@ -169,7 +196,7 @@ async function generate() {
     const estimate = await request<{ can_submit: boolean; reason: string | null; estimate: { amount: number; unit: string } | null }>('/api/jobs/estimate', 'POST', input)
     if (!estimate.can_submit) throw new Error(estimate.reason || '当前服务不能提交该任务。')
     const cost = estimate.estimate ? `${estimate.estimate.amount} ${estimate.estimate.unit}` : '无云端计费；本机运算可能较慢'
-    if (!await confirmAction('确认生成', `${MODE_LABELS[selectedMode]} · ${provider.name}\n${input.bottoms_media_id ? '上装和下装先后生成，大约需要单件的两倍时间。\n' : ''}预估：${cost}\n结果仅供视觉参考，不保证尺码合身。`, '开始生成')) return
+    if (!await confirmAction('确认生成', `${MODE_LABELS[selectedMode]}，由${provider.name}处理。\n${input.bottoms_media_id ? '上装和下装先后生成，大约需要单件的两倍时间。\n' : ''}预估：${cost}\n结果仅供视觉参考，不保证尺码合身。`, '开始生成')) return
     ensureOrigin(); stage.value = '正在提交任务'
     const job = await journal.submit({ ...input, idempotency_key: makeId('job-request'), consent: { subject_authorized: true, cloud_processing: provider.location === 'cloud' } })
     accepted = true
@@ -240,6 +267,8 @@ async function deleteJob(job: Job) {
   } catch (e) { notify(messageOf(e)) }
   finally { busy.value = false }
 }
+/** The saved pictures are at the end of the page; the one that is tapped shows up at its top. */
+function showSaved(id: string) { resultId.value = id; compareOriginal.value = false; uni.pageScrollTo({ scrollTop: 0, duration: 200 }) }
 async function deleteSaved(id: string) {
   if (busy.value) return
   busy.value = true
@@ -255,77 +284,128 @@ async function deleteSaved(id: string) {
 
 <template>
   <view class="page-heading">
-    <view><text class="title">试衣间</text><text class="subtitle">先看看上身，再决定今天的搭配。</text></view>
-    <button class="secondary" :disabled="busy" @click="refresh"><AppIcon name="shuffle" :size="17" />刷新状态</button>
+    <view><text class="title">AI 试穿</text><text class="subtitle">用自己的照片，先看看上身。</text></view>
+    <button class="secondary" :disabled="busy" @click="refresh">刷新状态</button>
   </view>
-  <view class="tabs"><button v-for="(label,key) in MODE_LABELS" :key="key" class="tab" :class="{active:mode===key}" :disabled="busy" @click="mode=key">{{label}}</button></view>
-  <view class="notice">{{mode==='photo_tryon'?`一张本人照片，加一件衣服图${pairs?'，或者一件上装配一件下装':''}。结果只用于视觉搭配参考，不保证真实尺码与面料效果。`:mode==='video_tryon'?'保留原视频动作的换装实验。请选10秒以内单人视频；模型未通过实测前不会标记为可用。':'用已完成的试穿照片生成新的短动态。不是原视频换装，没拍到的角度可能由模型补画。'}}</view>
-  <view v-if="pending" class="notice warning pending-notice"><text>有一次提交尚待核对。原请求编号已保存，关闭页面后也可以恢复。</text><button class="secondary" :disabled="busy||!hasToken()" @click="recover">恢复原请求</button></view>
-  <view v-if="legacyPending && !pending" class="notice warning pending-notice"><text>保留了一份旧版请求记录。请登录原账号核对，核对过程不会重新生成。</text><button class="secondary" :disabled="busy||!hasToken()" @click="recover">核对旧请求</button></view>
+  <view class="chips one-line" role="group" aria-label="试穿方式"><button v-for="(label, key) in MODE_LABELS" :key="key" class="chip" :class="{ selected: mode === key }" :aria-pressed="mode === key" :disabled="busy" @click="mode = key">{{ label }}</button></view>
+  <text class="mode-note">{{ mode === 'photo_tryon' ? `一张本人照片，加一件衣服图${pairs ? '，或者一件上装配一件下装' : ''}。结果只用于视觉搭配参考，不保证真实尺码与面料效果。` : mode === 'video_tryon' ? '保留原视频动作的换装实验。请选 10 秒以内单人视频；模型未通过实测前不会标记为可用。' : '用已完成的试穿照片生成新的短动态。不是原视频换装，没拍到的角度可能由模型补画。' }}</text>
+  <view v-if="pending" class="notice warning row-notice"><text>有一次提交尚待核对。原请求编号已保存，关闭页面后也可以恢复。</text><button class="secondary" :disabled="busy || !hasToken()" @click="recover">恢复原请求</button></view>
+  <view v-if="legacyPending && !pending" class="notice warning row-notice"><text>保留了一份旧版请求记录。请登录原账号核对，核对过程不会重新生成。</text><button class="secondary" :disabled="busy || !hasToken()" @click="recover">核对旧请求</button></view>
   <view class="fitting-layout">
-    <view>
+    <view class="canvas-col">
       <view class="fitting-canvas">
-        <video v-if="selectedResult?.mime.startsWith('video/')&&resultVideo" :src="resultVideo" controls class="person-video" />
-        <view v-else-if="selectedResult" class="result-canvas"><AssetImage :media-id="compareOriginal&&originalId?originalId:resultId" :label="compareOriginal?'生成时的本人照片':'已保存的试穿结果'" /></view>
-        <video v-else-if="mode==='video_tryon'&&videoSrc" :src="videoSrc" controls class="person-video" />
+        <video v-if="selectedResult?.mime.startsWith('video/') && resultVideo" :src="resultVideo" controls class="person-video" />
+        <view v-else-if="selectedResult" class="result-canvas"><AssetImage :media-id="compareOriginal && originalId ? originalId : resultId" :label="compareOriginal ? '生成时的本人照片' : '已保存的试穿结果'" /></view>
+        <video v-else-if="mode === 'video_tryon' && videoSrc" :src="videoSrc" controls class="person-video" />
         <AssetImage v-else-if="person" :media-id="person.mediaId" label="本人试穿照片" />
         <view v-else class="person-empty">
-          <view class="person-outline"><AppIcon name="user" :size="95" color="#A6B3C9" /></view>
-          <text class="canvas-title">留一张自己的样子</text>
-          <text class="canvas-note">正面全身、光线均匀，双臂稍微离开身体。<br />普通贴身衣着即可，不需要裸露照片。</text>
-          <button class="secondary" :disabled="busy" @click="addPerson"><AppIcon :name="mode==='video_tryon'?'video':'camera'" :size="17" />{{mode==='video_tryon'?'添加本人视频':'添加本人照片'}}</button>
+          <image class="person-figure" :src="posture" mode="aspectFit" aria-hidden="true" />
+          <view class="person-ask">
+            <text class="canvas-title">留一张自己的样子</text>
+            <text class="canvas-note">像这样站好：正面全身、光线均匀，双臂稍微离开身体。普通贴身衣着即可，不需要裸露照片。</text>
+            <button class="secondary" :disabled="busy" @click="addPerson"><AppIcon :name="mode === 'video_tryon' ? 'video' : 'camera'" :size="18" />{{ mode === 'video_tryon' ? '添加本人视频' : '添加本人照片' }}</button>
+          </view>
         </view>
-        <text class="canvas-badge">{{selectedResult?(compareOriginal&&originalId?'生成时的本人素材':'AI生成结果 · 本机副本'):'本人素材 · 本机保存'}}</text>
+        <text v-if="selectedResult || person" class="canvas-badge">{{ selectedResult ? (compareOriginal && originalId ? '生成时的本人素材' : 'AI 生成结果，存在本机') : '本人素材，存在本机' }}</text>
       </view>
-      <view v-if="selectedResult" class="actions" style="margin-top:12px">
-        <button v-if="originalId" class="secondary" @click="compareOriginal=!compareOriginal">{{compareOriginal?'查看试穿结果':'对比原照片'}}</button>
-        <button class="text-button" @click="resultId='';compareOriginal=false">返回素材选择</button>
+      <view v-if="selectedResult" class="actions canvas-actions">
+        <button v-if="originalId" class="secondary" @click="compareOriginal = !compareOriginal">{{ compareOriginal ? '查看试穿结果' : '对比原照片' }}</button>
+        <button class="text-button" @click="resultId = ''; compareOriginal = false">返回素材选择</button>
       </view>
-      <view v-else class="row between" style="margin-top:12px"><text class="small muted">{{person?.name||'尚未选择本人素材'}}</text><button class="text-button small" :disabled="busy" @click="addPerson">添加 / 更换素材</button></view>
-      <view v-if="people.length>1" class="chips"><button v-for="p in people" :key="p.id" class="chip" :class="{selected:personId===p.id}" :disabled="busy" @click="personId=p.id">{{p.name}}</button></view>
+      <view v-else-if="person" class="row between canvas-actions"><text class="muted">{{ person.name }}</text><button class="text-button" :disabled="busy" @click="addPerson">添加 / 更换素材</button></view>
+      <view v-if="people.length > 1" class="chips"><button v-for="p in people" :key="p.id" class="chip" :class="{ selected: personId === p.id }" :aria-pressed="personId === p.id" :disabled="busy" @click="personId = p.id">{{ p.name }}</button></view>
     </view>
-    <view class="fitting-controls">
-      <text class="section-title">{{mode==='image_to_video'?'选择试穿照片':'今天想试哪件？'}}</text>
-      <text v-if="pairs&&garments.length" class="small muted pair-hint">可以同时选一件上装和一件下装，一次看整套；再点一下取消。</text>
-      <view v-if="mode==='image_to_video'" class="field" style="margin-top:18px"><picker :range="photoJobs" range-key="id" :disabled="busy" @change="sourceJobId=photoJobs[Number($event.detail.value)]?.id??''"><view class="field-select">{{sourceJobId?'已选择试穿结果':'选择已完成的照片试穿'}}</view></picker><text class="small muted">{{photoJobs.length?'只使用成功的照片任务':'还没有成功的照片试穿任务。'}}</text></view>
-      <view v-else class="fitting-garments">
-        <button v-for="g in garments" :key="g.id" class="fitting-item" :class="{selected:chosenIds.includes(g.id)}" :aria-pressed="chosenIds.includes(g.id)" :disabled="busy" @click="picked=pickForFitting(chosenIds,g,garments,pairs)"><view class="fitting-thumb"><AssetImage :media-id="g.mediaId" :label="g.name" /></view><text>{{g.name}}</text></button>
-        <view v-if="!garments.length" class="small muted">先在衣橱添加上装、下装或连衣裙照片。</view>
+    <view class="pick-col">
+      <view class="pick-head"><text class="section-title">{{ mode === 'image_to_video' ? '选择试穿照片' : '今天想试哪件？' }}</text><view v-if="mode !== 'image_to_video'" class="chips" role="group" aria-label="从哪里选"><button class="chip" :class="{ selected: source === 'mine' }" :aria-pressed="source === 'mine'" @click="choose('mine')">我的衣服 {{ mine.length }}</button><button class="chip" :class="{ selected: source === 'catalog' }" :aria-pressed="source === 'catalog'" @click="choose('catalog')">内置款式 {{ builtIn.length }}</button></view></view>
+      <view v-if="mode === 'image_to_video'" class="field"><picker :range="photoJobs" range-key="id" :disabled="busy" @change="sourceJobId = photoJobs[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ sourceJobId ? '已选择试穿结果' : '选择已完成的照片试穿' }}</view></picker><text class="small muted">{{ photoJobs.length ? '只使用成功的照片任务' : '还没有成功的照片试穿任务。' }}</text></view>
+      <template v-else>
+        <text v-if="pairs" class="muted pair-hint">可以同时选一件上装和一件下装，一次看整套；再点一下取消。</text>
+        <view v-if="offered.length > PART" class="chips one-line kinds" role="group" aria-label="按类别看"><button class="chip" :class="{ selected: kind === 'all' }" :aria-pressed="kind === 'all'" @click="kind = 'all'">全部</button><button v-for="k in TRY_ON_CATEGORIES" :key="k" class="chip" :class="{ selected: kind === k }" :aria-pressed="kind === k" @click="kind = k">{{ CATEGORIES.find(c => c.id === k)?.label }}</button></view>
+        <view class="fitting-garments">
+          <button v-for="g in listed.slice(0, limit)" :key="g.id" class="fitting-item" :class="{ selected: chosenIds.includes(g.id) }" :aria-pressed="chosenIds.includes(g.id)" :disabled="busy" @click="picked = pickForFitting(chosenIds, g, garments, pairs)"><view class="fitting-thumb"><GarmentImage :garment="g" fill /></view><text class="fitting-name">{{ g.name }}</text></button>
+        </view>
+        <text v-if="!offered.length" class="muted">衣橱里还没有上装、下装或连衣裙的照片。可以先用内置款式试试。</text>
+        <button v-if="listed.length > limit" class="text-button more-garments" @click="limit = listed.length">再看 {{ listed.length - limit }} 件</button>
+      </template>
+      <view class="go">
+        <view v-if="mode !== 'image_to_video'" class="picked"><text class="picked-title">要试穿</text><text v-if="!chosen.length" class="muted">还没有选衣服。</text><view v-else class="picked-pieces"><TryOnPiece v-for="g in chosen" :key="g.id" :garment="g" :disabled="busy" @adjust="adjusting = g.id" /></view></view>
+        <view v-if="providers.length" class="field"><text class="field-label">处理服务</text>
+          <picker :range="providers" range-key="name" :disabled="busy" @change="providerId = providers[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ selectedProvider?.name || '选择服务' }}</view></picker>
+          <text v-if="selectedProvider" class="small muted">{{ selectedProvider.price_note }}</text>
+        </view>
+        <button class="check-row" role="checkbox" :aria-checked="subjectConsent" :disabled="busy" @click="subjectConsent = !subjectConsent"><view class="check-box" :class="{ checked: subjectConsent }"><AppIcon v-if="subjectConsent" name="check" :size="16" /></view><text>本人已同意使用这些素材进行试穿。</text></button>
+        <button v-if="selectedProvider?.location === 'cloud'" class="check-row" role="checkbox" :aria-checked="cloudConsent" :disabled="busy" @click="cloudConsent = !cloudConsent"><view class="check-box" :class="{ checked: cloudConsent }"><AppIcon v-if="cloudConsent" name="check" :size="16" /></view><text>同意将本次选中的素材交给 {{ selectedProvider.name }} 处理，并了解其保留政策。</text></button>
+        <view v-if="blocked" class="notice warning row-notice"><text>{{ blocked }}</text><button v-if="!providers.length && !wardrobe.ui.demo" class="secondary" @click="emit('navigate', 'profile')">去连接</button></view>
+        <view v-if="error" class="notice error" role="alert">{{ error }}</view>
+        <button class="primary generate-button" :disabled="busy || !!blocked" @click="generate">{{ busy ? stage || '处理中…' : `生成${MODE_LABELS[mode]}` }}</button>
+        <text class="small muted go-note">不会在本地失败后自动转云，也不会自动充值。</text>
       </view>
-      <view class="divider" />
-      <view class="field"><text class="field-label">处理服务</text>
-        <picker v-if="providers.length" :range="providers" range-key="name" :disabled="busy" @change="providerId=providers[Number($event.detail.value)]?.id??''"><view class="field-select">{{selectedProvider?.name||'选择服务'}}</view></picker>
-        <view v-else class="service-unavailable"><AppIcon name="cloud" :size="20" /><text>尚未连接试穿服务</text><button class="text-button small" @click="emit('navigate','profile')">去连接</button></view>
-        <text v-if="selectedProvider" class="small muted">{{selectedProvider.price_note}}</text>
-      </view>
-      <button class="check-row" :disabled="busy" @click="subjectConsent=!subjectConsent"><view class="check-box" :class="{checked:subjectConsent}"><AppIcon v-if="subjectConsent" name="check" :size="14" color="#FFF" /></view><text>本人已同意使用这些素材进行试穿。</text></button>
-      <button v-if="selectedProvider?.location==='cloud'" class="check-row" :disabled="busy" @click="cloudConsent=!cloudConsent"><view class="check-box" :class="{checked:cloudConsent}"><AppIcon v-if="cloudConsent" name="check" :size="14" color="#FFF" /></view><text>同意将本次选中的素材交给 {{selectedProvider.name}} 处理，并了解其保留政策。</text></button>
-      <view v-if="blocked" class="notice warning">{{blocked}}</view><view v-if="error" class="notice error">{{error}}</view>
-      <button class="primary generate-button" :disabled="busy||!!blocked" @click="generate"><AppIcon name="sparkle" :size="18" color="#FFF" />{{busy?stage||'处理中…':`生成${MODE_LABELS[mode]}`}}</button>
-      <text class="small muted" style="display:block;margin-top:12px">不会在本地失败后自动转云，也不会自动充值。</text>
     </view>
   </view>
-  <view class="section-heading"><text class="section-title">试穿记录</text><text class="small muted">{{waiting?'正在处理，状态会自动更新':'任务保存在你的服务中'}}</text></view>
+  <view class="section-heading"><text class="section-title">试穿记录</text><text class="small muted">{{ waiting ? '正在处理，状态会自动更新' : '任务保存在你的服务中' }}</text></view>
   <view v-if="!jobs.length" class="history-empty">还没有试穿任务。连接服务后，每次生成的状态和结果都会保留在这里。</view>
   <view v-for="job in jobs" :key="job.id" class="job-row">
-    <view><text class="job-name">{{MODE_LABELS[job.mode]}}{{job.input.bottoms_media_id?' · 上装和下装':''}} <text class="pill">{{STATUS_LABELS[job.status]||job.status}}</text></text><text class="small muted">{{new Date(job.created_at).toLocaleString('zh-CN')}}</text><text v-if="job.cancel_requested&&job.status==='succeeded'" class="small muted" style="display:block">取消前模型已执行，任务仍然完成；费用以账单为准。</text><text v-if="job.error" class="job-error">{{job.error.message}}</text></view>
+    <view><view class="job-name"><text>{{ MODE_LABELS[job.mode] }}{{ job.input.bottoms_media_id ? '，上装和下装' : '' }}</text><text class="pill">{{ STATUS_LABELS[job.status] || job.status }}</text></view><text class="small muted">{{ new Date(job.created_at).toLocaleString('zh-CN') }}</text><text v-if="job.cancel_requested && job.status === 'succeeded'" class="small muted job-line">取消前模型已执行，任务仍然完成；费用以账单为准。</text><text v-if="job.error" class="job-error">{{ job.error.message }}</text></view>
     <view class="actions">
-      <button v-if="job.status==='succeeded'" class="secondary" :disabled="busy" @click="save(job)">保存 / 查看</button>
-      <button v-if="['queued','running'].includes(job.status)" class="text-button" :disabled="busy" @click="cancel(job)">取消任务</button>
-      <button v-if="job.status==='submission_unknown'" class="text-button" :disabled="busy" @click="resume(job)">恢复状态查询</button>
-      <button v-if="['succeeded','failed','canceled'].includes(job.status)" class="text-button" :disabled="busy" @click="deleteJob(job)">删除任务</button>
+      <button v-if="job.status === 'succeeded'" class="secondary" :disabled="busy" @click="save(job)">保存 / 查看</button>
+      <button v-if="['queued', 'running'].includes(job.status)" class="text-button" :disabled="busy" @click="cancel(job)">取消任务</button>
+      <button v-if="job.status === 'submission_unknown'" class="text-button" :disabled="busy" @click="resume(job)">恢复状态查询</button>
+      <button v-if="['succeeded', 'failed', 'canceled'].includes(job.status)" class="text-button" :disabled="busy" @click="deleteJob(job)">删除任务</button>
     </view>
   </view>
-  <view v-if="savedResults.length" class="section-heading"><text class="section-title">保存在本机的结果</text><text class="small muted">{{savedResults.length}} 份</text></view>
+  <CutoutSheet v-if="adjusting" :garment-id="adjusting" @close="adjusting = ''" />
+  <view v-if="savedResults.length" class="section-heading"><text class="section-title">保存在本机的结果</text><text class="small muted">{{ savedResults.length }} 份</text></view>
   <view v-if="savedResults.length" class="saved-results">
     <view v-for="asset in savedResults" :key="asset.id" class="saved-result">
-      <button class="saved-preview" @click="resultId=asset.id;compareOriginal=false"><AppIcon v-if="asset.mime.startsWith('video/')" name="video" :size="44" /><AssetImage v-else :media-id="asset.id" label="本机试穿结果" /></button>
-      <view class="row between"><text class="small muted">{{new Date(asset.createdAt).toLocaleDateString('zh-CN')}}</text><button class="text-button small" :disabled="busy" @click="deleteSaved(asset.id)">删除</button></view>
+      <button class="saved-preview" @click="showSaved(asset.id)"><AppIcon v-if="asset.mime.startsWith('video/')" name="video" :size="44" tone="muted" /><AssetImage v-else :media-id="asset.id" label="本机试穿结果" /></button>
+      <view class="row between"><text class="small muted">{{ new Date(asset.createdAt).toLocaleDateString('zh-CN') }}</text><button class="text-button small" :disabled="busy" @click="deleteSaved(asset.id)">删除</button></view>
     </view>
   </view>
 </template>
 
 <style scoped>
-.fitting-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:28px}.fitting-canvas{height:500px;background:#EDF1F5;border-radius:14px;position:relative;overflow:hidden;padding:20px;display:flex;align-items:center;justify-content:center}.fitting-canvas :deep(.asset-image){width:100%;height:100%}.person-empty{text-align:center;display:flex;align-items:center;flex-direction:column}.person-outline{width:160px;height:180px;border:1px dashed #B5C3D8;border-radius:80px 80px 22px 22px;display:flex;align-items:center;justify-content:center;margin-bottom:24px}.canvas-title{font-size:20px;font-weight:550}.canvas-note{font-size:12px;color:var(--muted);line-height:1.9;margin:12px 0 22px}.canvas-badge{position:absolute;bottom:15px;left:16px;background:#ffffffdb;border-radius:5px;padding:4px 9px;font-size:10px;color:#566479}.fitting-controls{background:white;border:1px solid var(--line);padding:24px;border-radius:14px}.pair-hint{display:block;margin-top:8px;line-height:1.8}.fitting-garments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:240px;overflow:auto;margin-top:18px}.fitting-item{text-align:center;font-size:10px;color:var(--muted);min-width:0}.fitting-thumb{height:96px;padding:8px;background:#F2F4F7;border-radius:8px;border:2px solid transparent;margin-bottom:5px}.fitting-thumb :deep(.asset-image){width:100%;height:100%}.fitting-item.selected .fitting-thumb{border-color:var(--accent);background:var(--accent-soft)}.fitting-item text{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.service-unavailable{display:flex;gap:10px;align-items:center;font-size:12px;background:#F5F7FB;border-radius:8px;padding:8px 11px;flex-wrap:wrap}.generate-button{width:100%;margin-top:12px}.history-empty{font-size:13px;color:var(--muted);padding:22px 0;border-top:1px solid var(--line)}.job-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}.job-name{display:block;font-size:14px;margin-bottom:5px}.job-error{display:block;font-size:12px;color:var(--danger);margin-top:6px}.person-video,.result-canvas{width:100%;height:100%}.pending-notice{display:flex;align-items:center;justify-content:space-between;gap:15px}.saved-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.saved-preview{height:200px;width:100%;background:#EDF1F5;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center}.saved-preview :deep(.asset-image){width:100%;height:100%}
-@media(max-width:1050px){.fitting-layout{grid-template-columns:1fr}.saved-results{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){.fitting-canvas{height:410px}.fitting-controls{padding:18px}.fitting-thumb{height:105px}.fitting-layout{gap:20px}.job-row{align-items:flex-start;flex-wrap:wrap}.job-row .secondary{font-size:12px;padding:8px}.saved-results{grid-template-columns:repeat(2,minmax(0,1fr))}.pending-notice{align-items:flex-start;flex-direction:column}}
+.mode-note { display: block; max-width: 52em; margin: 12px 0 28px; color: var(--muted); }
+.row-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; } .row-notice .secondary { flex-shrink: 0; min-height: 40px; padding: 7px 16px; }
+.fitting-layout { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 52px; align-items: start; }
+.canvas-col { position: sticky; top: 100px; }
+.fitting-canvas { position: relative; aspect-ratio: 3 / 4; background: var(--tile); border-radius: 6px; overflow: hidden; }
+.person-video, .result-canvas { width: 100%; height: 100%; }
+.person-empty { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.person-figure { position: absolute; left: 0; right: 0; top: 18px; width: 100%; height: 62%; }
+.person-ask { position: relative; padding: 18px 24px 24px; background: linear-gradient(#eef2f500, var(--tile) 22px); }
+.canvas-title { display: block; font: 600 24px/1.4 var(--serif); }
+.canvas-note { display: block; color: var(--muted); font-size: 14px; line-height: 1.7; margin: 6px 0 16px; }
+.canvas-badge { position: absolute; left: 12px; bottom: 12px; background: var(--white); border-radius: 4px; padding: 2px 10px; font-size: 13px; }
+.canvas-actions { margin-top: 10px; min-height: 44px; }
+.pick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; min-height: 44px; }
+.pair-hint { display: block; margin-top: 4px; }
+.kinds { margin-top: 14px; } .kinds .chip { min-height: 34px; padding: 4px 14px; }
+.fitting-garments { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 14px; margin-top: 18px; }
+.fitting-item { min-width: 0; text-align: left; }
+.fitting-thumb { position: relative; aspect-ratio: 4 / 5; background: var(--tile); border-radius: 6px; overflow: hidden; }
+.fitting-item.selected .fitting-thumb::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--tape); border-radius: 6px; }
+.fitting-name { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fitting-item.selected .fitting-name { font-weight: 600; }
+.more-garments { margin: 8px 0 0 -10px; }
+.go { margin-top: 26px; padding-top: 18px; border-top: 2px solid var(--ink); }
+.picked { margin-bottom: 20px; } .picked-title { display: block; margin-bottom: 8px; color: var(--muted); }
+.picked-pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px 28px; }
+.generate-button { width: 100%; min-height: 50px; margin-top: 4px; }
+.go-note { display: block; margin-top: 10px; }
+.history-empty { color: var(--muted); padding: 18px 0; border-top: 1px solid var(--line); }
+.job-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); }
+.job-name { display: flex; align-items: center; gap: 10px; font-weight: 600; } .job-name .pill { font-weight: 400; }
+.job-line { display: block; } .job-error { display: block; color: var(--danger); margin-top: 4px; }
+.saved-results { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+.saved-preview { width: 100%; aspect-ratio: 2 / 3; background: var(--tile); border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+@media (max-width: 1150px) { .fitting-layout { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 32px; } .fitting-garments { grid-template-columns: repeat(4, minmax(0, 1fr)); } .saved-results { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .mode-note { margin-bottom: 18px; font-size: 14px; }
+  .fitting-layout { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .canvas-col { position: static; } .fitting-canvas { max-height: 72vh; margin: 0 auto; width: 100%; }
+  .fitting-garments { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .row-notice { flex-wrap: wrap; }
+  .job-row { flex-wrap: wrap; align-items: flex-start; }
+  .saved-results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+}
 </style>

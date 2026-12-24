@@ -24,7 +24,7 @@ beforeAll(async () => {
 afterAll(async () => { await context?.setOffline(false); await browser?.close(); server?.stop() })
 
 const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string) => page.locator('.sidebar .nav-item', { hasText: name })
+const nav = (name: string) => page.locator('.main-nav .nav-item', { hasText: name })
 const banner = () => page.locator('.offline-banner')
 const status = () => page.locator('.status-line .pill, .connection, .small.muted').first()
 const accountInput = (label: string) => page.locator(`uni-input[aria-label="${label}"] input`)

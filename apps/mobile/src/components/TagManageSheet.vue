@@ -52,14 +52,13 @@ async function remove(tag: string, count: number) {
   </ModalSheet>
 </template>
 <style scoped>
-.tag-list { margin-top: 6px; }
-.tag-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-.tag-name { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.tag-text { font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
+.tag-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 58px; padding: 6px 0; border-top: 1px solid var(--line); }
+.tag-name { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.tag-text { font-weight: 600; overflow-wrap: anywhere; }
 .row-actions { display: flex; align-items: center; gap: 4px; }
 .tag-input { flex: 1 1 160px; min-width: 0; }
-.hint { flex-basis: 100%; color: #465a86; }
-.small-btn { min-height: 38px; padding: 6px 14px; font-size: 13px; }
-.danger-text { color: var(--danger); }
-.empty-note { padding: 18px 0 6px; font-size: 13px; color: #4F5D72; line-height: 1.8; }
+.hint { flex-basis: 100%; color: var(--ink); }
+.small-btn { min-height: 40px; padding: 6px 16px; font-size: 14px; }
+.text-button.danger-text { color: var(--danger); }
+.empty-note { padding: 14px 0 6px; color: var(--muted); }
 </style>

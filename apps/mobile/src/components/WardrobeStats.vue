@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { wardrobe } from '../stores/wardrobe'
 import { categoryBreakdown, colorBreakdown, formatMoney, idleGarments, idleLabel, mostWorn, seasonBreakdown, summarize, type Slice } from '../domain/stats'
 import { conditions } from '../domain/conditions'
-import AssetImage from './AssetImage.vue'
+import GarmentImage from './GarmentImage.vue'
 import AppIcon from './AppIcon.vue'
 const emit = defineEmits<{ edit: [id: string] }>()
 const data = computed(() => wardrobe.ui.data)
@@ -23,7 +23,7 @@ const tiles = computed(() => [
 </script>
 <template>
   <view v-if="!summary.owned" class="empty">
-    <view class="empty-icon"><AppIcon name="hanger" :size="35" color="#344B9B" /></view>
+    <view class="empty-icon"><AppIcon name="hanger" :size="44" tone="rail" /></view>
     <text class="empty-title">衣橱里还没有衣物</text>
     <text class="empty-copy">添加几件衣服，并在日历里记录穿过，这里就会告诉你哪些穿得多、哪些该多穿穿。</text>
   </view>
@@ -42,8 +42,8 @@ const tiles = computed(() => [
         <view v-if="top.length">
           <button v-for="(u, i) in top" :key="u.garment.id" class="usage-row" :aria-label="`${u.garment.name}，穿过${u.wears}次`" @click="emit('edit', u.garment.id)">
             <text class="rank">{{ i + 1 }}</text>
-            <view class="thumb"><AssetImage :media-id="u.garment.mediaId" :label="u.garment.name" /></view>
-            <view class="usage-text"><text class="usage-name">{{ u.garment.name }}</text><text class="small muted">穿过 {{ u.wears }} 次{{ u.costPerWear !== null ? ` · 平均每次 ${formatMoney(u.costPerWear)}` : '' }}</text></view>
+            <view class="thumb"><GarmentImage :garment="u.garment" fill /></view>
+            <view class="usage-text"><text class="usage-name">{{ u.garment.name }}</text><text class="small muted">穿过 {{ u.wears }} 次{{ u.costPerWear !== null ? `，平均每次 ${formatMoney(u.costPerWear)}` : '' }}</text></view>
           </button>
         </view>
         <text v-else class="small muted quiet">还没有穿着记录。在日历里点“今天穿过了”，这里才会有数据。</text>
@@ -54,7 +54,7 @@ const tiles = computed(() => [
         <text class="small muted hint">{{ conditions(data.settings).season }}季能穿、超过60天没穿（或买了两周还没穿）的衣物，已收起的不提醒。</text>
         <view v-if="idle.length">
           <button v-for="u in idle" :key="u.garment.id" class="usage-row" :aria-label="`${u.garment.name}，${idleLabel(u)}`" @click="emit('edit', u.garment.id)">
-            <view class="thumb"><AssetImage :media-id="u.garment.mediaId" :label="u.garment.name" /></view>
+            <view class="thumb"><GarmentImage :garment="u.garment" fill /></view>
             <view class="usage-text"><text class="usage-name">{{ u.garment.name }}</text><text class="small muted">{{ idleLabel(u) }}</text></view>
           </button>
         </view>
@@ -71,7 +71,7 @@ const tiles = computed(() => [
         </view>
         <view>
           <text class="mix-title">颜色</text>
-          <view v-for="s in colors" :key="s.key" class="bar-row"><view class="swatch" :style="{ background: s.hex }" /><text class="bar-label">{{ s.label }}</text><view class="bar-track"><view class="bar-fill" :style="{ width: width(s, colors) }" /></view><text class="bar-count">{{ s.count }}</text></view>
+          <view v-for="s in colors" :key="s.key" class="bar-row"><text class="bar-label">{{ s.label }}</text><view class="bar-track"><view class="bar-fill cloth" :style="{ width: width(s, colors), background: s.hex }" /></view><text class="bar-count">{{ s.count }}</text></view>
         </view>
         <view>
           <text class="mix-title">季节<text class="small muted">（可多选，会重复计数）</text></text>
@@ -82,33 +82,34 @@ const tiles = computed(() => [
   </view>
 </template>
 <style scoped>
-.stat-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
-.stat-tile { background: white; border: 1px solid var(--line); border-radius: 13px; padding: 18px 18px 16px; }
-.stat-label { display: block; font-size: 12px; color: var(--muted); }
-.stat-value { display: block; font-size: 26px; font-weight: 550; margin: 8px 0 6px; color: var(--ink); }
-.stat-note { display: block; font-size: 11px; color: var(--muted); line-height: 1.6; }
-.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-bottom: 22px; }
-.hint { display: block; margin: 8px 0 4px; line-height: 1.7; }
-.quiet { display: block; margin-top: 16px; line-height: 1.8; }
-.usage-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; border-top: 1px solid var(--line); margin-top: 8px; }
-.usage-row:first-of-type { margin-top: 14px; }
-.rank { width: 18px; font-size: 13px; color: var(--accent); font-weight: 600; text-align: center; flex-shrink: 0; }
-.thumb :deep(.asset-image) { width: 100%; height: 100%; }
-.thumb { width: 46px; height: 56px; border-radius: 8px; overflow: hidden; background: #f1f4f8; flex-shrink: 0; }
+.stat-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-bottom: 40px; }
+.stat-tile { border-top: 3px solid var(--rail); padding-top: 12px; }
+.stat-label { display: block; color: var(--muted); }
+.stat-value { display: block; font: 600 32px/1.4 var(--serif); }
+.stat-note { display: block; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-bottom: 40px; }
+.hint { display: block; margin: 4px 0 0; line-height: 1.7; }
+.quiet { display: block; margin-top: 14px; line-height: 1.8; }
+.usage-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.usage-row:first-of-type { margin-top: 10px; }
+.usage-row:hover .usage-name { text-decoration: underline; text-underline-offset: 4px; }
+.rank { width: 16px; font: 600 18px/1.4 var(--serif); color: var(--muted); text-align: center; flex-shrink: 0; }
+.thumb { width: 52px; height: 62px; border-radius: 4px; overflow: hidden; background: var(--tile); flex-shrink: 0; }
 .usage-text { min-width: 0; }
-.usage-name { display: block; font-size: 14px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mix-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; margin-top: 18px; }
-.mix-title { display: block; font-size: 12px; font-weight: 600; margin-bottom: 12px; color: var(--muted); }
-.bar-row { display: flex; align-items: center; gap: 9px; margin-bottom: 11px; font-size: 12px; }
-.bar-label { width: 44px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar-track { flex: 1; height: 8px; background: #edf1f6; border-radius: 4px; overflow: hidden; }
-.bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
-.bar-count { width: 22px; text-align: right; color: var(--muted); }
-.swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #00000018; flex-shrink: 0; }
-@media (max-width: 1050px) { .mix-grid { grid-template-columns: 1fr; gap: 22px; } }
+.usage-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mix-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 16px; }
+.mix-title { display: block; font-weight: 600; margin-bottom: 10px; }
+.mix-title .small { font-weight: 400; }
+.bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; font-size: 14px; }
+.bar-label { width: 48px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { flex: 1; height: 16px; }
+.bar-fill { height: 100%; background: var(--rail); border-radius: 0 2px 2px 0; }
+.bar-fill.cloth { box-shadow: inset 0 0 0 1px #16243a2e; }
+.bar-count { width: 26px; text-align: right; color: var(--muted); }
+@media (max-width: 1050px) { .mix-grid { grid-template-columns: 1fr; gap: 26px; } }
 @media (max-width: 760px) {
-  .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .stat-tile { padding: 14px; } .stat-value { font-size: 22px; }
-  .stats-grid { grid-template-columns: 1fr; gap: 16px; }
+  .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; margin-bottom: 32px; }
+  .stat-tile { padding-top: 8px; } .stat-value { font-size: 27px; }
+  .stats-grid { grid-template-columns: 1fr; gap: 32px; margin-bottom: 32px; }
 }
 </style>

@@ -1,8 +1,12 @@
 import { computed, ref, toRaw, watch, type Ref } from 'vue'
 import { wardrobe } from '../stores/wardrobe'
 import { mediaUrl } from '../platform/media'
+import { CATALOG_PICTURES } from '../domain/catalog'
+import type { MediaAsset } from '../domain/schema'
 
-const assets = computed(() => new Map(toRaw(wardrobe.ui.data.media).map((asset) => [asset.id, asset])))
+const assets = computed(() => new Map([...CATALOG_PICTURES, ...toRaw(wardrobe.ui.data.media)].map((asset) => [asset.id, asset])))
+/** A picture of the wardrobe or of the built-in pieces. */
+export const findPicture = (id: string | null | undefined): MediaAsset | undefined => assets.value.get(id ?? '')
 
 /**
  * The address of a photo. Every save replaces the whole wardrobe state, so a photo that is on screen stays there until
@@ -12,7 +16,7 @@ export function useAssetUrl(mediaId: () => string | null | undefined): { src: Re
   const src = ref(''), failed = ref(false)
   let version = 0, shown = ''
   watch([mediaId, assets], async () => {
-    const asset = assets.value.get(mediaId() ?? '')
+    const asset = findPicture(mediaId())
     const wanted = asset ? `${asset.id} ${asset.storage} ${asset.path}` : ''
     if (wanted === shown && !failed.value) return
     const current = ++version

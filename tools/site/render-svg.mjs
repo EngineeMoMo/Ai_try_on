@@ -1,5 +1,5 @@
 /**
- * Render the project's sample garment illustrations (SVG) to flat white-background PNGs for model evaluation:
+ * Render the project's simple garment drawings (SVG) to flat white-background PNGs for model evaluation:
  *   node tools/site/render-svg.mjs <outputDir>
  * Uses the locally installed Edge/Chrome through playwright-core. Illustrations are not photos: they only show that the
  * pipeline accepts a plain flat-lay-style image, not how real garment photos will look.
@@ -16,7 +16,7 @@ mkdirSync(out, { recursive: true })
 let browser
 for (const channel of ['msedge', 'chrome']) { try { browser = await chromium.launch({ channel }); break } catch { /* next */ } }
 if (!browser) throw new Error('Edge or Chrome is required.')
-const dir = join(ROOT, 'apps/mobile/src/static/demo')
+const dir = join(ROOT, 'apps/mobile/e2e/fixtures/garments')
 const page = await browser.newPage({ viewport: { width: 720, height: 920 } })
 for (const file of readdirSync(dir).filter((f) => f.endsWith('.svg'))) {
   const svg = readFileSync(join(dir, file), 'utf8')

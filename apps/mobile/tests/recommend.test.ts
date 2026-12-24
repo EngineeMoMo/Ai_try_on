@@ -10,7 +10,7 @@ function garment(category: Category, name: string, color: string, patch: Partial
   return {
     id, name, category, mediaId: null, color, colorHex: '#888888', seasons: ['春', '夏', '秋', '冬'], occasions: ['通勤'],
     availability: 'ready', collection: 'owned', shoppingStatus: 'purchased', brand: '', size: '', price: null, location: '', note: '',
-    productUrl: '', accessory: 'other', cutout: null, tags: [], favorite: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...patch,
+    productUrl: '', catalogId: '', accessory: 'other', cutout: null, tags: [], favorite: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...patch,
   }
 }
 function wardrobe(garments: Garment[], temperature = 18): WardrobeState {

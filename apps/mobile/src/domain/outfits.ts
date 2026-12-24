@@ -30,6 +30,12 @@ export function outfitWith(state: WardrobeState, garmentIds: string[]): Outfit |
   const wanted = new Set(garmentIds)
   return state.outfits.find((o) => o.garmentIds.length === wanted.size && o.garmentIds.every((id) => wanted.has(id)))
 }
+/** What is planned for a day: the outfits by name, and the colours of their clothes. */
+export function planned(state: WardrobeState, day: string): { names: string[], colors: string[] } {
+  const outfits = state.plans.filter((p) => p.date === day).map((p) => state.outfits.find((o) => o.id === p.outfitId)).filter((o): o is Outfit => !!o)
+  const colors = outfits.flatMap((o) => o.garmentIds).map((id) => state.garments.find((g) => g.id === id)?.colorHex).filter((hex): hex is string => !!hex)
+  return { names: outfits.map((o) => o.name), colors: colors.slice(0, 6) }
+}
 export function outfitWarnings(state: WardrobeState, outfit: Outfit): string[] {
   const items = outfit.garmentIds.map((id) => state.garments.find((g) => g.id === id))
   return items.flatMap((g) => !g ? ['一件衣物已不存在'] : g.collection !== 'owned' ? [`${g.name}还在想买清单`] : g.availability === 'laundry' ? [`${g.name}正在洗护`] : g.availability === 'stored' ? [`${g.name}已收起`] : [])

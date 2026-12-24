@@ -1,5 +1,5 @@
 import { computed, reactive } from 'vue'
-import { defaultState, garmentSchema, outfitSchema, planSchema, stateSchema, validateRelations, type Garment, type MediaAsset, type Outfit, type Settings, type WardrobeState } from '../domain/schema'
+import { defaultState, garmentSchema, outfitSchema, planSchema, stateSchema, validateRelations, type CutoutRecord, type Garment, type MediaAsset, type Outfit, type Settings, type WardrobeState } from '../domain/schema'
 import { createRepository, platformStorage } from '../repositories/state'
 import { demoState } from '../domain/demo'
 import { dateKey, outfitWarnings } from '../domain/outfits'
@@ -129,6 +129,11 @@ export const wardrobe = {
     commit((s) => { s.garments.push(...parsed); s.settings.onboardingDone = true })
     return parsed.map((g) => g.id)
   },
+  /** Add garments together with their pictures, which are already stored; if the record cannot be saved the pictures are removed again. */
+  async adopt(garments: Garment[], media: MediaAsset[]): Promise<void> {
+    try { commit((s) => { s.media.push(...media); s.garments.push(...garments.map((g) => garmentSchema.parse(g))) }) }
+    catch (error) { await Promise.allSettled(media.filter((asset) => asset.storage !== 'bundled').map(removeMediaWithLock)); throw error }
+  },
   saveGarment(garment: Garment): void {
     const parsed = garmentSchema.parse({ ...garment, name: garment.name.trim(), updatedAt: new Date().toISOString() })
     if (parsed.productUrl && !/^https?:\/\/[^\s]+$/i.test(parsed.productUrl)) throw new Error('商品链接需要以 http:// 或 https:// 开头。')
@@ -165,7 +170,7 @@ export const wardrobe = {
    * Attach (or clear) the background-removed copy of a garment's photo. The new file is already stored; if the record cannot be
    * saved it is removed again. The replaced file is removed after the record is saved, so a failure never leaves a dangling reference.
    */
-  async setCutout(garmentId: string, asset: MediaAsset | null, meta?: { quality: 'good' | 'fair' | 'poor', tolerance: number, background: [number, number, number] | null, enabled: boolean }): Promise<void> {
+  async setCutout(garmentId: string, asset: MediaAsset | null, meta?: Omit<CutoutRecord, 'mediaId'>): Promise<void> {
     requireReal()
     const previous = ui.data.garments.find((g) => g.id === garmentId)?.cutout?.mediaId
     const replaced = previous && previous !== asset?.id ? [previous] : []
@@ -181,9 +186,13 @@ export const wardrobe = {
       if (replaced.length) await removeStoredBlob(previous!).catch(() => undefined)
     })
   },
-  /** Turn the studio's use of an existing cutout on or off without touching the file. */
+  /** Turn the use of an existing cutout on or off without touching the file. This is the user's word, so it stays that way. */
   useCutout(garmentId: string, enabled: boolean): void {
-    commit((s) => { const g = s.garments.find((g) => g.id === garmentId); if (g?.cutout) g.cutout = { ...g.cutout, enabled } })
+    commit((s) => { const g = s.garments.find((g) => g.id === garmentId); if (g?.cutout) g.cutout = { ...g.cutout, enabled, checked: true } })
+  },
+  /** Choose what AI try-on sends for a garment, the cutout or the original photo. The studio goes on using the cutout. */
+  sendCutout(garmentId: string, tryOn: boolean): void {
+    commit((s) => { const g = s.garments.find((g) => g.id === garmentId); if (g?.cutout) g.cutout = { ...g.cutout, tryOn } })
   },
   /**
    * Rename a tag on every garment (wardrobe and wish list), or merge it into another tag that already exists. Matching ignores case.

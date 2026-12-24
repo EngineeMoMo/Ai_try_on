@@ -76,8 +76,15 @@ def test_photo_returns_a_png_and_passes_the_category():
     response = post(client(engine), category='one-pieces')
     assert response.status_code == 200 and response.headers['content-type'] == 'image/png'
     assert Image.open(BytesIO(response.content)).size == (10, 20)
-    assert engine.calls == [((64, 96), (80, 80), 'one-pieces')]
+    assert engine.calls == [((64, 96), (80, 120), 'one-pieces')], 'the garment arrives on a page of the shape the model works on, the person as sent'
     assert response.headers['cache-control'] == 'no-store'
+
+
+def test_photos_of_worn_garments_reach_the_model_as_sent(monkeypatch):
+    monkeypatch.setattr(server, 'GARMENT_TYPE', 'model')
+    engine = FakeEngine()
+    assert post(client(engine)).status_code == 200
+    assert engine.calls == [((64, 96), (80, 80), 'tops')]
 
 
 def test_not_ready_is_503_not_a_fake_result():

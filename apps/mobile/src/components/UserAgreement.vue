@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { acceptAgreement, endSession, type Agreement } from '../platform/account'
 import { messageOf } from '../platform/utils'
+import BrandMark from './BrandMark.vue'
 
 const props = defineProps<{ agreement: Agreement, username?: string }>()
 const checked = ref(false), busy = ref(false), error = ref('')
@@ -23,13 +24,14 @@ async function confirm() {
 
 <template>
   <view :class="{ 'agreement-page': username }">
-    <view :class="{ 'panel agreement-card': username }" :role="username ? 'main' : undefined">
+    <view :class="{ 'agreement-card': username }" :role="username ? 'main' : undefined">
       <template v-if="username">
-        <text class="small muted">衣序 · 已登录为 {{ username }}</text>
-        <text id="account-agreement-title" class="agreement-title" role="heading" aria-level="1" tabindex="-1">衣序用户协议</text>
+        <BrandMark :height="40" />
+        <text class="small muted signed-in">已登录为 {{ username }}</text>
+        <text id="account-agreement-title" class="title agreement-title" role="heading" aria-level="1" tabindex="-1">衣序用户协议</text>
         <text class="agreement-copy">请先阅读以下条款，再决定是否使用账号服务。不同意可以退出，仍可使用本机衣橱。</text>
       </template>
-      <text class="small muted">协议版本：{{ agreement.version }}<template v-if="agreement.accepted_at"> · 已于 {{ new Date(agreement.accepted_at).toLocaleDateString('zh-CN') }} 同意</template></text>
+      <text class="small muted">协议版本：{{ agreement.version }}<template v-if="agreement.accepted_at">，已于 {{ new Date(agreement.accepted_at).toLocaleDateString('zh-CN') }} 同意</template></text>
       <view v-for="section in agreement.sections" :key="section.title" class="agreement-section">
         <text class="section-title">{{ section.title }}</text>
         <text class="agreement-copy">{{ section.text }}</text>
@@ -50,11 +52,13 @@ async function confirm() {
 </template>
 
 <style scoped>
-.agreement-page { padding: 24px 16px; min-height: 100vh; box-sizing: border-box; }
-.agreement-card { max-width: 640px; margin: 0 auto; padding: 24px; }
-.agreement-title { display: block; font-size: 24px; font-weight: 650; margin: 8px 0; }
-.agreement-copy { display: block; line-height: 1.7; margin: 6px 0 12px; }
-.agreement-section { margin: 16px 0; }
-.agreement-check, .agreement-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.agreement-check { min-height: 44px; margin: 12px 0; }
+.agreement-page { padding: 40px 20px 60px; min-height: 100vh; }
+.agreement-card { max-width: 680px; margin: 0 auto; }
+.signed-in { display: block; margin-top: 26px; }
+.agreement-title { margin: 2px 0 6px; }
+.agreement-title:focus { outline: none; }
+.agreement-copy { display: block; line-height: 1.75; margin: 4px 0 12px; }
+.agreement-section { margin: 22px 0; }
+.agreement-check, .agreement-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.agreement-check { min-height: 44px; margin: 14px 0; }
 </style>

@@ -1,17 +1,31 @@
+/*
+ * One rail, and the clothes hanging from it.
+ * Indigo is the rail: logo, links, the line everything hangs from. Tape-measure yellow is used for exactly three things: the main action,
+ * today, and what is worn or picked. The clothes bring all other colour.
+ */
+@font-face { font-family: 'Yixu Title'; src: url('/static/fonts/yixu-title.woff') format('woff'); font-weight: 600; font-display: swap; }
 page, :root {
-  --paper: #f8fafc;
+  --ink: #16243a;
+  --rail: #1d2f57;
+  --muted: #53627a;
+  --faint: #8794a8;
+  --tape: #e9b73b;
+  --tape-soft: #fbf3dd;
+  --tile: #eef2f5;
+  --line: #dfe5ea;
   --white: #ffffff;
-  --ink: #172337;
-  --muted: #566479;
-  --accent: #344b9b;
-  --accent-soft: #e6ebf8;
-  --line: #e3e8ef;
-  --success: #287565;
-  --danger: #a9374b;
-  --serif: 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
+  --paper: #ffffff;
+  --accent: var(--rail);
+  --accent-soft: #e4eaf3;
+  --success: #2b6e54;
+  --danger: #b3293d;
+  --warn-ink: #6b4a08;
+  --serif: 'Yixu Title', 'Noto Serif SC', 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
+  --edge: 32px;
   color: var(--ink);
   background: var(--paper);
-  font-family: -apple-system, BlinkMacSystemFont, 'HarmonyOS Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'HarmonyOS Sans SC', 'Noto Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.6;
+  text-wrap: pretty;
 }

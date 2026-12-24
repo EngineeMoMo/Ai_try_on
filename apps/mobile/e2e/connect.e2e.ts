@@ -20,7 +20,7 @@ beforeAll(async () => {
   page.on('console', (m) => { if (m.type() === 'error' && !/401|429/.test(m.text())) problems.push(`console: ${m.text()}`) })
   await page.goto(server.base)
   await page.getByText('今天，穿喜欢的。').waitFor()
-  await page.locator('.sidebar .nav-item', { hasText: '我的' }).click()
+  await page.locator('.main-nav .nav-item', { hasText: '我的' }).click()
 })
 afterAll(async () => { await browser?.close(); server?.stop() })
 
@@ -43,7 +43,7 @@ describe('第一次连接服务', () => {
   it('填了正确的口令：第一次点击就连上，并读到模型能力（这里没有配置模型，所以是 0 项）', async () => {
     // Regression: the first connection to a server used to throw the typed token away, so people had to connect twice.
     await page.reload()
-    await page.locator('.sidebar .nav-item', { hasText: '我的' }).click()
+    await page.locator('.main-nav .nav-item', { hasText: '我的' }).click()
     await field('试穿服务地址').fill(server.base)
     await field('服务访问口令').fill(server.token)
     await button('保存并检查连接').click()

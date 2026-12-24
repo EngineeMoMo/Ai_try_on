@@ -1,4 +1,5 @@
 import type { Category, Garment, WardrobeState } from './schema'
+import { isCatalogId } from './catalog'
 import { conditions, type Conditions } from './conditions'
 import { dateKey } from './outfits'
 import { daysBetween, idleLabel, inSeason, type GarmentUsage } from './stats'
@@ -33,8 +34,9 @@ function sinceWorn(ctx: Context, garment: Garment): number | null {
   return last ? Math.max(0, daysBetween(last, ctx.today)) : null
 }
 
-/** A garment counts as resting when worn 30+ days ago, or never worn although owned for two weeks. */
+/** A garment counts as resting when worn 30+ days ago, or never worn although owned for two weeks. A built-in piece is nobody's yet, so it cannot rest. */
 function isResting(ctx: Context, garment: Garment): boolean {
+  if (isCatalogId(garment.id)) return false
   const since = sinceWorn(ctx, garment)
   return since === null ? daysBetween(garment.createdAt.slice(0, 10), ctx.today) >= 14 : since >= 30
 }

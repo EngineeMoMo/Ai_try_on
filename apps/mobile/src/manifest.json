@@ -20,6 +20,6 @@
       }
     }
   },
-  "h5": { "title": "衣序 · 私人衣橱", "router": { "mode": "hash" } },
+  "h5": { "title": "衣序私人衣橱", "router": { "mode": "hash" } },
   "uniStatistics": { "enable": false }
 }

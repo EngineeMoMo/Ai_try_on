@@ -48,6 +48,8 @@
 
 `POST /photo`：multipart `person`、`garment`、`category`（`tops`/`bottoms`/`one-pieces`），成功返回PNG/JPEG字节。类别分别映射CatVTON `upper`/`lower`/`overall`。限制图片大小与像素、单GPU串行、localhost绑定。模型服务不可直接公开到公网。
 
+衣物图的来路：抠过图的衣服（透明背景）由接口铺成白底，四周留 6% 白边；其他照片原样传入，背景和长宽比都不固定。如果你接的模型会自己补边，请先用背景本身的颜色把图铺成模型要的比例：FASHN VTON 用黑色补边，黑边曾被当成衣服的一部分（见 [AI 试穿方案调研](tryon-options.md) 的“衣物图的黑边”一条）。
+
 上装和下装一起试不需要模型服务做任何改动：worker 先用下装调用一次，再把得到的图当作人物图、用上装调用一次。
 
 后端用 `YIXU_LOCAL_MODEL_URL` 指向实际服务，主动检查ready。不配置或连接失败时，衣橱正常，试穿不可用。

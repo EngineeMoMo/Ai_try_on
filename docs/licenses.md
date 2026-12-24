@@ -1,6 +1,6 @@
 # 许可核查清单
 
-更新于 2026-11-18。目的：接入模型或对外发布前，每个组件的来源、许可和限制都有据可查。
+更新于 2026-12-23。目的：接入模型或对外发布前，每个组件的来源、许可和限制都有据可查。
 
 **状态说明**：✅ 已核实（来自包元数据或官方源码页面，注明出处）；❓ 待核实（联网后到官方页面确认，**不要凭印象填写**）；⛔ 有限制。
 
@@ -12,8 +12,8 @@
 | 包 | 版本 | 许可 |
 |---|---|---|
 | @dcloudio/uni-app、uni-app-plus、uni-components、uni-h5、vite-plugin-uni | 3.0.0-5030420261029002 | Apache-2.0 |
-| vue | 3.4.21 | MIT |
-| zod | 3.24.2 | MIT |
+| vue | 3.5.46 | MIT |
+| zod | 4.6.7 | MIT |
 | @noble/ciphers | 1.3.0 | MIT |
 | @noble/hashes | 1.8.0 | MIT |
 | 开发依赖：typescript（Apache-2.0）、vite、vitest、vue-tsc、@vue/tsconfig、@types/node（MIT）、@dcloudio/types（Apache-2.0） | | |
@@ -26,7 +26,7 @@
 | starlette | 1.10.0 | BSD-3-Clause |
 | pydantic | 2.14.2 | MIT |
 | uvicorn | 0.54.0 | BSD-3-Clause |
-| pillow | 12.3.0 | MIT-CMU |
+| pillow | 13.0.0 | MIT-CMU |
 | python-multipart | 0.0.33 | Apache-2.0 |
 | httpx / httpx2 | 0.28.1 / 2.16.2 | BSD-3-Clause |
 | 测试：pytest、anyio | 9.2.0 / 4.16.0 | MIT |
@@ -34,8 +34,13 @@
 这只覆盖直接依赖。传递依赖的许可未逐个核查（❓）；发布前建议用许可扫描工具生成完整清单。
 
 ### 项目自带素材
-- 示例衣物插画（`apps/mobile/src/static/demo/*.svg`）：本项目自制，非用户照片、非 AI 生成。
-- PWA 图标：由 `tools/assets/create-pwa-icons.py` 用几何图形生成，无外部素材。
+- **28 件内置款式**（`apps/mobile/src/static/catalog/*.webp`）：由 `tools/assets/create-catalogue.py` 用几何图形、布纹和光影计算画出来，没有用任何照片、商品图、品牌图案或 AI 生成图。衣领里的小标是衣序自己的标志。官网 `site/assets/garments/*.webp` 是同一批图的副本。
+- **标志和图标**（`apps/mobile/src/static/brand/*.svg`）：本项目自己画的。各种尺寸的图标由 `tools/assets/create-icons.mjs` 从同一张图生成。早先的 `tools/assets/create-pwa-icons.py` 已经不用。
+- **标题字体**（`apps/mobile/src/static/fonts/yixu-title.woff`、`site/assets/fonts/yixu-title.woff`）：从 Noto Serif SC 2.02 裁出用得到的几百个字，许可是 **SIL Open Font License 1.1**，全文放在字体旁边的 `OFL.txt`。许可要求：修改版继续用同一许可、不单独出售、带着许可文件。裁剪工具是 `tools/assets/create-title-font.py`，字体文件改名为 “Yixu Title”。
+- **测试用的衣物插画**（`apps/mobile/e2e/fixtures/garments/*.svg`）：早先的示例插画，本项目自制，现在只用于测试，不进入应用。
+
+### 商店名称
+应用里出现“京东”“天猫”“淘宝”“亚马逊”，只用来说明链接通向哪里；没有使用它们的标志，也没有和它们合作。以后接入联盟接口时，名称、标志和商品图的用法要按各家当时的规则来，见 [挑衣服与去商店购买](shopping.md)。
 
 ## 二、AI 模型组件（接入前必须逐项核实）
 

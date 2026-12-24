@@ -39,7 +39,7 @@ async function device(): Promise<Page> {
 }
 const button = (page: Page, text: string): Locator => page.locator('uni-button', { hasText: text })
 const input = (page: Page, label: string): Locator => page.locator(`uni-input[aria-label="${label}"] input`)
-const nav = (page: Page, name: string) => page.locator('.sidebar .nav-item', { hasText: name }).click()
+const nav = (page: Page, name: string) => page.locator('.main-nav .nav-item', { hasText: name }).click()
 const toast = (page: Page, text: string) => page.getByText(text).first().waitFor({ state: 'visible', timeout: 10000 })
 const garmentNames = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('yixu.wardrobe.v1') || '{"garments":[]}').garments as Array<{ name: string }>).map((g) => g.name).sort())
 const statusText = (page: Page) => page.locator('.status-line .pill').first().innerText()

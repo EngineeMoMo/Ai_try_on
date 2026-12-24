@@ -10,11 +10,12 @@
 |---|---|---|
 | `server.py` | HTTP 服务（本项目写的） | 是 |
 | `fashn_loader.py` | 从本地文件加载模型，不联网；默认模式用占位替身代替人体解析（本项目写的） | 是 |
+| `garment_page.py` | 把纯色背景的衣物图铺到模型的 2:3 画布上，避免补出来的黑边被当成衣服（本项目写的） | 是 |
 | `evaluate.py` | 用作者自带的示例图跑一遍并记录耗时和显存 | 是 |
 | `requirements.txt` / `requirements-gpu.txt` | 默认模式需要的依赖 | 是 |
 | `requirements-parser.txt` | 可选：只有 `model` 模式需要的人体解析依赖 | 是 |
 | `verify_weights.py` | 按清单核对大小和 SHA256，并排好目录 | 是 |
-| `tests/` | HTTP 层、加载器和权重核对的测试（不需要显卡和权重） | 是 |
+| `tests/` | HTTP 层、衣物图画布、加载器和权重核对的测试（不需要显卡和权重） | 是 |
 | `third-party/fashn-vton-1.5/` | 上游源码，固定提交见 `third-party/PINNED_COMMIT.txt` | 否 |
 | `models/` | 权重（默认模式约 2.3 GB，加上人体解析约 2.5 GB）、下载清单和校验和 | 否 |
 | `.venv/` | 独立的 Python 环境（CUDA 13.0 版 PyTorch） | 否 |

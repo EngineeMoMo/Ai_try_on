@@ -20,6 +20,7 @@ import torch
 from PIL import Image
 
 from fashn_loader import HERE, load_pipeline
+from garment_page import fill_page
 
 OUT = HERE / 'evaluation'
 SAMPLES = HERE / 'third-party' / 'fashn-vton-1.5' / 'examples' / 'data'
@@ -53,6 +54,8 @@ def main() -> None:
 
     person = Image.open(args.person).convert('RGB')
     garment = Image.open(args.garment).convert('RGB')
+    if args.photo_type == 'flat-lay':  # as the service does
+        garment = fill_page(garment)
     for run in range(args.repeat):
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats(); torch.cuda.synchronize()

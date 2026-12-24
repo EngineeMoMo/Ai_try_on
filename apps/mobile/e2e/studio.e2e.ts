@@ -38,7 +38,7 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); server?.kill() })
 
 const button = (text: string): Locator => page.locator('uni-button', { hasText: text })
-const nav = (name: string): Locator => page.locator('.sidebar .nav-item', { hasText: name })
+const nav = (name: string): Locator => page.locator('.main-nav .nav-item', { hasText: name })
 const field = (label: string): Locator => page.locator(`uni-input[aria-label="${label}"] input`)
 const hanger = (name: string): Locator => page.locator('.hanging', { hasText: name })
 const pieces = async () => page.locator('.stage .piece').count()
@@ -53,13 +53,13 @@ describe('搭配台（示例衣橱）', () => {
     await nav('试衣间').click()
     await page.locator('.mode-tabs').waitFor()
     expect(await page.locator('.mode-tabs uni-button').allInnerTexts()).toEqual(['搭配台', 'AI 试穿'])
-    await page.getByText('像在衣帽架上挑衣服').waitFor()
+    await page.getByText('点一下穿上，再点一下取下。').waitFor()
     expect(await page.locator('.hanging').count()).toBe(11)
     expect(await pieces()).toBe(0)
   })
 
   it('点一下穿上：帽子、围巾、上装、下装、鞋各就各位，并有颜色提示', async () => {
-    for (const name of ['黑色渔夫帽', '玫瑰红羊毛围巾', '蓝色条纹衬衫', '炭灰色垂感长裤', '奶白色休闲鞋']) await hanger(name).click()
+    for (const name of ['姜黄毛线帽', '蓝灰格纹围巾', '蓝色条纹衬衫', '炭灰色垂感长裤', '奶白色休闲鞋']) await hanger(name).click()
     expect(await pieces()).toBe(5)
     expect(await slotLabels()).toEqual(['帽子', '围巾', '上装', '下装', '鞋履'])
     await page.getByText('颜色比较协调。').waitFor()
@@ -67,9 +67,9 @@ describe('搭配台（示例衣橱）', () => {
   })
 
   it('连衣裙换掉上装和下装；再点一下取下', async () => {
-    await hanger('海军蓝连衣裙').click()
+    await hanger('海军蓝碎花连衣裙').click()
     expect(await slotLabels()).toEqual(['帽子', '围巾', '连衣裙', '鞋履'])
-    await hanger('海军蓝连衣裙').click()
+    await hanger('海军蓝碎花连衣裙').click()
     expect(await slotLabels()).toEqual(['帽子', '围巾', '鞋履'])
     await page.getByText('还没选上装或连衣裙').waitFor()
   })
@@ -79,7 +79,7 @@ describe('搭配台（示例衣橱）', () => {
     expect(await slotLabels()).toEqual(['帽子', '鞋履'])
     await hanger('白色基础 T 恤').click() // In the laundry, but free mixing still allows it, with a warning.
     await page.getByText('正在洗护').waitFor()
-    await page.locator('.slot-row', { hasText: '上装' }).locator('uni-button', { hasText: '下一件' }).click()
+    await page.locator('uni-button[aria-label="上装换下一件"]').click()
     const top = await page.locator('.slot-row', { hasText: '上装' }).locator('.slot-name').innerText()
     expect(top).not.toBe('白色基础 T 恤')
   })

@@ -84,13 +84,13 @@ export async function readBlob(asset: MediaAsset): Promise<Blob> {
     catch (error) { cleanupProtected.delete(asset.id); throw error }
     return fetched
   }
-  if (asset.storage === 'bundled') {
+  if (asset.storage === 'bundled' && !isApp()) {
     const response = await fetch(asset.path)
-    if (!response.ok) throw new Error('示例素材无法读取。')
+    if (!response.ok) throw new Error('自带的图片无法读取，请刷新后再试。')
     return response.blob()
   }
   return new Promise((resolve, reject) => {
-    plus.io.resolveLocalFileSystemURL(asset.path, (entry: any) => entry.file((file: any) => {
+    plus.io.resolveLocalFileSystemURL(appPath(asset), (entry: any) => entry.file((file: any) => {
       const reader = new plus.io.FileReader()
       reader.onloadend = () => {
         try {
@@ -104,6 +104,44 @@ export async function readBlob(asset: MediaAsset): Promise<Blob> {
       reader.readAsDataURL(file)
     }, reject), reject)
   })
+}
+/** Where the App finds a file. Pictures that ship with the App lie in its own read-only folder. */
+export function appPath(asset: MediaAsset): string { return asset.storage === 'bundled' ? `_www${asset.path}` : asset.path }
+/** The same picture laid on a white 3:4 sheet with some air around it, the way shops photograph clothes. */
+async function onWhiteSheet(picture: Blob): Promise<Blob> {
+  const image = await createImageBitmap(picture)
+  try {
+    const width = 900, height = 1200, scale = Math.min(width * 0.88 / image.width, height * 0.88 / image.height)
+    const canvas = document.createElement('canvas')
+    canvas.width = width; canvas.height = height
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('此浏览器无法处理图片。')
+    context.fillStyle = '#FFFFFF'; context.fillRect(0, 0, width, height)
+    context.drawImage(image, (width - image.width * scale) / 2, (height - image.height * scale) / 2, image.width * scale, image.height * scale)
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('图片处理失败。')), 'image/jpeg', 0.92))
+  } finally { image.close() }
+}
+/** What is sent to a try-on service: photos as they are, transparent pictures (built-in pieces, cut-outs) on white. */
+export async function photoForUpload(asset: MediaAsset): Promise<Blob> {
+  const blob = await readBlob(asset)
+  return asset.storage === 'bundled' || asset.kind === 'cutout' ? onWhiteSheet(blob) : blob
+}
+/**
+ * Copy a built-in picture into this wardrobe's own files, so it is backed up and stays even if a later version ships other pieces:
+ * the photo on white, and the transparent picture as its finished cut-out. The App keeps the transparent picture as the photo.
+ */
+export async function copyBundled(asset: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset | null }> {
+  if (isApp()) {
+    const path = await new Promise<string>((resolve, reject) => {
+      const failed = () => reject(new Error('无法保存这件衣服的图片，请检查剩余空间。'))
+      plus.io.resolveLocalFileSystemURL(appPath(asset), (entry: any) => plus.io.resolveLocalFileSystemURL('_doc/', (folder: any) => entry.copyTo(folder, `${makeId('piece')}.webp`, (copy: any) => resolve(copy.toLocalURL()), failed), failed), failed)
+    })
+    return { photo: { id: makeId('media'), kind: 'garment', storage: 'app-file', path, mime: asset.mime, size: asset.size, name: asset.name, createdAt: new Date().toISOString() }, cutout: null }
+  }
+  const picture = await readBlob(asset)
+  const photo = await saveBlob(await onWhiteSheet(picture), 'garment', asset.name)
+  try { return { photo, cutout: await saveBlob(picture, 'cutout', `${asset.name}-抠图`) } }
+  catch (error) { await removeMedia(photo).catch(() => undefined); throw error }
 }
 export async function mediaUrl(asset: MediaAsset): Promise<string> {
   if (asset.storage === 'bundled' || asset.storage === 'app-file') return asset.path
@@ -176,16 +214,16 @@ function browserChoose(accept: string, multiple: boolean, capture?: boolean): Pr
     input.click()
   })
 }
-export async function chooseImages(kind: MediaAsset['kind'] = 'garment', camera = false): Promise<MediaAsset[]> {
+export async function chooseImages(kind: MediaAsset['kind'] = 'garment', camera = false, many = kind === 'garment'): Promise<MediaAsset[]> {
   if (isApp()) {
-    const result = await new Promise<UniApp.ChooseImageSuccessCallbackResult>((resolve, reject) => uni.chooseImage({ count: kind === 'garment' ? 9 : 1, sizeType: ['compressed'], sourceType: camera ? ['camera'] : ['album'], success: resolve, fail: (e) => /cancel/i.test(e.errMsg) ? resolve({ tempFilePaths: [], tempFiles: [] }) : reject(new Error('无法打开相机或相册，请检查权限。')) }))
+    const result = await new Promise<UniApp.ChooseImageSuccessCallbackResult>((resolve, reject) => uni.chooseImage({ count: many ? 9 : 1, sizeType: ['compressed'], sourceType: camera ? ['camera'] : ['album'], success: resolve, fail: (e) => /cancel/i.test(e.errMsg) ? resolve({ tempFilePaths: [], tempFiles: [] }) : reject(new Error('无法打开相机或相册，请检查权限。')) }))
     const list: MediaAsset[] = []
     try {
       for (const path of result.tempFilePaths) list.push(await persistAppFile(path, kind, kind === 'garment' ? '新衣物' : '本人照片', 'image/jpeg'))
       return list
     } catch (error) { await Promise.allSettled(list.map(removeMedia)); throw error }
   }
-  const files = await browserChoose('image/jpeg,image/png,image/webp', kind === 'garment', camera)
+  const files = await browserChoose('image/jpeg,image/png,image/webp', many, camera)
   if (files.length > 12) throw new Error('一次最多添加12张照片，请分批导入。')
   const list: MediaAsset[] = []
   try {

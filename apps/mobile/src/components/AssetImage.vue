@@ -6,5 +6,5 @@ const { src, failed } = useAssetUrl(() => props.mediaId)
 </script>
 <template>
   <image v-if="src && !failed" class="asset-image" :src="src" :mode="mode" :aria-label="label" @error="failed = true" />
-  <view v-else class="asset-missing"><AppIcon name="hanger" :size="38" color="#91A0B5" /><text class="small">{{ failed ? '素材无法读取' : '等待添加照片' }}</text></view>
+  <view v-else class="asset-missing"><AppIcon name="hanger" :size="34" tone="faint" /><text class="small">{{ failed ? '图片打不开' : '还没有照片' }}</text></view>
 </template>

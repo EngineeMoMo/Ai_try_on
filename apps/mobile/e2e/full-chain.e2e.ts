@@ -23,7 +23,7 @@ async function api(path: string, token = '', method = 'GET', body?: unknown, raw
 
 const button = (page: Page, text: string) => page.locator('uni-button', { hasText: text })
 const field = (page: Page, label: string) => page.locator(`uni-input[aria-label="${label}"] input`)
-const nav = (page: Page, name: string) => page.locator('.sidebar .nav-item', { hasText: name }).click()
+const nav = (page: Page, name: string) => page.locator('.main-nav .nav-item', { hasText: name }).click()
 
 async function signIn(page: Page, username: string) {
   await field(page, '账号用户名').fill(username)
