@@ -133,21 +133,32 @@ describe('手指', () => {
   })
   it('小按钮看着小，按起来有一指宽（44 像素）', async () => {
     const page = await open()
-    /** How high the part of the screen is that presses it, measured through its middle. */
+    /** How high and how wide the part of the screen is that presses it, measured through its middle. */
     const pressed = (on: Locator) => on.evaluate((el) => {
-      const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2, hit = (dy: number) => { const at = document.elementFromPoint(x, y + dy); return !!at && (at === el || el.contains(at)) }
-      let up = 0, down = 0; while (up < 40 && hit(-(up + 1))) up++; while (down < 40 && hit(down + 1)) down++
-      return { looks: Math.round(box.height), pressed: up + down + 1 }
+      const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2, hit = (dx: number, dy: number) => { const at = document.elementFromPoint(x + dx, y + dy); return !!at && (at === el || el.contains(at)) }
+      let up = 0, down = 0, left = 0, right = 0; while (up < 40 && hit(0, -(up + 1))) up++; while (down < 40 && hit(0, down + 1)) down++; while (left < 40 && hit(-(left + 1), 0)) left++; while (right < 40 && hit(right + 1, 0)) right++
+      return { looks: Math.round(box.height), pressed: up + down + 1, wide: left + right + 1 }
     })
+    const finger = async (on: Locator) => { const box = (await on.boundingBox())!; expect(Math.round(box.width)).toBeGreaterThanOrEqual(44); expect(Math.round(box.height)).toBeGreaterThanOrEqual(44) }
     const exit = await pressed(button(page, '退出示例')); expect(exit.looks).toBe(28); expect(exit.pressed).toBeGreaterThanOrEqual(44)
     expect((await pressed(page.locator('.context-chip').first())).pressed).toBeGreaterThanOrEqual(44)
     await page.locator('.to-plan').tap(); await page.locator('.day').first().waitFor(); await still(page)
     for (const small of [page.locator('.views .chip').first(), page.locator('.plan-actions uni-button').first(), page.locator('.saved-caption .secondary').first(), page.locator('.saved-caption .icon-button').first()]) {
       await small.scrollIntoViewIfNeeded(); const now = await pressed(small); expect(now.looks).toBeLessThan(44); expect(now.pressed).toBeGreaterThanOrEqual(44)
     }
+    // 周 and 月 lie side by side: what presses the one must not take from the other.
+    for (const view of await page.locator('.views .chip').all()) expect((await pressed(view)).wide).toBeGreaterThanOrEqual(44)
+    for (const arrow of await page.locator('.calendar-bar .icon-button').all()) await finger(arrow)
     await nav(page, '衣橱'); await card(page, 0).waitFor()
     const heart = page.locator('.card-heart.liked').first(), size = (await heart.boundingBox())!
     expect(Math.round(size.width)).toBe(44); expect(Math.round(size.height)).toBe(44)
+    // The kinds in a row that moves sideways: a finger high and wide, the first one too, and the row still moves sideways only.
+    const kinds = page.locator('.kinds').first()
+    for (const word of [kinds.locator('.chip').first(), kinds.locator('.chip').nth(1)]) { await finger(word); const now = await pressed(word); expect(now.pressed).toBeGreaterThanOrEqual(44); expect(now.wide).toBeGreaterThanOrEqual(44) }
+    expect(await kinds.evaluate((row) => row.scrollHeight - row.clientHeight)).toBe(0)
+    await nav(page, '试衣间'); await page.locator('.rack-item').first().tap(); await page.locator('.piece-bar').waitFor(); await still(page)
+    for (const step of await page.locator('.piece-bar .piece-step').all()) await finger(step)
+    await finger(page.locator('.rack .kinds .chip').first())
     await page.context().close()
   })
   it('弹出的一页：从顶上往下拉就关上，拉一点会弹回去；写过东西会先问', async () => {

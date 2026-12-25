@@ -119,8 +119,8 @@ async function start(camera: boolean) { const id = await addPhotos(collection.va
 .select-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 84px; height: 54px; border-radius: 8px; font-size: 12px; line-height: 1.3; }
 .select-tool:hover { background: var(--tile); } .select-tool:active { opacity: .6; } .select-tool[disabled][disabled]:not([type]) { opacity: 1; color: var(--hint); }
 @media (max-width: 760px) {
-  .finder { margin: 0 -16px 6px; padding: 0 16px 0 0; min-height: 42px; top: calc(var(--bar) + env(safe-area-inset-top)); }
-  .kinds { margin: 0; padding: 0 0 0 16px; }
+  .finder { margin: 0 -16px 6px; padding: 0 16px 0 0; min-height: 44px; top: calc(var(--bar) + env(safe-area-inset-top)); }
+  .kinds { margin: 0; padding: 0 0 0 16px; } .kinds .chip:first-child { margin-left: -9px; padding-left: 9px; }
   .finder-button { height: 40px; padding-left: 10px; font-size: 13px; }
   .active-filters { margin: 0 0 10px; }
   .stored-here { margin-top: 28px; }

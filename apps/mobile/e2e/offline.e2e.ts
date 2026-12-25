@@ -150,7 +150,8 @@ self.addEventListener('fetch', () => undefined)`
   it('只打开过一次：显示“已经准备好”时，这一版的每个文件都真的存好了，断网也能完整打开', async () => {
     const { device, screen } = await phone()
     await screen.goto(base); await opened(screen); await install(screen); await ready(screen).waitFor()
-    const built = readdirSync(WEB, { recursive: true, withFileTypes: true }).filter((one) => one.isFile() && one.name !== 'sw.js')
+    // All but the pictures an iPhone shows while the app starts: the phone takes the one for its own screen when the app is put on the home screen, and the app itself never asks for them.
+    const built = readdirSync(WEB, { recursive: true, withFileTypes: true }).filter((one) => one.isFile() && one.name !== 'sw.js' && relative(WEB, one.parentPath) !== 'startup')
       .map((one) => relative(WEB, join(one.parentPath, one.name)).split(sep).join('/')).map((path) => (path === 'index.html' ? '/' : `/${path}`)).sort()
     expect((await stored(screen)).paths).toEqual(built)
     await dropBrowserCache(device, screen); await device.setOffline(true)

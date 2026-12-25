@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { constants, inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { PALETTE } from '../src/styles/palette'
 
@@ -54,6 +55,40 @@ describe('一套颜色', () => {
   })
   it('旧版的颜色没有残留', () => {
     for (const file of sources) expect(read(file).match(/#(172337|287565|344b9b|566479|a9374b|e3e8ef|e6ebf8|f8fafc|16243a|1d2f57|2b6e54|53627a|6b4a08|8794a8|b3293d|dfe5ea|e4eaf3|e9b73b|eef2f5|fbf3dd)\b/gi), file).toBeNull()
+  })
+})
+
+describe('装到主屏幕以后，打开时的那一屏', () => {
+  const APP = fileURLToPath(new URL('../', import.meta.url))
+  const page = readFileSync(APP + 'index.html', 'utf8'), manifest = JSON.parse(readFileSync(APP + 'public/manifest.webmanifest', 'utf8')) as Record<string, unknown>
+  const ground = { light: tokens.get('white')!, dark: night.get('white')! }
+  /** Width, height and the colour of the first dot of a picture, without unpacking all of it. */
+  function picture(file: string) {
+    const data = readFileSync(file), parts: Buffer[] = []
+    for (let at = 8; at < data.length;) { const length = data.readUInt32BE(at); if (data.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(data.subarray(at + 8, at + 8 + length)); at += 12 + length }
+    const dots = inflateSync(Buffer.concat(parts).subarray(0, 512), { finishFlush: constants.Z_SYNC_FLUSH })
+    return { width: data.readUInt32BE(16), height: data.readUInt32BE(20), first: '#' + dots.subarray(1, 4).toString('hex').toUpperCase() }
+  }
+  it('底色和页面一样：白天白，晚上深；浏览器顶上那一条也是', () => {
+    expect(String(manifest.background_color).toUpperCase()).toBe(ground.light); expect(String(manifest.theme_color).toUpperCase()).toBe(ground.light)
+    expect(manifest.color_scheme_dark).toEqual({ background_color: ground.dark, theme_color: ground.dark })
+    for (const [scheme, colour] of Object.entries(ground)) expect(page).toContain(`<meta name="theme-color" content="${colour}" media="(prefers-color-scheme: ${scheme})" />`)
+  })
+  it('iPhone 和 iPad 的启动图：每种屏幕白天、晚上各一张，大小和屏幕一个像素不差', () => {
+    const links = [...page.matchAll(/<link rel="apple-touch-startup-image" href="\/startup\/([^"]+)" media="\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\) and \(orientation: (portrait|landscape)\) and \(prefers-color-scheme: (light|dark)\)" \/>/g)]
+    expect(links.length).toBe((page.match(/apple-touch-startup-image/g) ?? []).length)
+    expect(links.length).toBeGreaterThanOrEqual(40)
+    const screens = new Map<string, string[]>()
+    for (const [, name, width, height, density, turn, scheme] of links as unknown as [string, string, string, string, string, 'portrait' | 'landscape', 'light' | 'dark'][]) {
+      const file = APP + 'public/startup/' + name
+      expect(existsSync(file), name).toBe(true)
+      const [across, down] = (turn === 'portrait' ? [width, height] : [height, width]).map((points) => Number(points) * Number(density))
+      expect(picture(file), name).toEqual({ width: across, height: down, first: ground[scheme] })
+      const screen = `${width}x${height}@${density} ${turn}`
+      screens.set(screen, [...(screens.get(screen) ?? []), scheme])
+    }
+    for (const [screen, schemes] of screens) expect(schemes.sort(), screen).toEqual(['dark', 'light'])
+    expect(readdirSync(APP + 'public/startup').length).toBe(links.length)
   })
 })
 

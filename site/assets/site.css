@@ -16,6 +16,8 @@
   --white: #ffffff;
   --sheet: #f6f6f6;
   --veil: #0000000d;
+  --hairline: #0000001f;
+  --drop: #00000024;
   --warn-ink: #7a4b00;
   --warn-soft: #fff5e0;
   --page: 77.5rem;
@@ -36,6 +38,8 @@
     --white: #191919;
     --rule: #6e6e6e;
     --veil: #ffffff14;
+    --hairline: #ffffff24;
+    --drop: #00000080;
     --warn-ink: #f2c879;
     --warn-soft: #33270d;
   }
@@ -78,7 +82,7 @@ h3 { font-size: 1.0625rem; line-height: 1.5; }
 .hero-words > p:not(.fine) { font-size: 1.125rem; margin: 0.6rem 0 0; }
 .hero-shots { position: relative; padding-bottom: 2.5rem; }
 .hero-shots .wide { width: 100%; border: 1px solid var(--line); border-radius: 0.75rem; }
-.hero-shots .tall { position: absolute; right: -1.25rem; bottom: 0; width: 25%; border-radius: 1.1rem; box-shadow: 0 0 0 1px #0000001f, 0 12px 32px #00000024; }
+.hero-shots .tall { position: absolute; right: -1.25rem; bottom: 0; width: 25%; border-radius: 1.1rem; box-shadow: 0 0 0 1px var(--hairline), 0 12px 32px var(--drop); }
 
 .part { padding-top: 5.5rem; }
 .part > h2 { margin-bottom: 1.75rem; }
@@ -87,7 +91,7 @@ h3 { font-size: 1.0625rem; line-height: 1.5; }
 /* What it does: a page of the app on a grey tile and the words below, as the app shows a piece of clothing */
 .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.75rem 1.25rem; margin: 0; padding: 0; list-style: none; }
 .features .screen { height: 25rem; margin-bottom: 1rem; padding-top: 2rem; overflow: hidden; background: var(--tile); border-radius: 0.75rem; }
-.features .screen img { width: 15rem; margin: 0 auto; border-radius: 1.1rem; box-shadow: 0 0 0 1px #0000001a; }
+.features .screen img { width: 15rem; margin: 0 auto; border-radius: 1.1rem; box-shadow: 0 0 0 1px var(--hairline); }
 .features p { margin: 0.15rem 0 0; font-size: 0.9375rem; color: var(--muted); }
 
 .pieces { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 0.5rem; }

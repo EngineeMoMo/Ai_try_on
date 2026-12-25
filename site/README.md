@@ -4,7 +4,7 @@
 
 - `index.html`：官网首页
 - `manual/index.html`：使用手册
-- `assets/`：样式、标志、内置款式的图片、应用截图（`shots/`，电脑 1320×860，手机 390×844 的两倍）
+- `assets/`：样式、标志、内置款式的图片、应用截图（`shots/`，电脑 1320×860，手机 390×844 的两倍；每张另有一张深色的 `*-dark.png`，页面按访客的系统设置选）
 
 ## 本地预览
 
@@ -25,7 +25,7 @@ python -m http.server 8040 --bind 127.0.0.1
 
 ## 更新截图
 
-截图来自真实构建的应用，用内置款式的图片和虚构的穿着记录，不含个人照片。脚本也会把内置款式的图片复制到 `assets/garments/`。应用界面变化后重新生成：
+截图来自真实构建的应用，用内置款式的图片和虚构的穿着记录，不含个人照片。脚本也会把内置款式的图片复制到 `assets/garments/`。每一屏白天、晚上各截一张。应用界面变化后重新生成：
 
 ```bash
 npm run build
@@ -34,7 +34,7 @@ node tools/site/capture-screenshots.mjs
 
 需要本机已装 Edge 或 Chrome 和后端环境（`services/api/.venv`）。脚本会临时启动一个只绑定本机、使用临时数据的 API，结束后自动关闭。
 
-标志和图标改了以后，运行 `node tools/assets/create-icons.mjs`，它会同时更新应用、官网和管理后台里的那几份。
+标志和图标改了以后，运行 `node tools/assets/create-icons.mjs`，它会同时更新应用、官网和管理后台里的那几份，以及 iPhone 和 iPad 从主屏幕打开时显示的启动图。
 
 ## 写作约定
 

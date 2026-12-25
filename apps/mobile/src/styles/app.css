@@ -197,7 +197,7 @@ uni-toast .uni-simple-toast__text.uni-simple-toast__text { font-size: 15px; line
   .chips.one-line { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--edge)); padding: 0 calc(var(--edge) + 12px) 0 var(--edge); scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
   .chips.one-line::-webkit-scrollbar { display: none; }
   .chips.one-line .chip { flex-shrink: 0; }
-  .chips.plain .chip { min-height: 40px; padding: 0 9px; font-size: 14px; } .chips.plain .chip:first-child { margin-left: -9px; }
+  .chips.plain .chip { min-height: 44px; padding: 0 9px; font-size: 14px; } .chips.plain .chip:first-child { margin-left: -9px; }
   .tabs { gap: 26px; } .tab { min-height: 44px; }
   .notice { margin-bottom: 12px; }
   .empty { padding: 48px 20px; }

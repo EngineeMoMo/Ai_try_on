@@ -415,7 +415,7 @@ async function deleteSaved(id: string) {
   .canvas-col { position: static; } .canvas { height: 56vh; min-height: 340px; margin: 0 calc(-1 * var(--edge)); border-radius: 0; }
   .people, .canvas-actions { margin-top: 10px; } .person-thumb { width: 48px; height: 62px; }
   .pick-head { margin-top: 12px; }
-  .sources .chip { min-height: 32px; } .kinds .chip { min-height: 36px; }
+  .sources .chip { min-height: 32px; } .pick-tools { row-gap: 6px; }
   .fitting-garments { display: flex; gap: 8px; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; } .fitting-garments::-webkit-scrollbar { display: none; }
   .fitting-item { flex: 0 0 92px; } .fitting-name { margin-top: 4px; font-size: 12px; }
   .picked { margin-top: 14px; padding-top: 12px; }

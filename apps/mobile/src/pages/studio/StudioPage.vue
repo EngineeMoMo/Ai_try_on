@@ -138,7 +138,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
   .rack-col { flex: 0 0 37%; min-height: 0; }
   .stage-words { left: 16px; top: 10px; max-width: 34%; } .stage-hint { font-size: 11px; line-height: 1.5; }
   .stage-tools { right: 6px; top: 6px; } .stage-tool { height: 46px; }
-  .piece-bar { bottom: 10px; }
+  .piece-bar { bottom: 10px; } .piece-step { width: 44px; height: 44px; } .piece-name { height: 44px; line-height: 44px; }
   .my-looks { font-size: 14px; } .save-look { min-height: 32px; margin-right: 10px; padding: 0 14px; border-radius: 6px; font-size: 14px; }
   .look-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
 }

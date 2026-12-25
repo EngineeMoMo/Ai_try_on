@@ -84,6 +84,11 @@ describe('构建时写进离线清单', () => {
     files.slice(0, -1).forEach((file, index) => expect(version(files.map((one, i) => (i === index ? { ...file, content: file.content + '!' } : one)))).not.toBe(version(files)))
     expect(version(files)).toMatch(/^'yixu-shell-[0-9a-f]{16}'$/)
   })
+  it('iPhone 的启动图不进清单：每台手机只用自己屏幕的那一张，装到主屏幕时由手机去取', () => {
+    const files = build('aaaaaaaa'), more = [...files, { path: 'startup/1170x2532.png', content: 'picture' }, { path: 'startup/1170x2532-dark.png', content: 'night' }]
+    expect(constant(withOfflineFiles(SOURCE, more), 'FILES')).toBe(constant(withOfflineFiles(SOURCE, files), 'FILES'))
+    expect(constant(withOfflineFiles(SOURCE, more), 'VERSION')).toBe(constant(withOfflineFiles(SOURCE, files), 'VERSION'))
+  })
   it('文件名按浏览器请求时的写法列出', () => {
     const worker = withOfflineFiles(SOURCE, [...build('aaaaaaaa'), { path: 'static/图 1@2x#a.png', content: 'x' }])
     expect(JSON.parse(constant(worker, 'FILES'))).toContain(new URL('/static/图 1@2x%23a.png', ORIGIN).pathname)

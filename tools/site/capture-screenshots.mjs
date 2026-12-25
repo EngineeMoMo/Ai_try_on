@@ -1,7 +1,8 @@
 /**
  * Capture the real app (built H5, served by the real API on one origin) into site/assets/shots/, and copy the built-in garments that the
  * website shows into site/assets/garments/. The wardrobe is filled with those same pictures and a made-up wear history, so no personal
- * photos are involved. Run after `npm run build`:
+ * photos are involved. Every screen is taken twice, by day and by night (`name.png`, `name-dark.png`): the website shows the one that fits
+ * the visitor's own setting. Run after `npm run build`:
  *
  *     node tools/site/capture-screenshots.mjs
  */
@@ -60,10 +61,11 @@ try {
   for (const channel of ['msedge', 'chrome']) { try { browser = await chromium.launch({ channel }); break } catch { /* next */ } }
   if (!browser) throw new Error('Edge or Chrome is required.')
 
-  /** One page with the wardrobe above; `phone` decides the size, the picture density and which navigation is used. */
-  async function session(phone) {
-    const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1320, height: 860 }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: 'zh-CN', serviceWorkers: 'block' })
+  /** One page with the wardrobe above; `phone` decides the size, the picture density and which navigation is used, `scheme` whether it is day or night. */
+  async function session(phone, scheme) {
+    const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1320, height: 860 }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: 'zh-CN', serviceWorkers: 'block', colorScheme: scheme })
     const page = await context.newPage()
+    suffix.set(page, scheme === 'dark' ? '-dark' : '')
     await page.goto(BASE)
     await page.evaluate((json) => localStorage.setItem('yixu.wardrobe.v1', json), JSON.stringify(state))
     await page.reload()
@@ -71,13 +73,16 @@ try {
     await settled(page)
     return page
   }
+  /** The end of the file name for each page: the pictures of the night carry `-dark`. */
+  const suffix = new Map()
+  const file = (page, name) => join(OUT, `${name}${suffix.get(page)}.png`)
   /** Every picture on the page is loaded. */
   const settled = async (page) => { await page.waitForTimeout(500); await page.waitForFunction(() => [...document.images].every((image) => image.complete)); await page.waitForTimeout(150) }
   const shot = async (page, name, height) => {
     const size = page.viewportSize()
     if (height) await page.setViewportSize({ ...size, height })
     await page.evaluate(() => window.scrollTo(0, 0)); await page.mouse.move(2, 2); await settled(page)
-    await page.screenshot({ path: join(OUT, `${name}.png`) })
+    await page.screenshot({ path: file(page, name) })
     if (height) await page.setViewportSize(size)
   }
   const closed = async (page) => { await page.keyboard.press('Escape'); await page.locator('.modal-backdrop').waitFor({ state: 'detached' }); await page.waitForTimeout(200) }
@@ -86,37 +91,37 @@ try {
   const dress = async (page, names) => { for (const name of names) { await page.locator('.rack-item', { hasText: name }).click(); await page.waitForTimeout(150) } await page.locator('.piece-off').click() }
   const WORN = ['姜黄毛线帽', '蓝灰格纹围巾', '燕麦色针织衫', '靛蓝直筒牛仔裤', '奶白色休闲鞋', '焦糖色通勤包']
 
-  async function looking() {
-    const page = await session(false)
+  async function looking(scheme) {
+    const page = await session(false, scheme)
     await shot(page, 'today')
     await open(page, '衣橱'); await shot(page, 'wardrobe')
     await page.locator('.tabs .tab', { hasText: '统计' }).click(); await shot(page, 'stats')
     await page.locator('.tabs .tab', { hasText: '已有' }).click()
     await page.locator('.finder-button', { hasText: '选择' }).click()
     for (const index of [0, 3]) await page.locator('.garment-card .card-open').nth(index).click()
-    await button(page, '批量修改').click(); await page.waitForTimeout(500); await page.screenshot({ path: join(OUT, 'batch.png') }); await closed(page)
+    await button(page, '批量修改').click(); await page.waitForTimeout(500); await page.screenshot({ path: file(page, 'batch') }); await closed(page)
     await open(page, '计划'); await shot(page, 'planner')
     await open(page, '我的'); await shot(page, 'profile')
   }
-  async function trying() {
-    const page = await session(false)
+  async function trying(scheme) {
+    const page = await session(false, scheme)
     await open(page, '试衣间'); await dress(page, WORN); await shot(page, 'studio')
     await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click()
     await page.locator('.sources .chip', { hasText: '内置款式' }).click(); await shot(page, 'fitting')
     await open(page, '挑衣服'); await shot(page, 'browse')
-    await page.locator('.piece-card', { hasText: '孔雀蓝百褶长裙' }).click(); await page.waitForTimeout(400); await settled(page); await page.screenshot({ path: join(OUT, 'piece.png') })
+    await page.locator('.piece-card', { hasText: '孔雀蓝百褶长裙' }).click(); await page.waitForTimeout(400); await settled(page); await page.screenshot({ path: file(page, 'piece') })
   }
-  async function phone() {
-    const page = await session(true)
+  async function phone(scheme) {
+    const page = await session(true, scheme)
     await shot(page, 'phone-today')
     await open(page, '衣橱'); await shot(page, 'phone-wardrobe')
-    await page.locator('.garment-card', { hasText: '海军蓝碎花连衣裙' }).locator('.card-open').click(); await page.waitForTimeout(400); await settled(page); await page.screenshot({ path: join(OUT, 'phone-view.png') }); await closed(page)
+    await page.locator('.garment-card', { hasText: '海军蓝碎花连衣裙' }).locator('.card-open').click(); await page.waitForTimeout(400); await settled(page); await page.screenshot({ path: file(page, 'phone-view') }); await closed(page)
     await open(page, '挑衣服'); await shot(page, 'phone-browse')
     await open(page, '试衣间'); await dress(page, WORN.slice(1)); await page.locator('.rack-list').evaluate((list) => list.scrollTo(0, 0)); await shot(page, 'phone-studio')
     await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click(); await page.locator('.fitting-item').first().click(); await shot(page, 'phone-fitting')
     await open(page, '今天'); await page.locator('.to-plan').click(); await shot(page, 'phone-planner')
   }
-  await Promise.all([looking(), trying(), phone()])
+  for (const scheme of ['light', 'dark']) await Promise.all([looking(scheme), trying(scheme), phone(scheme)])
   console.log('Screenshots written to', OUT)
 } finally {
   await browser?.close()

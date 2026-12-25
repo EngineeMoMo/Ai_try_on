@@ -5,6 +5,11 @@ import { join, relative, sep } from 'node:path'
 export interface BuiltFile { path: string, content: string | Uint8Array }
 
 const WORKER = 'sw.js'
+/**
+ * The pictures an iPhone or iPad shows while the app starts. The phone fetches the one for its own screen when the app is put on the home
+ * screen; storing all of them on every device would be for nothing.
+ */
+const STARTUP = 'startup/'
 /** The address a browser asks for, spelled the way it spells it. */
 const address = (path: string) => (path === 'index.html' ? '/' : new URL('/' + path.replace(/[%?#]/g, encodeURIComponent), 'https://any.invalid').pathname)
 
@@ -13,7 +18,7 @@ const address = (path: string) => (path === 'index.html' ? '/' : new URL('/' + p
  * the icons, so the app could claim to open offline while its scripts and styles were never stored.
  */
 export function withOfflineFiles(worker: string, files: BuiltFile[]): string {
-  const listed = files.filter((file) => file.path !== WORKER).sort((a, b) => (a.path < b.path ? -1 : 1))
+  const listed = files.filter((file) => file.path !== WORKER && !file.path.startsWith(STARTUP)).sort((a, b) => (a.path < b.path ? -1 : 1))
   if (!listed.some((file) => file.path === 'index.html')) throw new Error('The build has no index.html, so there is nothing to open offline.')
   const fingerprint = createHash('sha256')
   for (const file of listed) fingerprint.update(`${file.path}\n${file.content.length}\n`).update(file.content)

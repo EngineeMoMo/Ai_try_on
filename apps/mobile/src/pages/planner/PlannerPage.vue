@@ -96,7 +96,7 @@ const removeOutfit = (outfit: Outfit) => run(() => { offerUndo(`已删除「${ou
 </template>
 <style scoped>
 .calendar-bar { display: flex; align-items: center; min-height: 44px; margin-bottom: 4px; }
-.views { margin: 0 auto 0 14px; gap: 4px; } .views .chip { min-height: 30px; padding: 0 12px; font-size: 13px; }
+.views { margin: 0 auto 0 14px; gap: 8px; } .views .chip { min-height: 30px; padding: 0 12px; font-size: 13px; }
 .calendar-window { overflow: hidden; touch-action: pan-y; }
 .calendar-days { transition: transform .2s cubic-bezier(.2, 0, 0, 1); }
 .from-right { animation: from-right .24s cubic-bezier(.2, 0, 0, 1); } .from-left { animation: from-left .24s cubic-bezier(.2, 0, 0, 1); }
@@ -115,7 +115,7 @@ const removeOutfit = (outfit: Outfit) => run(() => { offerUndo(`已删除「${ou
 .saved-caption { display: flex; align-items: center; gap: 4px; margin-top: 8px; } .saved-caption :deep(.pop-button .icon-button) { width: 32px; height: 34px; }
 .saved-text { flex: 1; min-width: 0; } .saved-text > * { display: block; } .saved-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) {
-  .calendar-bar .icon-button { width: 40px; } .calendar-bar .icon-button:last-child { margin-right: -10px; }
+  .calendar-bar .icon-button:last-child { margin-right: -12px; }
   .day-look { min-height: 44px; padding: 2px 2px 0; }
   .plans { display: block; } .plan { gap: 14px; } .plan + .plan { margin-top: 14px; } .plan-look { width: 148px; } .plan-name { font-size: 16px; }
   .saved-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; } .saved-caption .small.secondary { min-height: 30px; padding: 0 10px; }
