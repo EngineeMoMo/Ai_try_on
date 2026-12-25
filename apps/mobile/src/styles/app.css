@@ -23,9 +23,11 @@ input, textarea { font: inherit; color: var(--ink); }
 .row { display: flex; align-items: center; gap: 12px; }
 .main { max-width: 1240px; margin: 0 auto; padding: 0 var(--edge) 72px; }
 .bottom-nav { display: none; }
-.offline-banner, .demo-banner { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px var(--edge); font-size: 13px; background: var(--warn-soft); color: var(--warn-ink); }
-.demo-banner { background: var(--ink); color: var(--white); }
-.demo-banner button { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 28px; padding: 0 12px; border-radius: 6px; background: #ffffff26; font-weight: 600; white-space: nowrap; }
+.offline-banner, .demo-banner, .update-banner { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px var(--edge); font-size: 13px; background: var(--warn-soft); color: var(--warn-ink); }
+.demo-banner, .update-banner { background: var(--ink); color: var(--white); }
+/* Both at once are rare; a line keeps them apart then. */
+.update-banner + .demo-banner { border-top: 1px solid #ffffff33; }
+.demo-banner button, .update-banner button { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 28px; padding: 0 12px; border-radius: 6px; background: #ffffff26; font-weight: 600; white-space: nowrap; }
 
 /* ---- the bar at the top of every page ---- */
 .page-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; min-height: var(--bar); background: var(--white); }
@@ -200,7 +202,7 @@ uni-toast .uni-simple-toast__text.uni-simple-toast__text { font-size: 15px; line
   .modal-content { padding: 8px 16px 20px; }
   .modal-footer { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .modal-footer > .primary, .modal-footer > .secondary { flex: 1; padding: 0 10px; }
-  .demo-banner { justify-content: space-between; }
+  .demo-banner, .update-banner { justify-content: space-between; }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes tab-in { from { transform: scale(.8); } }

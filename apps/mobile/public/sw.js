@@ -34,8 +34,15 @@ async function complete() {
 }
 
 // The page asks before it tells anyone that the app opens offline. Files that got lost are fetched again first.
+// A page that stayed open while a newer build was stored asks whether it still runs this build. It names the scripts and styles it
+// loaded: their names carry a fingerprint of their content, so a page of another build names files that are not in FILES.
 self.addEventListener('message', (event) => {
-  if (event.data !== 'stored-for-offline?') return
+  const question = event.data
+  if (question && question.ask === 'same-build?' && Array.isArray(question.files)) {
+    event.ports[0].postMessage(question.files.every((path) => FILES.includes(path)))
+    return
+  }
+  if (question !== 'stored-for-offline?') return
   event.waitUntil(
     complete()
       .then((ready) => ready || store().then(complete))

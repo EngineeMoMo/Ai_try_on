@@ -1,5 +1,5 @@
 import { launchBrowser } from './browser'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
 import { join, relative, sep } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -111,12 +111,24 @@ describe('装在手机上之后，电脑不在身边', () => {
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(['/', '/manifest.webmanifest'])).then(() => self.skipWaiting())))
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', () => undefined)`
-  let state: 'on' | 'broken' | 'silent' = 'on', oldWorker = false
+  let state: 'on' | 'broken' | 'silent' = 'on', oldWorker = false, nextBuild = false, workerRequests = 0
+  // A newer build on the computer: the same app, but its style sheet has another name, as a file has after any change of its content.
+  // (Not the start script: the other scripts load it by its name, and under a second name the app would be started twice.)
+  const STYLE = readFileSync(join(WEB, 'index.html'), 'utf8').match(/href="(\/assets\/index-[^"]+\.css)"/)![1]!, NEXT_STYLE = '/assets/index-next.css'
   const proxy = createServer((request, response) => {
     if (state === 'silent') return
     if (state === 'broken') { response.writeHead(502, { 'Content-Type': 'text/html' }); response.end('<h1>502 Bad Gateway</h1>'); return }
+    if (request.url === '/sw.js') workerRequests++
     if (oldWorker && request.url === '/sw.js') { response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }); response.end(OLD_WORKER); return }
-    request.pipe(httpRequest(server.base + request.url, { method: request.method, headers: request.headers }, (answer) => { response.writeHead(answer.statusCode!, answer.headers); answer.pipe(response) }))
+    if (nextBuild && (request.url === '/sw.js' || request.url === '/')) {
+      void fetch(server.base + request.url).then(async (answer) => {
+        const text = (await answer.text()).replaceAll(STYLE, NEXT_STYLE).replace(/yixu-shell-[0-9a-f]{16}/, 'yixu-shell-' + '0'.repeat(16))
+        response.writeHead(200, { 'Content-Type': answer.headers.get('content-type') ?? 'text/plain', 'Cache-Control': 'no-cache' }); response.end(text)
+      })
+      return
+    }
+    const path = nextBuild && request.url === NEXT_STYLE ? STYLE : request.url
+    request.pipe(httpRequest(server.base + path, { method: request.method, headers: request.headers }, (answer) => { response.writeHead(answer.statusCode!, answer.headers); answer.pipe(response) }))
   })
   beforeAll(async () => { await new Promise<void>((ready, fail) => { proxy.once('error', fail); proxy.listen(PROXY, '127.0.0.1', ready) }) })
   afterAll(() => { proxy.closeAllConnections(); proxy.close() })
@@ -175,6 +187,30 @@ self.addEventListener('fetch', () => undefined)`
     await expect.poll(async () => (await stored(screen)).names, { timeout: 10_000 }).toEqual([expect.stringMatching(/^yixu-shell-[0-9a-f]{16}$/)])
     await dropBrowserCache(device, screen); await device.setOffline(true)
     await screen.reload(); await opened(screen)
+    await device.close()
+  })
+
+  it('电脑上换了新版本：一直开着的应用回到前台时会发现，提示“有新版本”；点“刷新”后用上新版，提示消失', async () => {
+    const { device, screen } = await phone()
+    const notice = () => screen.locator('.update-banner')
+    const toFront = () => screen.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    await screen.goto(base); await opened(screen)
+    await screen.waitForFunction(() => !!navigator.serviceWorker.controller)
+    await screen.waitForTimeout(500); expect(await notice().count()).toBe(0) // The page and what is stored are the same build.
+    nextBuild = true
+    const asked = workerRequests
+    await toFront(); await screen.waitForTimeout(800)
+    expect(workerRequests).toBe(asked) // It has only just looked: coming to the front again so soon asks nothing.
+    await screen.evaluate(() => { const now = Date.now; Date.now = () => now() + 11 * 60_000 }) // Ten minutes later.
+    await toFront()
+    await notice().waitFor()
+    expect(await notice().getAttribute('role')).toBe('status')
+    expect(await notice().innerText()).toContain('有新版本')
+    await buttonOn(screen, '刷新').click()
+    await screen.waitForFunction((style) => !!document.querySelector(`link[href="${style}"]`), NEXT_STYLE)
+    await opened(screen); await screen.waitForTimeout(800)
+    expect(await notice().count()).toBe(0)
+    nextBuild = false
     await device.close()
   })
 })

@@ -86,7 +86,10 @@ describe('自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践）'
     await closeSheet(page)
     await page.locator('.finder-button', { hasText: '筛选' }).click(); await sheet(page, '筛选').waitFor(); await check('筛选')
     await button('管理标签').click(); await sheet(page, '管理标签').waitFor(); await check('管理标签')
-    await page.keyboard.press('Escape'); await sheet(page, '管理标签').waitFor({ state: 'detached' }); await closeSheet(page)
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('Tab'); expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]')?.getAttribute('aria-label'))).toBe('管理标签') } // Tab stays in the sheet on top.
+    await page.keyboard.press('Escape'); await sheet(page, '管理标签').waitFor({ state: 'detached' })
+    await page.waitForTimeout(300); expect(await sheet(page, '筛选').count()).toBe(1) // One press closes one sheet, not the one below as well.
+    await closeSheet(page)
     await page.locator('.finder uni-button', { hasText: '选择' }).click(); await button('全选').click(); await button('批量修改').click(); await page.locator('.modal').waitFor(); await check('批量修改')
     await closeSheet(page)
     await button('存为搭配').click(); await sheet(page, '保存搭配').waitFor(); await check('保存搭配')

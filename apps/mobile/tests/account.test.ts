@@ -263,6 +263,26 @@ describe('账号：恢复保存的会话', () => {
   it('没有保存的会话：什么都不发生', async () => {
     connect(); expect(await restoreSession()).toBe(false); expect(calls).toEqual([])
   })
+  it('服务器出错或太忙（500、429）：这次不登录，但记住的登录还在，下次打开时恢复', async () => {
+    connect(); save({})
+    const working = handler
+    for (const status of [500, 429]) {
+      handler = () => ({ status, body: {} })
+      expect(await restoreSession()).toBe(false)
+      expect(account.session).toBeNull(); expect(storage.has('yixu.session.v1')).toBe(true)
+    }
+    handler = working
+    expect(await restoreSession()).toBe(true)
+    expect(account.session?.token).toBe('ys_saved')
+  })
+  it('服务器还没回答时关掉页面：记住的登录没有丢', async () => {
+    connect(); save({})
+    const held = holdNext('/api/me')
+    const restoring = restoreSession()
+    expect(storage.has('yixu.session.v1')).toBe(true)
+    held.release(200, ME)
+    expect(await restoring).toBe(true); expect(storage.has('yixu.session.v1')).toBe(true)
+  })
 })
 
 describe('在线支付与重置码', () => {
@@ -301,6 +321,17 @@ describe('在线支付与重置码', () => {
     expect(account.session?.token).toBe('ys_stash'); expect(browser.session.size).toBe(0)
     await endSession(false)
     expect(await restoreSession()).toBe(false)
+  })
+  it('付款回来时服务器刚好出错：暂存的登录留在本标签页，刷新后还能恢复；没有变成长期的“保持登录”', async () => {
+    const browser = stubBrowser(); connect()
+    browser.session.set('yixu.session.checkout', JSON.stringify({ origin: ORIGIN, token: 'ys_stash', expiresAt: new Date(Date.now() + 1e6).toISOString(), username: 'amy' }))
+    const working = handler
+    handler = () => ({ status: 503, body: {} })
+    expect(await restoreSession()).toBe(false)
+    expect(browser.session.size).toBe(1); expect(storage.has('yixu.session.v1')).toBe(false)
+    handler = working
+    expect(await restoreSession()).toBe(true)
+    expect(account.session?.token).toBe('ys_stash'); expect(browser.session.size).toBe(0); expect(storage.has('yixu.session.v1')).toBe(false)
   })
   it('读取 ?payment=success|canceled 并从地址栏去掉；其他值忽略', async () => {
     const { takePaymentReturn, paymentReturn } = await import('../src/platform/account')

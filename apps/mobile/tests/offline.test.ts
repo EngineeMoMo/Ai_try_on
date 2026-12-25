@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { withOfflineFiles, type BuiltFile } from '../offlineFiles'
-import { storedForOffline } from '../src/platform/pwa'
+import { runsStoredBuild, storedForOffline } from '../src/platform/pwa'
 
 const SOURCE = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
 const ORIGIN = 'https://wardrobe.invalid'
@@ -193,5 +193,42 @@ describe('“离线打开已就绪”只在文件真的齐全时显示', () => {
     const answer = storedForOffline({ postMessage: () => undefined }, 1000)
     await vi.advanceTimersByTimeAsync(1000)
     expect(await answer).toBe(false)
+  })
+})
+
+describe('开着的页面知道有新版本', () => {
+  afterEach(() => { vi.useRealTimers() })
+  /** What a page of that build has loaded. */
+  const loaded = (name: string) => [`/assets/index-${name}.js`, '/assets/uni.80596818.css']
+
+  it('页面和已存的是同一版：不提示', async () => {
+    const phone = device(), worker = phone.publish('aaaaaaaa')
+    await worker.install(); await worker.activate()
+    expect(await runsStoredBuild(worker.port, loaded('aaaaaaaa'))).toBe(true)
+  })
+
+  it('新版本存好并接管以后：还开着的旧页面得知自己不是这一版，已经是新版的页面不会被提示', async () => {
+    const phone = device(), old = phone.publish('aaaaaaaa')
+    await old.install(); await old.activate()
+    const next = phone.publish('bbbbbbbb')
+    await next.install(); await next.activate()
+    expect(await runsStoredBuild(next.port, loaded('aaaaaaaa'))).toBe(false)
+    expect(await runsStoredBuild(next.port, loaded('bbbbbbbb'))).toBe(true)
+  })
+
+  it('问这个问题不会下载任何东西，也不耽误“离线打开已就绪”的回答', async () => {
+    const phone = device(), worker = phone.publish('aaaaaaaa')
+    await worker.install()
+    const fetched = phone.requests.length
+    expect(await runsStoredBuild(worker.port, loaded('bbbbbbbb'))).toBe(false)
+    expect(phone.requests.length).toBe(fetched)
+    expect(await storedForOffline(worker.port)).toBe(true)
+  })
+
+  it('旧版 Service Worker 听不懂这个问题：等不到回答就不提示', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const answer = runsStoredBuild({ postMessage: () => undefined }, loaded('aaaaaaaa'), 1000)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await answer).toBe(true)
   })
 })

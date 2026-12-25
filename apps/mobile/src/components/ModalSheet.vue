@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { handled, openConfirmation } from '../platform/a11y'
 import { holdBack } from '../platform/back'
+import { openSheet, type OpenSheet } from '../platform/sheets'
 import type { TouchLike } from '../platform/touch'
 /**
  * `bare`: the content brings its own top, for example a photo; the button to close then lies on it. `full`: covers the whole screen of a phone.
@@ -12,6 +13,8 @@ const props = withDefaults(defineProps<{ title: string, wide?: boolean, bare?: b
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<{ $el?: HTMLElement } | HTMLElement | null>(null)
 const leaving = ref(false), drag = ref(0)
+/** Its place among the open sheets: keys go to the one on top only. */
+let place: OpenSheet | null = null
 /** Slides away first; whoever opened the sheet takes it down after that. */
 let asking = false
 async function close(byBack = false) {
@@ -20,17 +23,17 @@ async function close(byBack = false) {
   const stay = props.locked || (props.ask ? !(await props.ask()) : false)
   asking = false
   if (stay) { drag.value = 0; if (byBack) release = holdBack(back); return }
-  leaving.value = true; setTimeout(() => emit('close'), 180)
+  leaving.value = true; place?.leave(); setTimeout(() => emit('close'), 180)
 }
 const back = () => { void close(true) }
 /** The question that `ask` may put would take the release of the same key for its own answer. */
-const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { handled(event); void close() } }
+const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape' && place?.mine(event)) { handled(event); void close() } }
 let opener: HTMLElement | null = null, release = () => {}
 const root = (): HTMLElement | null => { const d = dialog.value as { $el?: HTMLElement } | HTMLElement | null; return d && '$el' in d ? d.$el ?? null : (d as HTMLElement | null) }
 const focusable = (): HTMLElement[] => Array.from(root()?.querySelectorAll<HTMLElement>('uni-button[tabindex="0"], input:not([disabled]), textarea:not([disabled]), uni-checkbox[tabindex="0"], [tabindex="0"]') ?? []).filter((el) => el.offsetParent !== null)
 // Keep Tab inside the dialog while it is open, and give the focus back to what opened it afterwards.
 const trapTab = (event: KeyboardEvent) => {
-  if (event.key !== 'Tab' || openConfirmation()) return
+  if (event.key !== 'Tab' || openConfirmation() || !place?.mine(event)) return
   const items = focusable()
   if (!items.length) { event.preventDefault(); return }
   const at = items.indexOf(document.activeElement as HTMLElement), last = items.length - 1
@@ -46,6 +49,7 @@ onMounted(() => {
   release = holdBack(back)
   if (typeof document === 'undefined') return
   opener = document.activeElement as HTMLElement | null
+  place = openSheet()
   document.addEventListener('keydown', closeOnEscape)
   document.addEventListener('keydown', trapTab)
   setTimeout(() => { const first = focusable().find((el) => !el.matches('[aria-label="关闭"]')) ?? focusable()[0]; first?.focus({ preventScroll: true }) }, 80)
@@ -53,6 +57,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   release()
   if (typeof document === 'undefined') return
+  place?.leave()
   document.removeEventListener('keydown', closeOnEscape)
   document.removeEventListener('keydown', trapTab)
   if (opener && document.contains(opener)) opener.focus({ preventScroll: true })

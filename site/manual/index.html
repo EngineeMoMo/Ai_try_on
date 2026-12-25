@@ -377,6 +377,7 @@ python tools/create-access-token.py</code></pre></li>
       </ol>
       <div class="warn"><b>注意</b><p>只用 <code>serve</code>，不要用 <code>funnel</code>，后者会把服务公开到公网。用 Tailscale 时，启动服务不要加 <code>--trust-proxy</code>。电脑睡眠、关机或者 Tailscale 断开时，手机上不能试穿，衣橱照常用。</p></div>
       <p><b>确认</b>：地址栏有正常的锁，能添加到主屏幕，“我的”里试穿服务显示“已连接”。停止对外提供：<code>tailscale serve --https=443 off</code>。</p>
+      <p><b>更新</b>：电脑上的应用换了新版本以后，手机上的应用回到前台时会发现，页面顶部出现“有新版本”，点<b>刷新</b>就用上。没保存的修改先保存。</p>
       <p>想用自己的域名或局域网证书，看 <a href="../../docs/deployment.md">HTTPS 部署指南</a>。想用 Docker，看 <a href="../../docs/docker-deployment.md">Docker 部署手册</a>。</p>
       <p>现在没有可以安装的 APK。添加到主屏幕的是网页应用，照片保存在浏览器里。</p>
     </section>

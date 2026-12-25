@@ -11,6 +11,7 @@ import { addToStudio, openInStudio } from '../../stores/studio'
 import { account, loadConfig, paymentReturn, restoreSession, takePaymentReturn } from '../../platform/account'
 import { wireVault } from '../../platform/vaultSync'
 import { network, OFFLINE_TEXT, watchNetwork } from '../../platform/network'
+import { loadUpdate, pwa } from '../../platform/pwa'
 import type { IconName } from '../../components/icons'
 import AppIcon from '../../components/AppIcon.vue'
 import BrandMark from '../../components/BrandMark.vue'
@@ -70,13 +71,14 @@ function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'tod
 </script>
 <template>
   <UserAgreement v-if="account.session && account.agreement && !account.agreement.accepted_at" :key="account.session.token + account.agreement.version" :agreement="account.agreement" :username="account.session.username" />
-  <view v-else class="app-shell" :style="{ '--banner': `${(wardrobe.ui.demo ? 44 : 0) + (network.online ? 0 : 36)}px` }">
+  <view v-else class="app-shell" :style="{ '--banner': `${(wardrobe.ui.demo ? 44 : 0) + (pwa.update ? 44 : 0) + (network.online ? 0 : 36)}px` }">
     <view class="side">
       <button class="brand" aria-label="衣序，回到今天" @click="pressTab('today')"><view class="brand-wide"><BrandMark /></view><view class="brand-small"><BrandMark mark :height="40" /></view></button>
       <view class="main-nav"><button v-for="item in tabs" :key="item.id" class="nav-item" :class="{ active: tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined" @click="pressTab(item.id)"><AppIcon :name="tab === item.id ? item.on : item.icon" /><text>{{ item.name }}</text></button></view>
     </view>
     <view class="workspace">
       <view v-if="!network.online" class="offline-banner" role="status"><text>{{ OFFLINE_TEXT }}</text></view>
+      <view v-if="pwa.update" class="update-banner" role="status"><text>有新版本</text><button @click="loadUpdate()">刷新</button></view>
       <view v-if="wardrobe.ui.demo" class="demo-banner"><text>这是示例衣橱，改动不会保存</text><button @click="wardrobe.endDemo()">退出示例</button></view>
       <view class="main">
         <view v-if="!wardrobe.ui.initialized" class="loading">正在打开衣橱…</view>

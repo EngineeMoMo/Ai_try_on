@@ -200,18 +200,37 @@ async function normalizeImage(file: Blob, crop = false): Promise<Blob> {
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('图片处理失败。')), 'image/jpeg', 0.9))
   } finally { image.close() }
 }
+/** The system's picker may take this long to come up. The page is not watched before that, so the tap that opened it is not taken for one after it. */
+const PICKER_OPENS = 1000
+/** Once the page is used again, a choice that is still on its way has this long to arrive. */
+const LATE_CHOICE = 1500
 function browserChoose(accept: string, multiple: boolean, capture?: boolean): Promise<File[]> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input')
     input.type = 'file'; input.accept = accept; input.multiple = multiple
     if (capture) input.setAttribute('capture', 'environment')
     input.style.display = 'none'
-    const finish = (files: File[]) => { input.remove(); resolve(files) }
+    let settled = false, watching: ReturnType<typeof setTimeout> | undefined, waiting: ReturnType<typeof setTimeout> | undefined
+    const settle = (answer: () => void) => {
+      if (settled) return
+      settled = true
+      clearTimeout(watching); clearTimeout(waiting)
+      window.removeEventListener('pointerdown', used, true); window.removeEventListener('keydown', used, true)
+      input.remove(); answer()
+    }
+    const finish = (files: File[]) => settle(() => resolve(files))
+    /**
+     * Older browsers (Chrome before 113, Safari before 16.4) do not say when the picker is closed without a choice. Whoever waited here then
+     * waited for ever, with its buttons switched off until the page was loaded again. While the picker is open the page cannot be touched,
+     * so the first touch or key after it, with still nothing chosen a moment later, means that nothing was chosen.
+     */
+    const used = () => { waiting ??= setTimeout(() => finish(Array.from(input.files ?? [])), LATE_CHOICE) }
     input.onchange = () => finish(Array.from(input.files ?? []))
     input.oncancel = () => finish([])
-    input.onerror = () => { input.remove(); reject(new Error('没能打开文件选择，请重试。')) }
+    input.onerror = () => settle(() => reject(new Error('没能打开文件选择，请重试。')))
     document.body.appendChild(input)
     input.click()
+    watching = setTimeout(() => { window.addEventListener('pointerdown', used, true); window.addEventListener('keydown', used, true) }, PICKER_OPENS)
   })
 }
 export async function chooseImages(kind: MediaAsset['kind'] = 'garment', camera = false, many = kind === 'garment'): Promise<MediaAsset[]> {

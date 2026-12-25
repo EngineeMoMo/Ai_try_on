@@ -112,23 +112,40 @@ export async function refreshMe(): Promise<Me | null> {
   return account.me
 }
 
-/** Bring back a remembered session ("保持登录") if it is for this server and has not expired. */
+/**
+ * Bring back a remembered session ("保持登录") if it is for this server and has not expired. It is forgotten only when it cannot be used
+ * (expired, another server, unreadable) or the server refuses it. A server that is slow, down or busy says nothing about the login, so what
+ * was remembered stays where it was and is tried again the next time the app opens.
+ */
 export async function restoreSession(): Promise<boolean> {
   const remembered = uni.getStorageSync(STORE)
-  const raw = takeStash() || remembered
+  const stashed = takeStash()
+  const raw = stashed || remembered
   if (!raw || typeof raw !== 'string') return false
   dropSession(false)
   const captured = context()
+  let usable = false
+  const keep = () => {
+    if (raw === remembered) uni.setStorageSync(STORE, raw)
+    if (stashed) { try { sessionStorage.setItem(STASH, stashed) } catch { /* Private mode: the person signs in again. */ } }
+  }
   try {
     const saved = JSON.parse(raw) as { origin: string, token: string, expiresAt: string, username: string }
     if (saved.origin !== captured.origin || !saved.token || !Number.isFinite(Date.parse(saved.expiresAt)) || Date.parse(saved.expiresAt) <= Date.now()) return false
     account.session = { token: saved.token, expiresAt: saved.expiresAt, username: saved.username }
     setSessionToken(saved.token)
+    usable = true
+    keep() // Before the answer, not after: the page may be closed while the server is asked.
     await refreshMe()
     if (!current(captured) || !account.agreement) return false
+    if (stashed) { try { sessionStorage.removeItem(STASH) } catch { /* Nothing was kept there. */ } }
     persist(raw === remembered)
     return true
-  } catch { if (current(captured)) dropSession(); return false }
+  } catch {
+    // A refusal has ended the session already (refreshMe), and then this is no longer the current one.
+    if (current(captured)) { dropSession(); if (usable) keep() }
+    return false
+  }
 }
 
 export async function login(username: string, password: string, remember = false): Promise<void> {
