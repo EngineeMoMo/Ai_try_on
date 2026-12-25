@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoState } from '../src/domain/demo'
 import { dateKey, shiftDay } from '../src/domain/outfits'
 import { defaultState } from '../src/domain/schema'
-import { useSwipe, type TouchLike } from '../src/platform/touch'
+import { useSwipe, useZoom, type TouchLike } from '../src/platform/touch'
 import { dropUndo, holdUndo, offerUndo, undo, undoOffer } from '../src/platform/undo'
 import { notify } from '../src/platform/utils'
 import { wardrobe } from '../src/stores/wardrobe'
@@ -178,5 +178,49 @@ describe('手机的返回键', () => {
   it('打开着窗口时刷新了页面：留下的那一步自动收回', async () => {
     const page = await browser({ over: true })
     page.settle(); expect(page.depth()).toBe(0)
+  })
+})
+
+describe('两指放大照片', () => {
+  const frame = () => ({ left: 0, top: 0, width: 300, height: 400 })
+  const fingers = (points: Array<[number, number]>, stopped = vi.fn()): TouchLike => ({ touches: points.map(([clientX, clientY]) => ({ clientX, clientY })), changedTouches: [], preventDefault: stopped })
+  it('两指张开就放大，两指中间的那一点留在原处；页面本身不跟着放大', () => {
+    const zoom = useZoom(frame), stopped = vi.fn()
+    expect(zoom.on.touchstart(fingers([[100, 200], [200, 200]]))).toBe(true)
+    expect(zoom.on.touchmove(fingers([[50, 200], [250, 200]], stopped))).toBe(true)
+    expect(zoom.scale.value).toBe(2); expect(zoom.x.value).toBe(0); expect(zoom.y.value).toBe(0); expect(zoom.zoomed.value).toBe(true); expect(stopped).toHaveBeenCalled()
+    zoom.reset()
+    zoom.on.touchstart(fingers([[200, 100], [300, 100]])); zoom.on.touchmove(fingers([[150, 100], [350, 100]])) // Around a point up on the right.
+    expect(zoom.scale.value).toBe(2); expect(zoom.x.value).toBe(-100); expect(zoom.y.value).toBe(100)
+  })
+  it('最多放大四倍，不会比原来小；松手时几乎没放大就回到原样', () => {
+    const zoom = useZoom(frame)
+    zoom.on.touchstart(fingers([[140, 200], [160, 200]])); zoom.on.touchmove(fingers([[0, 200], [300, 200]]))
+    expect(zoom.scale.value).toBe(4)
+    zoom.on.touchmove(fingers([[149, 200], [151, 200]])); expect(zoom.scale.value).toBe(1); expect(zoom.x.value).toBe(0)
+    zoom.on.touchmove(fingers([[139.6, 200], [160.4, 200]])); expect(zoom.scale.value).toBeCloseTo(1.04)
+    zoom.on.touchend(fingers([])); expect(zoom.scale.value).toBe(1); expect(zoom.moving.value).toBe(false)
+  })
+  it('放大以后一个手指拖着看，照片的边不会进到框里；没放大时一个手指留给左右滑', () => {
+    const zoom = useZoom(frame)
+    expect(zoom.on.touchstart(fingers([[150, 200]]))).toBe(false); expect(zoom.on.touchmove(fingers([[90, 200]]))).toBe(false); expect(zoom.on.touchend(fingers([]))).toBe(false)
+    zoom.toggle(); expect(zoom.scale.value).toBe(2.5)
+    expect(zoom.on.touchstart(fingers([[150, 200]]))).toBe(true)
+    expect(zoom.on.touchmove(fingers([[190, 230]]))).toBe(true); expect([zoom.x.value, zoom.y.value]).toEqual([40, 30])
+    zoom.on.touchmove(fingers([[1150, -900]])); expect([zoom.x.value, zoom.y.value]).toEqual([225, -300]) // Half of what sticks out on each side.
+    expect(zoom.on.touchend(fingers([]))).toBe(true); expect(zoom.scale.value).toBe(2.5)
+  })
+  it('放大时抬起一个手指，剩下的那个接着拖；按钮放大到两倍半，再按复原', () => {
+    const zoom = useZoom(frame)
+    zoom.on.touchstart(fingers([[100, 200], [200, 200]])); zoom.on.touchmove(fingers([[50, 200], [250, 200]]))
+    zoom.on.touchend(fingers([[250, 200]])); zoom.on.touchmove(fingers([[270, 210]]))
+    expect([zoom.scale.value, zoom.x.value, zoom.y.value]).toEqual([2, 20, 10])
+    zoom.toggle(); expect([zoom.scale.value, zoom.x.value, zoom.y.value]).toEqual([1, 0, 0])
+  })
+  it('用鼠标时指到哪里看哪里', () => {
+    const zoom = useZoom(frame)
+    zoom.look(0, 0); expect(zoom.x.value).toBe(0) // Not zoomed: nothing moves.
+    zoom.toggle(); zoom.look(0, 1); expect([zoom.x.value, zoom.y.value]).toEqual([225, -300])
+    zoom.look(0.5, 0.5); expect([zoom.x.value, zoom.y.value]).toEqual([0, 0])
   })
 })

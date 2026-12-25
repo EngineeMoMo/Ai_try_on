@@ -62,7 +62,7 @@ async function start(camera: boolean) { const id = await addPhotos('owned', came
     <view class="today-info">
       <view v-if="ids.length" class="look-tags"><text v-if="empty" class="pill">内置款式</text><text v-if="suggestion.incomplete" class="pill">还缺{{ suggestion.garments[0]?.category === 'bottoms' ? '上装' : '下装' }}</text><text v-for="note in suggestion.highlights" :key="note" class="pill">{{ note }}</text></view>
       <view class="look-pieces" role="group" aria-label="这一套">
-        <button v-for="g in suggestion.garments" :key="g.id" class="look-piece" @click="emit('open', g.id, ids)"><view class="look-thumb"><GarmentImage :garment="g" /></view><view class="look-words"><text class="look-name">{{ g.name }}</text><text class="look-kind">{{ kindOf(g) }}</text></view></button>
+        <button v-for="g in suggestion.garments" :key="g.id" class="look-piece" @click="emit('open', g.id, ids)"><view class="look-thumb daylight"><GarmentImage :garment="g" /></view><view class="look-words"><text class="look-name">{{ g.name }}</text><text class="look-kind">{{ kindOf(g) }}</text></view></button>
       </view>
       <view v-if="ids.length" class="today-actions"><button v-if="!empty" class="primary" @click="saveAndPlan">安排穿这套</button><button :class="empty ? 'primary' : 'secondary'" @click="emit('studio', ids)">去搭配</button></view>
       <view v-if="empty" class="start"><text class="section-title">添加自己的衣服</text><text class="muted start-copy">有了自己的衣服，每天就从你的衣橱里搭。</text><view class="actions"><button class="secondary" :disabled="adding.busy" @click="start(false)"><AppIcon name="photo" :size="20" />从相册选</button><button class="secondary" :disabled="adding.busy" @click="start(true)"><AppIcon name="camera" :size="20" />拍照</button><button class="text-button" @click="wardrobe.beginDemo()">看看示例</button></view></view>
@@ -100,7 +100,7 @@ async function start(camera: boolean) { const id = await addPhotos('owned', came
 @media (max-width: 1000px) { .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); } .today-grid { gap: 0 24px; } }
 @media (max-width: 760px) {
   .today-grid { display: block; }
-  .today-controls { min-height: 36px; margin: -4px 0 4px; } .context-chip { min-height: 36px; font-size: 14px; }
+  .today-controls { min-height: 44px; margin: 0; } .context-chip { min-height: 44px; font-size: 14px; }
   .today-info { padding-top: 10px; display: flex; flex-direction: column; }
   .today-actions { order: 1; margin-top: 12px; } .look-pieces { order: 2; } .start { order: 3; margin-top: 18px; padding: 16px; }
   .look-pieces { display: flex; gap: 8px; margin: 16px calc(-1 * var(--edge)) 0; padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; } .look-pieces::-webkit-scrollbar { display: none; }

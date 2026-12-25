@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>衣序</title>
   <meta name="description" content="衣序用来管理衣服、搭配和每天穿什么，也可以用自己的照片试穿。衣服和照片默认只存在自己的设备上。">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="alternate icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -15,7 +17,7 @@
 <a class="skip" href="#main">跳到正文</a>
 <header class="bar">
   <div class="bar-inner">
-    <a class="brand" href="./"><img src="assets/wordmark.svg" alt="衣序" width="406" height="212"></a>
+    <a class="brand" href="./"><picture><source srcset="assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="assets/wordmark.svg" alt="衣序" width="406" height="212"></picture></a>
     <nav aria-label="主导航">
       <a href="#features">功能</a>
       <a href="#privacy">隐私</a>

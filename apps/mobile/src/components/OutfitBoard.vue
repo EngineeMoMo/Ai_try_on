@@ -13,7 +13,7 @@ const pieces = computed(() => {
 })
 </script>
 <template>
-  <view class="outfit-board" :class="{ compact }">
+  <view class="outfit-board daylight" :class="{ compact }">
     <view v-for="{ garment, style } in pieces" :key="garment.id" class="outfit-piece" :style="style"><GarmentImage :garment="garment" /></view>
     <view v-if="!pieces.length" class="board-empty"><slot><text>还没有衣服</text></slot></view>
   </view>

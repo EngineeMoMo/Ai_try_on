@@ -39,7 +39,7 @@ async function confirm() {
       <template v-if="username">
         <text class="small muted">服务器会记录协议版本和同意的时间。</text>
         <checkbox-group @change="checked = $event.detail.value.includes('agree')">
-          <label class="agreement-check"><checkbox value="agree" :checked="checked" :disabled="busy" color="#1A1A1A" aria-label="我已阅读并同意《衣序用户协议》" />我已阅读并同意《衣序用户协议》</label>
+          <label class="agreement-check"><checkbox value="agree" :checked="checked" :disabled="busy" color="var(--ink)" aria-label="我已阅读并同意《衣序用户协议》" />我已阅读并同意《衣序用户协议》</label>
         </checkbox-group>
         <text v-if="error" class="notice error" role="alert">{{ error }}</text>
         <view class="agreement-actions">

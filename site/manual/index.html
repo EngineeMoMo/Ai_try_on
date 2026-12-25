@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>使用手册，衣序</title>
   <meta name="description" content="衣序使用手册：添加衣服、搭配、AI 试穿、找同款、计划、统计、备份、手机使用和常见问题。">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
   <link rel="alternate icon" type="image/png" href="../assets/icon.png">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -15,7 +17,7 @@
 <a class="skip" href="#doc">跳到正文</a>
 <header class="bar">
   <div class="bar-inner">
-    <a class="brand" href="../"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></a>
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
     <nav aria-label="主导航">
       <a href="../#features">功能</a>
       <a href="../#privacy">隐私</a>
@@ -82,6 +84,7 @@
         <tr><td>我的</td><td>昵称和气温、试穿服务、备份、存储空间、添加到主屏幕</td></tr>
       </table>
       <p>删除和移除以后，屏幕下方会出现<b>撤销</b>，6 秒内点一下就能恢复，电脑上也可以按 <kbd>Ctrl</kbd>+<kbd>Z</kbd>。手机上按返回键，会先关掉最上面的窗口。</p>
+      <p>手机或电脑设成深色模式时，衣序跟着变深。衣服照片仍然放在浅色底上，这样颜色才看得准。</p>
     </section>
 
     <section id="start">
@@ -140,7 +143,7 @@ npm run dev</code></pre>
       </ul>
 
       <h3>看一件衣服</h3>
-      <p>点卡片打开。左右滑看上一件、下一件，电脑上用箭头或者方向键。双击照片，或者点心形，标为喜欢。</p>
+      <p>点卡片打开。左右滑看上一件、下一件，电脑上用箭头或者方向键。双击照片，或者点心形，标为喜欢。想看清面料，两指张开放大照片，或者点照片右上角的放大镜；放大以后拖着看，再点一下放大镜复原。</p>
       <p>下面的按钮：</p>
       <ul>
         <li><b>编辑</b>：改名称、照片和各项信息。</li>

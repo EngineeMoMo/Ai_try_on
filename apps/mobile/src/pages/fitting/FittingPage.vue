@@ -309,7 +309,7 @@ async function deleteSaved(id: string) {
   <view v-if="legacyPending && !pending" class="notice warning row-notice"><text>有一次旧版本留下的提交，登录原来的账号后可以恢复。</text><button class="secondary small" :disabled="busy || !hasToken()" @click="recover">恢复</button></view>
   <view class="fitting">
     <view class="canvas-col">
-      <view class="canvas">
+      <view class="canvas daylight">
         <video v-if="selectedResult?.mime.startsWith('video/') && resultVideo" :src="resultVideo" controls class="canvas-fill" />
         <view v-else-if="selectedResult" class="canvas-fill result-canvas" @touchstart="peek(true)" @touchend="peek(false)" @touchcancel="peek(false)" @mousedown="peek(true)" @mouseup="peek(false)" @mouseleave="peek(false)"><AssetImage :media-id="before ? originalId : resultId" :label="before ? '生成时用的本人照片' : '试穿结果'" /></view>
         <video v-else-if="mode === 'video_tryon' && videoSrc" :src="videoSrc" controls class="canvas-fill" />
@@ -326,19 +326,19 @@ async function deleteSaved(id: string) {
       </view>
       <view v-if="selectedResult" class="canvas-actions"><button v-if="originalId" class="secondary" :aria-pressed="compareOriginal" @click="compareOriginal = !compareOriginal">{{ compareOriginal ? '看试穿结果' : '对比原照片' }}</button><button class="secondary" @click="resultId = ''; compareOriginal = false">再试一套</button></view>
       <view v-else-if="people.length" class="people" role="group" aria-label="用哪一张">
-        <button v-for="p in people" :key="p.id" class="person-thumb" :class="{ selected: personId === p.id }" :aria-pressed="personId === p.id" :aria-label="p.name" :disabled="busy" @click="personId = p.id"><AssetImage v-if="p.kind === 'image'" :media-id="p.mediaId" :label="p.name" mode="aspectFill" /><AppIcon v-else name="video" tone="muted" /></button>
-        <button class="person-thumb person-add" :aria-label="mode === 'video_tryon' ? '添加视频' : '添加照片'" :disabled="busy" @click="addPerson"><AppIcon name="plus" tone="muted" /></button>
+        <button v-for="p in people" :key="p.id" class="person-thumb daylight" :class="{ selected: personId === p.id }" :aria-pressed="personId === p.id" :aria-label="p.name" :disabled="busy" @click="personId = p.id"><AssetImage v-if="p.kind === 'image'" :media-id="p.mediaId" :label="p.name" mode="aspectFill" /><AppIcon v-else name="video" tone="muted" /></button>
+        <button class="person-thumb person-add daylight" :aria-label="mode === 'video_tryon' ? '添加视频' : '添加照片'" :disabled="busy" @click="addPerson"><AppIcon name="plus" tone="muted" /></button>
       </view>
     </view>
     <view class="pick-col">
       <view class="pick-head"><text class="section-title">{{ mode === 'image_to_video' ? '选试穿照片' : pairs ? '选衣服，上装下装可以一起试' : '选衣服' }}</text></view>
       <view v-if="mode === 'image_to_video'" class="field"><picker :range="photoJobs" range-key="id" :disabled="busy" @change="sourceJobId = photoJobs[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ sourceJobId ? '已选好' : '选一张已完成的' }}</view></picker><text v-if="!photoJobs.length" class="panel-note">还没有完成的照片试穿。</text></view>
       <template v-else>
-        <view class="pick-tools"><view class="chips sources" role="group" aria-label="从哪里选"><button class="chip" :class="{ selected: source === 'mine' }" :aria-pressed="source === 'mine'" @click="choose('mine')">我的衣服</button><button class="chip" :class="{ selected: source === 'catalog' }" :aria-pressed="source === 'catalog'" @click="choose('catalog')">内置款式</button></view>
+        <view class="pick-tools"><view class="chips sources" role="group" aria-label="从哪里选"><button class="chip reach" :class="{ selected: source === 'mine' }" :aria-pressed="source === 'mine'" @click="choose('mine')">我的衣服</button><button class="chip reach" :class="{ selected: source === 'catalog' }" :aria-pressed="source === 'catalog'" @click="choose('catalog')">内置款式</button></view>
           <view v-if="offered.length > PART" class="chips plain kinds" role="group" aria-label="类别"><button class="chip" :class="{ selected: kind === 'all' }" :aria-pressed="kind === 'all'" @click="kind = 'all'">全部</button><button v-for="k in TRY_ON_CATEGORIES" :key="k" class="chip" :class="{ selected: kind === k }" :aria-pressed="kind === k" @click="kind = k">{{ CATEGORIES.find(c => c.id === k)?.label }}</button></view></view>
         <view v-if="offered.length" class="fitting-garments">
-          <button v-for="g in listed.slice(0, limit)" :key="g.id" class="fitting-item" :class="{ selected: chosenIds.includes(g.id) }" :aria-pressed="chosenIds.includes(g.id)" :disabled="busy" @click="picked = pickForFitting(chosenIds, g, garments, pairs)"><view class="fitting-thumb"><GarmentImage :garment="g" fill /><view v-if="chosenIds.includes(g.id)" class="fitting-mark"><AppIcon name="check" :size="14" tone="white" /></view></view><text class="fitting-name">{{ g.name }}</text></button>
-          <button v-if="listed.length > limit" class="fitting-item more-garments" @click="limit = listed.length"><view class="fitting-thumb"><text>还有 {{ listed.length - limit }} 件</text></view></button>
+          <button v-for="g in listed.slice(0, limit)" :key="g.id" class="fitting-item" :class="{ selected: chosenIds.includes(g.id) }" :aria-pressed="chosenIds.includes(g.id)" :disabled="busy" @click="picked = pickForFitting(chosenIds, g, garments, pairs)"><view class="fitting-thumb daylight"><GarmentImage :garment="g" fill /><view v-if="chosenIds.includes(g.id)" class="fitting-mark"><AppIcon name="check" :size="14" tone="white" /></view></view><text class="fitting-name">{{ g.name }}</text></button>
+          <button v-if="listed.length > limit" class="fitting-item more-garments" @click="limit = listed.length"><view class="fitting-thumb daylight"><text>还有 {{ listed.length - limit }} 件</text></view></button>
         </view>
         <text v-else class="panel-copy">衣橱里还没有上装、下装或连衣裙，可以先用内置款式。</text>
         <view v-if="chosen.length" class="picked"><TryOnPiece v-for="g in chosen" :key="g.id" :garment="g" :disabled="busy" @adjust="adjusting = g.id" /></view>
@@ -368,7 +368,7 @@ async function deleteSaved(id: string) {
     <view class="section-heading"><text class="section-title">保存的结果</text></view>
     <view class="saved-results">
       <view v-for="asset in savedResults" :key="asset.id" class="saved-result">
-        <button class="saved-preview" :aria-label="`看${new Date(asset.createdAt).toLocaleDateString('zh-CN')}的结果`" @click="show(asset.id)"><AppIcon v-if="asset.mime.startsWith('video/')" name="video" :size="44" tone="muted" /><AssetImage v-else :media-id="asset.id" label="试穿结果" /></button>
+        <button class="saved-preview daylight" :aria-label="`看${new Date(asset.createdAt).toLocaleDateString('zh-CN')}的结果`" @click="show(asset.id)"><AppIcon v-if="asset.mime.startsWith('video/')" name="video" :size="44" tone="muted" /><AssetImage v-else :media-id="asset.id" label="试穿结果" /></button>
         <view class="saved-foot"><text class="small muted">{{ new Date(asset.createdAt).toLocaleDateString('zh-CN') }}</text><button class="icon-button" aria-label="删除这张结果" :disabled="busy" @click="deleteSaved(asset.id)"><AppIcon name="delete" :size="18" tone="muted" /></button></view>
       </view>
     </view>
@@ -384,7 +384,7 @@ async function deleteSaved(id: string) {
 .person-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 16px 20px 24px; text-align: center; }
 .person-figure { flex: 1; min-height: 0; width: 100%; margin-bottom: 14px; }
 .person-title { font-size: 17px; font-weight: 600; } .person-note { margin: 2px 0 14px; font-size: 14px; color: var(--muted); }
-.canvas-badge { position: absolute; left: 0; bottom: 0; padding: 2px 10px; border-radius: 0 8px 0 0; background: #000000a6; color: var(--white); font-size: 12px; }
+.canvas-badge { position: absolute; left: 0; bottom: 0; padding: 2px 10px; border-radius: 0 8px 0 0; background: #000000a6; color: #fff; font-size: 12px; }
 .canvas-state { position: absolute; left: 12px; right: 12px; bottom: 34px; display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 8px 0 16px; background: var(--white); border-radius: 8px; box-shadow: 0 2px 12px #0000001f; overflow: hidden; }
 .working-line { position: absolute; left: 0; bottom: 0; width: 40%; height: 2px; background: var(--ink); animation: working 1.4s ease-in-out infinite; }
 @keyframes working { from { transform: translateX(-100%); } to { transform: translateX(260%); } }

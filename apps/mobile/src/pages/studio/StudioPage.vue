@@ -86,7 +86,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
 <template>
   <PageBar title="试衣间" quiet>
     <FittingTabs mode="studio" @mode="emit('mode', $event)" />
-    <template #actions><button class="text-button my-looks" @click="listOpen = true">我的搭配</button><button class="primary save-look" @click="askSave">保存</button></template>
+    <template #actions><button class="text-button my-looks" @click="listOpen = true">我的搭配</button><button class="primary save-look reach" @click="askSave">保存</button></template>
   </PageBar>
   <view class="studio">
     <view class="stage-col">
@@ -122,7 +122,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
 .stage-name { display: block; margin-bottom: 2px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stage-hint { display: block; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .stage-tools { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
 .stage-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 48px; height: 50px; border-radius: 8px; font-size: 11px; line-height: 1.3; }
-.stage-tool:hover { background: var(--fill); } .stage-tool:active { opacity: .6; } button.stage-tool[disabled][disabled]:not([type]) { opacity: 1; color: #6b6b6b; }
+.stage-tool:hover { background: var(--fill); } .stage-tool:active { opacity: .6; } button.stage-tool[disabled][disabled]:not([type]) { opacity: 1; color: var(--hint); }
 .piece-bar { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 12; display: flex; align-items: center; width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 0 2px; background: var(--white); border-radius: 8px; box-shadow: 0 2px 12px #0000001f; animation: appear .15s; }
 .piece-step { width: 40px; height: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; } .piece-step:hover { background: var(--tile); } .piece-step:active { opacity: .5; }
 .piece-name { min-width: 0; max-width: 168px; height: 42px; padding: 0 4px; font-size: 14px; line-height: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

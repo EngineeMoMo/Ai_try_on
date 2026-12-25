@@ -69,7 +69,7 @@ npm run build
 npm run build:app
 ```
 
-前端478项单元测试、后端458项测试、本机模型服务44项测试通过（2026-12-24），另有160步浏览器端到端测试（`npm run test:e2e`，使用本机Edge/Chrome；另有7步需要显卡和本地模型的可选测试，设置 `YIXU_E2E_MODEL=1` 才运行）；H5和App资源可编译。`build:app` **只生成App资源，不是APK**。测试中的模拟provider不代表真实模型已经运行。
+前端488项单元测试、后端458项测试、本机模型服务44项测试通过（2026-12-24），另有164步浏览器端到端测试（`npm run test:e2e`，使用本机Edge/Chrome；另有7步需要显卡和本地模型的可选测试，设置 `YIXU_E2E_MODEL=1` 才运行）；H5和App资源可编译。`build:app` **只生成App资源，不是APK**。测试中的模拟provider不代表真实模型已经运行。
 
 ## 说明文档
 

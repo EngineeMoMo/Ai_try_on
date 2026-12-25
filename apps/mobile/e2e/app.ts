@@ -27,12 +27,15 @@ export async function closeSheet(page: Page): Promise<void> {
   await page.locator('.modal-backdrop').waitFor({ state: 'detached' })
   await page.waitForTimeout(150) // The step in the history that it held is given back a moment later, and opening the page anew must not cross that.
 }
-/** Loads the page again. The step in the history that a sheet held is given back a moment after it closed, and the browser lets go of a reload that crosses that. */
-export async function reload(page: Page): Promise<void> {
+/** The step in the history that a sheet held is given back a moment after it closed, and the browser lets go of a page load that crosses that. */
+async function stepGivenBack(page: Page): Promise<void> {
   await page.waitForTimeout(80)
   await page.waitForFunction(() => !(history.state as { over?: boolean } | null)?.over, undefined, { timeout: 2000 }).catch(() => undefined)
-  await page.reload()
 }
+/** Loads the page again. */
+export async function reload(page: Page): Promise<void> { await stepGivenBack(page); await page.reload() }
+/** Opens the app anew in a page that has been used already, where a sheet may just have closed. */
+export async function reopen(page: Page, url: string): Promise<void> { await stepGivenBack(page); await page.goto(url) }
 export interface PickedFile { name: string, mimeType: string, buffer: Buffer }
 /** Photos for the wardrobe, through the plus in the corner. The form of the first one opens. */
 export async function addPhotos(page: Page, files: PickedFile[]): Promise<void> {

@@ -41,7 +41,7 @@ const style = (slot: Slot) => { const b = BOX[slot], x = held.value === slot ? p
 const label = computed(() => worn.value.length ? `人台上穿着：${worn.value.map(({ slot, garment }) => `${SLOT_LABELS[slot]}${garment.name}`).join('、')}` : '空的人台')
 </script>
 <template>
-  <view class="stage" @click.self="emit('pick', '')">
+  <view class="stage daylight" @click.self="emit('pick', '')">
     <view class="figure-box" role="group" :aria-label="label" @click.self="emit('pick', '')">
       <image class="figure" :src="dressForm" mode="aspectFit" aria-hidden="true" />
       <button v-for="{ slot, garment } in worn" :key="slot" class="piece" :class="{ [`slot-${slot}`]: true, active: active === slot, covered: !!look.outer, photo: isPhoto(garment), cut: !isPhoto(garment) }" :style="style(slot)" :aria-label="`${SLOT_LABELS[slot]}：${garment.name}`" :aria-pressed="active === slot" @click.stop="emit('pick', active === slot ? '' : slot)" @touchstart="hold(slot, $event as unknown as TouchLike)" @touchmove="on.touchmove($event as unknown as TouchLike)" @touchend="on.touchend()" @touchcancel="on.touchcancel()">

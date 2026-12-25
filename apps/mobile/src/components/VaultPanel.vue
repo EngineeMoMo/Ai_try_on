@@ -54,7 +54,7 @@ const done = () => { acknowledgeRecoveryCode(); saved.value = false }
         <view class="notice warning">存储密码和恢复码都丢了，云端的数据就打不开，没有人能找回。</view>
         <view class="field"><text class="field-label">存储密码</text><input v-model="password" placeholder="至少 10 个字符，和登录密码不同" class="field-input" password maxlength="256" aria-label="存储密码" /></view>
         <view class="field"><text class="field-label">再输入一次</text><input v-model="again" class="field-input" password maxlength="256" aria-label="确认存储密码" /></view>
-        <label class="remember"><checkbox color="#1A1A1A" :checked="remember" @click="remember = !remember" />在这台设备上记住</label>
+        <label class="remember"><checkbox color="var(--ink)" :checked="remember" @click="remember = !remember" />在这台设备上记住</label>
         <button class="primary" :disabled="busy || !canSetup" @click="setup">{{ busy ? '处理中' : '开启同步' }}</button>
       </template>
     </template>
@@ -63,7 +63,7 @@ const done = () => { acknowledgeRecoveryCode(); saved.value = false }
       <text class="small muted">{{ vault.message }}</text>
       <view v-if="!useRecovery" class="field"><text class="field-label">存储密码</text><input v-model="password" class="field-input" password maxlength="256" aria-label="存储密码" @confirm="unlock" /></view>
       <view v-else class="field"><text class="field-label">恢复码</text><input v-model="recovery" placeholder="共 64 个字符" class="field-input" maxlength="100" aria-label="恢复码" @confirm="unlock" /></view>
-      <label class="remember"><checkbox color="#1A1A1A" :checked="remember" @click="remember = !remember" />在这台设备上记住</label>
+      <label class="remember"><checkbox color="var(--ink)" :checked="remember" @click="remember = !remember" />在这台设备上记住</label>
       <view class="actions"><button class="primary" :disabled="busy || (useRecovery ? recovery.length < 16 : !password)" @click="unlock">{{ busy ? '处理中' : '解锁' }}</button><button class="text-button" @click="useRecovery = !useRecovery">{{ useRecovery ? '用存储密码' : '用恢复码' }}</button></view>
       <button class="text-button small" :disabled="busy" @click="stop(false)">这台设备不使用云存储</button>
     </template>
@@ -87,7 +87,7 @@ const done = () => { acknowledgeRecoveryCode(); saved.value = false }
       <view class="notice warning">只显示这一次。忘记存储密码时，只有它能打开云端的数据。请抄下来或下载保管，不要和备份放在一起。</view>
       <text class="recovery-code" selectable user-select aria-label="恢复码">{{ vault.recoveryCode }}</text>
       <view class="actions"><button class="secondary" @click="copyCode">复制</button><button class="secondary" @click="downloadCode">下载为文本</button></view>
-      <label class="remember"><checkbox color="#1A1A1A" :checked="saved" @click="saved = !saved" />已经保存好了</label>
+      <label class="remember"><checkbox color="var(--ink)" :checked="saved" @click="saved = !saved" />已经保存好了</label>
       <template #footer><button class="primary" :disabled="!saved" @click="done">完成</button></template>
     </ModalSheet>
   </view>
@@ -96,7 +96,7 @@ const done = () => { acknowledgeRecoveryCode(); saved.value = false }
 .vault { margin: 20px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
 .block-title { display: block; margin-bottom: 2px; }
 .status-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.pill.ok { background: #e3f3ea; color: #14603a; } .pill.warn { background: var(--warn-soft); color: var(--warn-ink); } .pill.bad { background: var(--error-soft); color: #a51d12; }
+.pill.ok { background: var(--ok-soft); color: var(--ok-ink); } .pill.warn { background: var(--warn-soft); color: var(--warn-ink); } .pill.bad { background: var(--error-soft); color: var(--error-ink); }
 .status-msg { display: block; margin: 4px 0 8px; line-height: 1.7; }
 .actions { margin-top: 12px; }
 .danger-zone { margin: 12px 0 0 -8px; }

@@ -34,7 +34,7 @@ function send(cut: boolean) { try { wardrobe.sendCutout(props.garment.id, cut) }
 </script>
 <template>
   <view class="try-on-piece">
-    <view class="sheet" :class="{ laid: clean || drawn, working }"><AssetImage :media-id="pictureId" :label="`要发送的图片：${garment.name}`" /></view>
+    <view class="sheet daylight" :class="{ laid: clean || drawn, working }"><AssetImage :media-id="pictureId" :label="`要发送的图片：${garment.name}`" /></view>
     <view class="words">
       <text class="picked-name">{{ garment.name }}</text>
       <text class="piece-note">{{ note }}</text>

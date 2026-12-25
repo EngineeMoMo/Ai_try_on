@@ -130,8 +130,30 @@ describe('自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践）'
     await settings(page, '试穿服务'); await page.locator('.profile-page .title').waitFor(); await check('手机，试穿服务')
     await page.setViewportSize({ width: 1280, height: 900 })
   })
-  it('所有屏幕都没有违规（共 44 屏）', () => {
-    expect(Object.keys(found).length).toBe(44)
+  it('深色模式（跟随系统）：每个页面、看一件衣服、菜单、编辑和确认框，电脑和手机宽度', async () => {
+    const night = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' })).newPage()
+    night.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
+    const ground = (selector: string) => night.evaluate((s) => getComputedStyle(document.querySelector(s)!).backgroundColor, selector)
+    await night.goto(BASE); await started(night); await check('深色，今天，还没有衣服', night)
+    expect(await ground('html')).toBe('rgb(25, 25, 25)'); expect(await ground('.side')).toBe('rgb(25, 25, 25)')
+    expect(await ground('.outfit-board')).toBe('rgb(246, 246, 246)') // Clothes keep a light sheet: a black coat cannot be seen on a dark one.
+    expect(await night.evaluate(() => getComputedStyle(document.querySelector('.nav-item .app-icon')!).backgroundColor)).toBe('rgb(236, 236, 236)') // Icons take the ink of the page.
+    await navOn(night, '衣橱'); await buttonOn(night, '看看示例').click()
+    for (const name of ['今天', '衣橱', '试衣间', '挑衣服', '计划', '我的']) { await navOn(night, name); await night.waitForTimeout(300); await check(`深色，${name}`, night) }
+    await navOn(night, '衣橱'); await night.locator('.garment-card .card-open').first().click(); await night.locator('.modal').waitFor(); await check('深色，一件衣服', night)
+    expect(await ground('.modal')).toBe('rgb(35, 35, 35)'); expect(await ground('.modal .photo')).toBe('rgb(246, 246, 246)') // What lies over the page is a little lighter than it.
+    await night.locator('.tool', { hasText: '更多' }).click(); await night.locator('.pop-item').first().waitFor(); await check('深色，更多', night); await night.keyboard.press('Escape')
+    await night.locator('.tool', { hasText: '编辑' }).click(); await sheet(night, '编辑衣服').waitFor(); await field(night, '品牌').waitFor(); await check('深色，编辑衣服', night)
+    await field(night, '品牌').fill('试试'); await night.keyboard.press('Escape'); await night.locator('uni-modal').getByText('放弃修改').waitFor(); await check('深色，确认框', night)
+    expect(await night.locator('uni-modal .uni-modal__btn_primary').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(251, 101, 88)') // The red of the night.
+    await night.locator('uni-modal .uni-modal__btn_primary').click(); await sheet(night, '编辑衣服').waitFor({ state: 'detached' })
+    await night.setViewportSize({ width: 375, height: 812 }); await night.goto(BASE); await started(night); await buttonOn(night, '看看示例').click()
+    for (const name of ['今天', '衣橱', '试衣间', '挑衣服', '我的']) { await navOn(night, name); await night.waitForTimeout(300); await check(`深色，手机，${name}`, night) }
+    await navOn(night, '衣橱'); await night.locator('.garment-card .card-open').first().click(); await night.locator('.modal').waitFor(); await check('深色，手机，一件衣服', night)
+    await night.context().close()
+  })
+  it('所有屏幕都没有违规（共 61 屏）', () => {
+    expect(Object.keys(found).length).toBe(61)
     expect(Object.fromEntries(Object.entries(found).filter(([, v]) => v.length).map(([k, v]) => [k, v.map((x) => x.id)]))).toEqual({})
   })
 })

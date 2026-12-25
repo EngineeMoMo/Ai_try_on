@@ -15,8 +15,8 @@ const place = (index: number) => ({ transform: `translateX(calc(${(index - props
 <template>
   <view class="deck" v-on="on">
     <view v-for="card in cards" :key="card.index" class="deck-card" :style="place(card.index)" :aria-hidden="card.index !== at"><OutfitBoard :garment-ids="card.ids"><slot name="empty" /></OutfitBoard></view>
-    <button v-if="can(-1)" class="deck-step before" aria-label="上一套" @click="emit('go', at - 1)"><AppIcon name="back" /></button>
-    <button class="deck-step after" aria-label="下一套" @click="emit('go', at + 1)"><AppIcon name="right" /></button>
+    <button v-if="can(-1)" class="deck-step before daylight" aria-label="上一套" @click="emit('go', at - 1)"><AppIcon name="back" /></button>
+    <button class="deck-step after daylight" aria-label="下一套" @click="emit('go', at + 1)"><AppIcon name="right" /></button>
   </view>
 </template>
 <style scoped>

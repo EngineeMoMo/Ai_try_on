@@ -87,7 +87,7 @@ function save() {
 <template>
   <ModalSheet ref="sheet" title="编辑衣服" :ask="leave" @close="emit('close')">
     <view class="top">
-      <button class="photo" :aria-label="form.mediaId ? '换照片' : '添加照片'" :disabled="busy || wardrobe.ui.demo" @click="changePhoto"><GarmentImage v-if="form.mediaId && live" :garment="{ ...live, mediaId: form.mediaId }" /><view v-else class="photo-empty"><AppIcon name="camera" :size="28" tone="muted" /></view></button>
+      <button class="photo daylight" :aria-label="form.mediaId ? '换照片' : '添加照片'" :disabled="busy || wardrobe.ui.demo" @click="changePhoto"><GarmentImage v-if="form.mediaId && live" :garment="{ ...live, mediaId: form.mediaId }" /><view v-else class="photo-empty"><AppIcon name="camera" :size="28" tone="muted" /></view></button>
       <view class="top-words">
         <view class="field"><text class="field-label">名称</text><input v-model="form.name" class="field-input" maxlength="80" aria-label="名称" /></view>
         <view class="photo-actions"><button class="secondary small" :disabled="busy || wardrobe.ui.demo" @click="changePhoto">{{ form.mediaId ? '换照片' : '添加照片' }}</button><button v-if="form.mediaId" class="secondary small" :disabled="busy || wardrobe.ui.demo" @click="crop">居中裁剪</button><button v-if="canCutout" class="secondary small" @click="cutoutOpen = true">调整抠图</button></view>
@@ -123,7 +123,7 @@ function save() {
 .photo-actions { display: flex; flex-wrap: wrap; gap: 6px; } .photo-actions .small { min-height: 32px; padding: 0 12px; }
 .cutout-note { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .colors { display: flex; gap: 10px; flex-wrap: wrap; }
-.color-choice { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0000002e; } .color-choice.chosen { box-shadow: inset 0 0 0 1px #0000002e, 0 0 0 2px var(--white), 0 0 0 4px var(--ink); }
+.color-choice { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--swatch-edge); } .color-choice.chosen { box-shadow: inset 0 0 0 1px var(--swatch-edge), 0 0 0 2px var(--white), 0 0 0 4px var(--ink); }
 .tag-suggest { margin-top: 8px; } .tag-suggest .chip { min-height: 32px; padding: 0 12px 0 8px; font-size: 13px; }
 .more { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; border-top: 1px solid var(--line); text-align: left; color: var(--muted); }
 .save { min-width: 120px; }

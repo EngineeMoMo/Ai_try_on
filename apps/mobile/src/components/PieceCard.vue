@@ -14,7 +14,7 @@ const kept = computed(() => keptPiece(wardrobe.ui.data.garments, props.item.id))
 </script>
 <template>
   <button class="piece-card" @click="$emit('open')">
-    <view class="garment-picture"><GarmentImage :garment="garment" /><text v-if="kept" class="availability-tag">{{ kept.collection === 'owned' ? '已在衣橱' : '想买' }}</text></view>
+    <view class="garment-picture daylight"><GarmentImage :garment="garment" /><text v-if="kept" class="availability-tag">{{ kept.collection === 'owned' ? '已在衣橱' : '想买' }}</text></view>
     <text class="garment-name">{{ item.name }}</text>
     <view class="garment-meta"><text>{{ item.color }}{{ kind }}</text></view>
   </button>

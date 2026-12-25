@@ -33,7 +33,7 @@ const numbers = computed(() => [
         <view class="section-heading"><text class="section-title">穿得最多</text></view>
         <button v-for="(u, i) in top" :key="u.garment.id" class="usage-row" @click="emit('open', u.garment.id, top.map((t) => t.garment.id))">
           <text class="rank">{{ i + 1 }}</text>
-          <view class="thumb"><GarmentImage :garment="u.garment" fill /></view>
+          <view class="thumb daylight"><GarmentImage :garment="u.garment" fill /></view>
           <view class="usage-text"><text class="usage-name">{{ u.garment.name }}</text><text class="small muted">穿过 {{ u.wears }} 次{{ u.costPerWear !== null ? `，每次 ${formatMoney(u.costPerWear)}` : '' }}</text></view>
           <AppIcon name="right" :size="18" tone="faint" />
         </button>
@@ -42,7 +42,7 @@ const numbers = computed(() => [
       <view>
         <view class="section-heading"><text class="section-title">很久没穿</text></view>
         <button v-for="u in idle" :key="u.garment.id" class="usage-row" @click="emit('open', u.garment.id, idle.map((t) => t.garment.id))">
-          <view class="thumb"><GarmentImage :garment="u.garment" fill /></view>
+          <view class="thumb daylight"><GarmentImage :garment="u.garment" fill /></view>
           <view class="usage-text"><text class="usage-name">{{ u.garment.name }}</text><text class="small muted">{{ idleLabel(u) }}</text></view>
           <AppIcon name="right" :size="18" tone="faint" />
         </button>
@@ -70,7 +70,7 @@ const numbers = computed(() => [
 .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; }
 .bar-label { width: 46px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-track { flex: 1; height: 8px; }
-.bar-fill { height: 100%; background: var(--ink); border-radius: 2px; } .bar-fill.cloth { box-shadow: inset 0 0 0 1px #0000002e; }
+.bar-fill { height: 100%; background: var(--ink); border-radius: 2px; } .bar-fill.cloth { box-shadow: inset 0 0 0 1px var(--swatch-edge); }
 .bar-count { width: 24px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 1050px) { .mix-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {

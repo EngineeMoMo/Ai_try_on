@@ -1,6 +1,7 @@
 /**
  * The app's icons on a 24 x 24 grid, two units thick, with square ends. `C` stands for the colour; whatever does not say otherwise is an outline.
- * All but the last six come from TDesign Icons 0.4.8 by Tencent (MIT, docs/licenses.md); the hanger, the shirt, the wash tub and the box are drawn
+ * All but the last eight come from TDesign Icons 0.4.8 by Tencent (MIT, docs/licenses.md); the hanger, the shirt, the wash tub, the box and the
+ * plus and minus inside the magnifying glass are drawn
  * for this app on the same grid. A name ending in "Full" is the filled version, used for what is selected.
  */
 export const ICONS = {
@@ -56,5 +57,7 @@ export const ICONS = {
   shirtFull: '<path fill="C" d="M8 3 2 6.5l2 5 2.5-1V21h11V10.5l2.5 1 2-5L16 3c-.5 2-2 3-4 3S8.5 5 8 3Z"/>',
   wash: '<path d="m3 6 2 14h14l2-14"/><path d="M4 10.5c2.7-2.3 5.3-2.3 8 0s5.3 2.3 8 0"/>',
   box: '<path d="M3 4h18v5H3ZM5 9v11h14V9M10 13h4"/>',
+  zoomIn: '<path d="M15.8 15.8 21.1 21.1"/><circle cx="10.5" cy="10.5" r="7.5"/><path d="M10.5 7.5v6M7.5 10.5h6"/>',
+  zoomOut: '<path d="M15.8 15.8 21.1 21.1"/><circle cx="10.5" cy="10.5" r="7.5"/><path d="M7.5 10.5h6"/>',
 } as const
 export type IconName = keyof typeof ICONS

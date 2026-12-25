@@ -37,3 +37,7 @@ await browser.close()
 copyFileSync(join(ICONS, 'icon-192.png'), join(SITE, 'icon.png'))
 copyFileSync(join(ICONS, 'apple-touch-icon.png'), join(SITE, 'apple-touch-icon.png'))
 for (const name of ['wordmark.svg', 'icon.svg']) for (const folder of [SITE, ADMIN]) copyFileSync(join(BRAND, name), join(folder, name))
+/** The website and the admin pages show the logo as a picture, so a dark page needs one with light words. The app draws its own (BrandMark.vue). */
+const day = readFileSync(join(BRAND, 'wordmark.svg'), 'utf8'), night = day.replaceAll('#1A1A1A', '#ECECEC').replaceAll('#D9291C', '#FB6558')
+if (night === day || /#1A1A1A|#D9291C/i.test(night)) throw new Error('wordmark.svg has changed its colours; adapt the two replacements above.')
+for (const folder of [SITE, ADMIN]) writeFileSync(join(folder, 'wordmark-dark.svg'), night)

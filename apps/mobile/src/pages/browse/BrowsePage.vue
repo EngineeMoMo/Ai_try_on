@@ -27,7 +27,7 @@ function addLink() { const id = addFromLink(query.value); if (id) { query.value 
 </script>
 <template>
   <PageBar title="挑衣服" quiet>
-    <view class="search-field"><AppIcon name="search" :size="20" tone="faint" /><input v-model="query" maxlength="2048" placeholder="搜款式，或粘贴商品链接" aria-label="搜款式，或粘贴商品链接" confirm-type="search" @confirm="link && addLink()" /><button v-if="query" class="search-clear" aria-label="清空搜索" @click="query = ''"><AppIcon name="close" :size="18" tone="faint" /></button></view>
+    <view class="search-field"><AppIcon name="search" :size="20" tone="faint" /><input v-model="query" maxlength="2048" placeholder="搜款式，或粘贴商品链接" aria-label="搜款式，或粘贴商品链接" confirm-type="search" @confirm="link && addLink()" /><button v-if="query" class="search-clear reach" aria-label="清空搜索" @click="query = ''"><AppIcon name="close" :size="18" tone="faint" /></button></view>
     <template #actions><button class="wish" :aria-label="`想买，${wished} 件`" @click="emit('navigate', 'wishlist')"><AppIcon name="heart" /><text class="wish-word">想买</text><text v-if="wished" class="wish-count">{{ wished }}</text></button></template>
   </PageBar>
   <view v-if="link" class="found" role="status"><text class="pill">{{ linkName(link) }}</text><text class="found-title">{{ titleInText(query) || link }}</text><button class="primary small" @click="addLink">加入想买</button></view>

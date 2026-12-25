@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { catalogGarment, catalogItem, keptPiece } from '../domain/catalog'
 import { CATEGORIES, SEASONS, TRY_ON_CATEGORIES, type Garment } from '../domain/schema'
 import { daysBetween, formatMoney } from '../domain/stats'
@@ -7,7 +7,7 @@ import { garmentWords, linkName, shopLinks } from '../domain/shops'
 import { openConfirmation } from '../platform/a11y'
 import { openLink } from '../platform/openLink'
 import { today } from '../platform/today'
-import { tick, useSwipe } from '../platform/touch'
+import { tick, useSwipe, useZoom, type TouchLike } from '../platform/touch'
 import { offerUndo } from '../platform/undo'
 import { messageOf, notify } from '../platform/utils'
 import { keeping, keepPieces } from '../stores/catalog'
@@ -52,6 +52,22 @@ const place = computed(() => props.list.indexOf(shown.value))
 const can = (step: number) => place.value >= 0 && !!props.list[place.value + step]
 function go(step: number) { if (can(step)) shown.value = props.list[place.value + step]! }
 const { pull, pulling, on } = useSwipe(go, { can })
+
+/* ---- up close: two fingers pull the photo larger, one moves it about; the magnifying glass does the same for a mouse ---- */
+const photo = ref<{ $el: HTMLElement } | null>(null)
+const zoom = useZoom(() => photo.value?.$el.getBoundingClientRect()), { scale, x, y, moving, zoomed } = zoom
+watch(shown, () => zoom.reset())
+let touched = 0
+/** A touch is either for looking closer or for going to the next piece, never both. */
+const touch = {
+  touchstart(event: TouchLike) { touched = Date.now(); if (zoom.on.touchstart(event)) on.touchcancel(); else on.touchstart(event) },
+  touchmove(event: TouchLike) { if (!zoom.on.touchmove(event)) on.touchmove(event) },
+  touchend(event: TouchLike) { touched = Date.now(); if (!zoom.on.touchend(event)) on.touchend() },
+  touchcancel() { zoom.on.touchcancel(); on.touchcancel() },
+}
+/** Only a real mouse: a phone also reports a mouse where a finger has just tapped. */
+function point(event: MouseEvent) { const box = photo.value?.$el.getBoundingClientRect(); if (box && zoomed.value && Date.now() - touched > 800) zoom.look((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height) }
+const placed = computed(() => zoomed.value ? { transform: `translate(${x.value}px, ${y.value}px) scale(${scale.value})`, transition: moving.value ? 'none' : undefined } : pull.value ? { transform: `translateX(${pull.value}px)`, transition: pulling.value ? 'none' : undefined } : undefined)
 function onKey(event: KeyboardEvent) { if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !openConfirmation() && !(event.target instanceof Element && event.target.closest('.pop'))) go(event.key === 'ArrowLeft' ? -1 : 1) }
 onMounted(() => { if (typeof document !== 'undefined') document.addEventListener('keydown', onKey) })
 onBeforeUnmount(() => { if (typeof document !== 'undefined') document.removeEventListener('keydown', onKey) })
@@ -82,10 +98,11 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
 <template>
   <ModalSheet v-if="garment" :title="garment.name" wide bare full @close="emit('close')">
     <view class="view">
-      <view class="photo" v-on="on" @click="tapPhoto">
-        <view :key="shown" class="photo-piece" :style="pull ? { transform: `translateX(${pull}px)`, transition: pulling ? 'none' : undefined } : undefined"><GarmentImage :garment="garment" /></view>
+      <view ref="photo" class="photo daylight" :class="{ zoomed }" v-on="touch" @click="tapPhoto" @mousemove="point">
+        <view :key="shown" class="photo-piece" :style="placed"><GarmentImage :garment="garment" /></view>
         <text v-if="garment.availability !== 'ready' && !piece" class="photo-tag">{{ garment.availability === 'laundry' ? '洗护中' : '已收起' }}</text>
         <text v-if="place >= 0 && list.length > 1" class="photo-count">{{ place + 1 }}/{{ list.length }}</text>
+        <button v-if="garment.mediaId" class="zoom" :aria-label="zoomed ? '缩小' : '放大'" @click.stop="zoom.toggle()"><AppIcon :name="zoomed ? 'zoomOut' : 'zoomIn'" /></button>
         <view v-if="burst" :key="burst" class="burst"><AppIcon name="heartFull" :size="88" tone="brand" /></view>
         <template v-if="list.length > 1"><button class="step before" aria-label="上一件" :disabled="!can(-1)" @click.stop="go(-1)"><AppIcon name="back" :tone="can(-1) ? 'ink' : 'faint'" /></button><button class="step after" aria-label="下一件" :disabled="!can(1)" @click.stop="go(1)"><AppIcon name="right" :tone="can(1) ? 'ink' : 'faint'" /></button></template>
       </view>
@@ -120,10 +137,12 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
 .view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; padding: 14px 0 4px; }
 .photo { position: relative; height: 480px; background: var(--tile); border-radius: 8px; overflow: hidden; touch-action: pan-y; }
 .photo-piece { width: 100%; height: 100%; padding: 20px; transition: transform .2s cubic-bezier(.2, 0, 0, 1); animation: appear .2s; }
-.photo-tag { position: absolute; left: 0; bottom: 0; padding: 2px 12px; background: #000000a6; color: var(--white); font-size: 13px; border-radius: 0 8px 0 0; }
-.photo-count { position: absolute; right: 12px; bottom: 12px; padding: 0 8px; background: #000000a6; color: var(--white); font-size: 12px; line-height: 20px; border-radius: 10px; }
+.photo-tag { position: absolute; left: 0; bottom: 0; padding: 2px 12px; background: #000000a6; color: #fff; font-size: 13px; border-radius: 0 8px 0 0; }
+.photo-count { position: absolute; right: 12px; bottom: 12px; padding: 0 8px; background: #000000a6; color: #fff; font-size: 12px; line-height: 20px; border-radius: 10px; }
 .step { position: absolute; top: 50%; width: 40px; height: 40px; margin-top: -20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #ffffffe6; }
 .before { left: 10px; } .after { right: 10px; }
+.photo.zoomed { touch-action: none; }
+.zoom { position: absolute; right: 10px; top: 10px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #ffffffe6; } .zoom:active { opacity: .6; }
 .burst { position: absolute; left: 50%; top: 50%; margin: -44px; pointer-events: none; animation: burst .7s forwards; }
 @keyframes burst { 0% { transform: scale(.3); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
 .words { min-width: 0; padding-right: 20px; }
@@ -142,6 +161,7 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
   .view { display: block; margin: -8px -16px 0; padding: 0; }
   .photo { height: min(116vw, 58vh); border-radius: 0; } .photo-piece { padding: calc(44px + env(safe-area-inset-top)) 28px 22px; }
   .step { display: none; }
+  .zoom { right: 4px; top: calc(4px + env(safe-area-inset-top)); width: 44px; height: 44px; background: none; }
   .words { padding: 14px 16px 8px; } .name-row { padding-right: 0; } .view-name { font-size: 20px; } .like { margin-right: -10px; }
   .numbers { margin-top: 12px; } .facts { margin-top: 14px; }
   .tools { gap: 0; margin-right: 4px; } .tool { min-width: 44px; }

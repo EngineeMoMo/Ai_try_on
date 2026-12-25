@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core'
-import { addPhotos, button as buttonOn, closeSheet, field as fieldOn, nav, reload, sheet, started, worn } from './app'
+import { addPhotos, button as buttonOn, closeSheet, field as fieldOn, nav, reload, reopen, sheet, started, worn } from './app'
 import { solidPng } from './png'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -128,7 +128,7 @@ describe('搭配（示例衣橱）', () => {
 
 describe('搭配（用自己的照片）', () => {
   it('导入两张照片，把其中一件批量改成下装，两件都能穿上', async () => {
-    await page.goto(BASE)
+    await reopen(page, BASE)
     await page.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase('yixu-media-v1') })
     await reload(page)
     await started(page)

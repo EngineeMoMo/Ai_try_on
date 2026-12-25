@@ -70,13 +70,13 @@ defineExpose({ close: () => close() })
       <view v-if="!bare" class="modal-heading" @touchstart="dragStart" @touchmove="dragMove" @touchend="dragEnd" @touchcancel="dragEnd"><text class="modal-title">{{ title }}</text><slot name="heading" /><button v-if="!locked" class="icon-button" aria-label="关闭" @click="close()"><AppIcon name="close" /></button></view>
       <view class="modal-content"><slot /></view>
       <view v-if="$slots.footer" class="modal-footer"><slot name="footer" /></view>
-      <button v-if="bare" class="icon-button modal-close" aria-label="关闭" @click="close()"><view class="close-wide"><AppIcon name="close" /></view><view class="close-phone"><AppIcon name="back" /></view></button>
+      <button v-if="bare" class="icon-button modal-close" aria-label="关闭" @click="close()"><view class="close-wide"><AppIcon name="close" /></view><view class="close-phone daylight"><AppIcon name="back" /></view></button>
     </view>
   </view>
 </template>
 <style scoped>
 .modal-close { position: absolute; right: 8px; top: 8px; z-index: 3; }
-.modal-close:hover { background: #00000010; }
+.modal-close:hover { background: var(--press); }
 .close-wide { display: flex; } .close-phone { display: none; }
 @media (max-width: 760px) {
   .modal.full { height: 100%; max-height: none; border-radius: 0; animation-name: page-in; }

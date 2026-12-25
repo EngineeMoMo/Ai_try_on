@@ -6,23 +6,51 @@ import { PALETTE } from '../src/styles/palette'
 const SRC = fileURLToPath(new URL('../src/', import.meta.url))
 const read = (file: string) => readFileSync(SRC + file, 'utf8')
 const sources = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map((file) => file.replaceAll('\\', '/')).filter((file) => /\.(vue|ts|css)$/.test(file))
-const tokens = new Map([...read('styles/tokens.css').matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1]!, m[2]!.toUpperCase()]))
+/** tokens.css names every colour for the day, then for the night; at night what lies over the page is lighter, and clothes keep a sheet of the day. */
+const [daySheet, nightSheet] = read('styles/tokens.css').split('@media (prefers-color-scheme: dark)') as [string, string]
+const part = (text: string, selector: string) => { const at = text.indexOf(selector); if (at < 0) throw new Error(`tokens.css 里没有 ${selector}`); return text.slice(at, text.indexOf('}', at)) }
+const colours = (text: string) => new Map([...text.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})(?![0-9a-f])/gi)].map((m) => [m[1]!, m[2]!.toUpperCase()]))
+const said = (text: string) => new Map([...text.matchAll(/--([a-z-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]))
+const tokens = colours(part(daySheet, 'page, :root')), night = colours(part(nightSheet, 'page, :root')), raised = new Map([...night, ...colours(part(nightSheet, '.raised'))])
 
 const channel = (value: number) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
 const luminance = (hex: string) => [1, 3, 5].map((at) => channel(Number.parseInt(hex.slice(at, at + 2), 16))).reduce((sum, c, at) => sum + c * [0.2126, 0.7152, 0.0722][at]!, 0)
-const contrast = (a: string, b: string) => { const [light, dark] = [luminance(tokens.get(a)!), luminance(tokens.get(b)!)].sort((x, y) => y - x) as [number, number]; return (light + 0.05) / (dark + 0.05) }
+const contrast = (a: string, b: string, set = tokens) => { const [light, dark] = [luminance(set.get(a)!), luminance(set.get(b)!)].sort((x, y) => y - x) as [number, number]; return (light + 0.05) / (dark + 0.05) }
+
+const PAIRS = [['ink', 'white'], ['ink', 'tile'], ['ink', 'fill'], ['ink', 'page'], ['white', 'ink'], ['white', 'ink-hover'], ['ink', 'fill-hover'], ['muted', 'white'], ['muted', 'tile'], ['muted', 'fill'], ['muted', 'page'], ['hint', 'white'], ['hint', 'tile'], ['hint', 'fill'], ['brand', 'white'], ['brand', 'tile'], ['white', 'brand'], ['brand-deep', 'fill'], ['success', 'white'], ['ok-ink', 'ok-soft'], ['warn-ink', 'warn-soft'], ['ink', 'error-soft'], ['error-ink', 'error-soft']] as const
 
 describe('一套颜色', () => {
   it('图标和控件用的颜色，与样式表里的一致', () => {
     for (const [name, value] of Object.entries(PALETTE)) expect(tokens.get(name), name).toBe(value.toUpperCase())
   })
   it('文字和底色的对比都够（WCAG AA，4.5 : 1）', () => {
-    const pairs = [['ink', 'white'], ['ink', 'tile'], ['ink', 'fill'], ['ink', 'page'], ['white', 'ink'], ['muted', 'white'], ['muted', 'tile'], ['muted', 'fill'], ['muted', 'page'], ['brand', 'white'], ['brand', 'tile'], ['white', 'brand'], ['success', 'white'], ['warn-ink', 'warn-soft'], ['ink', 'error-soft']] as const
-    for (const [text, ground] of pairs) expect(contrast(text, ground), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    for (const [text, ground] of PAIRS) expect(contrast(text, ground), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+  })
+  it('深色模式下对比也够：页面上，以及盖在页面上的窗口和菜单里', () => {
+    for (const [name, set] of [['页面', night], ['窗口', raised]] as const) for (const [text, ground] of PAIRS) expect(contrast(text, ground, set), `${name}：${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+  })
+  it('深色模式给每种颜色都定了值；放衣服的地方保持白天的颜色', () => {
+    const day = said(part(daySheet, 'page, :root')), dark = said(part(nightSheet, 'page, :root')), sheet = said(part(nightSheet, '.daylight'))
+    const named = [...day.keys()].filter((name) => /^#|^0 /.test(day.get(name)!))
+    expect(named.length).toBeGreaterThan(25)
+    for (const name of named) { expect(dark.has(name), `深色没有 ${name}`).toBe(true); expect(sheet.get(name), `白天的 ${name}`).toBe(day.get(name)) }
+    expect(dark.get('color-scheme') ?? part(nightSheet, 'page, :root')).toContain('dark')
+  })
+  it('深色模式只在浏览器里：App 的状态栏和系统对话框不跟着变，页面也保持浅色', () => {
+    expect(daySheet.trimEnd().endsWith('/* #ifdef H5 */')).toBe(true); expect(nightSheet.trimEnd().endsWith('/* #endif */')).toBe(true)
   })
   it('用到的样式变量都有定义', () => {
     const known = new Set(sources.flatMap((file) => [...read(file).matchAll(/--([a-z-]+)'?:/g)].map((m) => m[1]!)))
     for (const file of sources) expect([...read(file).matchAll(/var\(--([a-z-]+)\)/g)].map((m) => m[1]!).filter((name) => !known.has(name)), file).toEqual([])
+  })
+  it('颜色只写在 tokens.css 里：样式里不再有写死的灰色，深色模式才换得全', () => {
+    const fixed = /(?:color|background|border[a-z-]*|box-shadow|outline):[^;}]*#[0-9a-f]{3,8}\b[^;}]*/gi
+    /* What stays the same by day and by night: writing and veils laid over a photo, the sheet under a cut-out, the signs of the shops. */
+    const allowed = /#fff\b|#000000a6|#ffffffe6|#ffffffb3|#ffffff24|#00000030|#0000001f|#00000080|#e4e4e4|#D71A12|#DB0030|#232F3E|#C74300/i
+    for (const file of sources.filter((name) => name !== 'styles/tokens.css' && !name.endsWith('.ts'))) expect((read(file).match(fixed) ?? []).filter((rule) => !allowed.test(rule)), file).toEqual([])
+  })
+  it('图标是镂空的，颜色跟着所在的地方走', () => {
+    expect(read('components/AppIcon.vue')).toContain('var(--${tone})'); expect(read('styles/app.css')).toMatch(/\.app-icon \{[^}]*mask: var\(--icon\)/)
   })
   it('旧版的颜色没有残留', () => {
     for (const file of sources) expect(read(file).match(/#(172337|287565|344b9b|566479|a9374b|e3e8ef|e6ebf8|f8fafc|16243a|1d2f57|2b6e54|53627a|6b4a08|8794a8|b3293d|dfe5ea|e4eaf3|e9b73b|eef2f5|fbf3dd)\b/gi), file).toBeNull()

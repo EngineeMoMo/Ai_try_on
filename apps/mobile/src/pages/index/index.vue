@@ -78,10 +78,16 @@ function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'tod
     </view>
     <view class="workspace">
       <view v-if="!network.online" class="offline-banner" role="status"><text>{{ OFFLINE_TEXT }}</text></view>
-      <view v-if="pwa.update" class="update-banner" role="status"><text>有新版本</text><button @click="loadUpdate()">刷新</button></view>
-      <view v-if="wardrobe.ui.demo" class="demo-banner"><text>这是示例衣橱，改动不会保存</text><button @click="wardrobe.endDemo()">退出示例</button></view>
+      <view v-if="pwa.update" class="update-banner" role="status"><text>有新版本</text><button class="reach" @click="loadUpdate()">刷新</button></view>
+      <view v-if="wardrobe.ui.demo" class="demo-banner"><text>这是示例衣橱，改动不会保存</text><button class="reach" @click="wardrobe.endDemo()">退出示例</button></view>
       <view class="main">
-        <view v-if="!wardrobe.ui.initialized" class="loading">正在打开衣橱…</view>
+        <view v-if="!wardrobe.ui.initialized" class="opening" role="status" aria-busy="true" aria-label="正在打开衣橱">
+          <view class="opening-bar"><view class="bone opening-title" /></view>
+          <view class="opening-grid">
+            <view class="bone opening-look" />
+            <view class="opening-pieces"><view v-for="n in 3" :key="n" class="opening-piece"><view class="bone opening-thumb" /><view class="opening-words"><view class="bone opening-line" /><view class="bone opening-line short" /></view></view></view>
+          </view>
+        </view>
         <view v-else-if="wardrobe.ui.loadingError" class="notice error first-notice">{{ wardrobe.ui.loadingError }}</view>
         <template v-else>
           <view v-if="wardrobe.ui.notice" class="notice warning first-notice">{{ wardrobe.ui.notice }}</view>
@@ -110,6 +116,21 @@ function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'tod
 </template>
 <style scoped>
 .first-notice { margin-top: 16px; }
+/* While the wardrobe is being read: grey blocks where the first page is about to stand, so nothing jumps when it comes. */
+.bone { background: var(--tile); border-radius: 6px; }
+.opening-bar { display: flex; align-items: center; min-height: var(--bar); }
+.opening-title { width: 148px; height: 28px; }
+.opening-grid { display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); gap: 0 36px; align-items: start; padding-top: 50px; }
+.opening-look { aspect-ratio: 1.12; border-radius: 12px; }
+.opening-piece { display: flex; align-items: center; gap: 14px; padding: 6px 0; }
+.opening-thumb { width: 54px; height: 64px; flex-shrink: 0; }
+.opening-line { width: 120px; height: 14px; border-radius: 4px; } .opening-line.short { width: 56px; margin-top: 10px; }
+@media (max-width: 1000px) { .opening-grid { gap: 0 24px; } }
+@media (max-width: 760px) {
+  .opening-bar { padding-top: env(safe-area-inset-top); } .opening-title { width: 112px; height: 22px; }
+  .opening-grid { display: block; padding-top: 44px; } .opening-look { margin-right: 18px; }
+  .opening-pieces { display: flex; gap: 8px; margin-top: 16px; } .opening-piece { padding: 0; } .opening-thumb { width: 72px; height: 92px; } .opening-words { display: none; }
+}
 .brand-small { display: none; }
 @media (max-width: 1180px) { .brand-wide { display: none; } .brand-small { display: block; } }
 </style>

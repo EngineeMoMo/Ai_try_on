@@ -80,7 +80,7 @@ const removeAccount = async () => {
       <view class="field"><text class="field-label">用户名</text><input v-model="username" class="field-input" maxlength="64" autocomplete="username" aria-label="账号用户名" /></view>
       <view class="field"><text class="field-label">密码</text><input v-model="password" :placeholder="mode === 'register' ? '至少 10 个字符' : ''" class="field-input" password maxlength="256" autocomplete="current-password" aria-label="账号密码" @confirm="mode === 'login' ? signIn() : signUp()" /></view>
       <view v-if="mode === 'register' && config.registration === 'invite'" class="field"><text class="field-label">邀请码</text><input v-model="invite" class="field-input" maxlength="64" aria-label="邀请码" /></view>
-      <label v-if="mode === 'login'" class="remember"><checkbox color="#1A1A1A" :checked="remember" @click="remember = !remember" />保持登录</label>
+      <label v-if="mode === 'login'" class="remember"><checkbox color="var(--ink)" :checked="remember" @click="remember = !remember" />保持登录</label>
       <button class="primary" :disabled="busy || !username || !password" @click="mode === 'login' ? signIn() : signUp()">{{ busy ? '处理中' : mode === 'login' ? '登录' : '注册并登录' }}</button>
       <text v-if="config.registration === 'closed'" class="small muted note">不开放注册，账号由管理员创建</text>
       <button v-if="mode === 'login'" class="text-button small" :disabled="busy" @click="mode = 'reset'">忘记密码</button>

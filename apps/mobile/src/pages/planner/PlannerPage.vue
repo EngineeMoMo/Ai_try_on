@@ -60,7 +60,7 @@ const removeOutfit = (outfit: Outfit) => run(() => { offerUndo(`已删除「${ou
   <view class="calendar">
     <view class="calendar-bar">
       <text class="section-title">{{ heading }}</text>
-      <view class="chips views" role="group" aria-label="看一周还是一个月"><button class="chip" :class="{ selected: view === 'week' }" :aria-pressed="view === 'week'" @click="look('week')">周</button><button class="chip" :class="{ selected: view === 'month' }" :aria-pressed="view === 'month'" @click="look('month')">月</button></view>
+      <view class="chips views" role="group" aria-label="看一周还是一个月"><button class="chip reach" :class="{ selected: view === 'week' }" :aria-pressed="view === 'week'" @click="look('week')">周</button><button class="chip reach" :class="{ selected: view === 'month' }" :aria-pressed="view === 'month'" @click="look('month')">月</button></view>
       <button class="icon-button" :aria-label="view === 'week' ? '上一周' : '上个月'" @click="turn(-1)"><AppIcon name="back" :size="20" /></button>
       <button class="icon-button" :aria-label="view === 'week' ? '下一周' : '下个月'" @click="turn(1)"><AppIcon name="right" :size="20" /></button>
     </view>
@@ -90,7 +90,7 @@ const removeOutfit = (outfit: Outfit) => run(() => { offerUndo(`已删除「${ou
     <view class="section-heading"><text class="section-title">我的搭配</text></view>
     <view class="saved-grid"><view v-for="o in data.outfits" :key="o.id" class="saved-look">
       <button class="saved-open" :aria-label="`打开${o.name}`" @click="emit('studio', o.id)"><OutfitBoard :garment-ids="o.garmentIds" compact /></button>
-      <view class="saved-caption"><view class="saved-text"><text class="saved-name">{{ o.name }}</text><text class="small muted">{{ o.occasion }}</text></view><button class="secondary small" :aria-label="`安排${o.name}`" @click="emit('schedule', o.id, selected)">安排</button><PopMenu :label="`${o.name}，更多`" up :items="[{ id: 'open', label: '去搭配', icon: 'shirt' }, { id: 'delete', label: '删除', icon: 'delete', danger: true }]" @pick="$event === 'open' ? emit('studio', o.id) : removeOutfit(o)" /></view>
+      <view class="saved-caption"><view class="saved-text"><text class="saved-name">{{ o.name }}</text><text class="small muted">{{ o.occasion }}</text></view><button class="secondary small reach" :aria-label="`安排${o.name}`" @click="emit('schedule', o.id, selected)">安排</button><PopMenu :label="`${o.name}，更多`" up :items="[{ id: 'open', label: '去搭配', icon: 'shirt' }, { id: 'delete', label: '删除', icon: 'delete', danger: true }]" @pick="$event === 'open' ? emit('studio', o.id) : removeOutfit(o)" /></view>
     </view></view>
   </template>
 </template>

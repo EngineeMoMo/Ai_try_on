@@ -1,21 +1,40 @@
 /*
  * Black, white and grey, so that the clothes are the only colourful thing on the screen and their colours can be judged.
  * The one red of the logo's hook marks what is liked, what is today, and what takes something away. Nothing else is red.
+ *
+ * Every colour of the app is named here, once for the day and once for the night. The names say what a colour is on a light page:
+ * at night `--white` is the dark page and `--ink` the light writing on it, and whatever is built from the two turns around by itself.
  */
 page, :root {
+  color-scheme: light;
   --ink: #1a1a1a;
+  --ink-hover: #383838;
   --muted: #666666;
+  --hint: #6b6b6b;
   --faint: #999999;
+  --ring: #767676;
   --line: #ebebeb;
+  --rule: #dcdcdc;
   --tile: #f6f6f6;
   --fill: #efefef;
+  --fill-hover: #e6e6e6;
+  --track: #e2e2e2;
   --page: #f3f3f3;
   --white: #ffffff;
   --brand: #d9291c;
+  --brand-deep: #b81f14;
   --success: #1a7f4b;
+  --ok-ink: #14603a;
+  --ok-soft: #e3f3ea;
   --warn-ink: #7a4b00;
   --warn-soft: #fff5e0;
+  --error-ink: #a51d12;
   --error-soft: #fdefed;
+  --toast: #2b2b2bf2;
+  --wash: #ffffff26;
+  --press: #00000010;
+  --swatch-edge: #0000002e;
+  --shadow: 0 6px 24px #00000026, 0 0 0 1px #0000000a;
   --edge: 40px;
   --bar: 76px;
   color: var(--ink);
@@ -24,3 +43,88 @@ page, :root {
   font-size: 15px;
   line-height: 1.5;
 }
+
+/* The night follows the device. Only in the browser: the App's own frame (status bar, native dialogs) stays light, and so does its page. */
+/* #ifdef H5 */
+@media (prefers-color-scheme: dark) {
+  page, :root {
+    color-scheme: dark;
+    --ink: #ececec;
+    --ink-hover: #ffffff;
+    --muted: #b0b0b0;
+    --hint: #a6a6a6;
+    --faint: #757575;
+    --ring: #8c8c8c;
+    --line: #2c2c2c;
+    --rule: #3d3d3d;
+    --tile: #252525;
+    --fill: #303030;
+    --fill-hover: #3b3b3b;
+    --track: #3d3d3d;
+    --page: #111111;
+    --white: #191919;
+    --brand: #fb6558;
+    --brand-deep: #ff8a7e;
+    --success: #4cc38a;
+    --ok-ink: #7ad3a3;
+    --ok-soft: #12301f;
+    --warn-ink: #f2c879;
+    --warn-soft: #33270d;
+    --error-ink: #ffaaa2;
+    --error-soft: #3a1714;
+    --toast: #3d3d3df2;
+    --wash: #0000001f;
+    --press: #ffffff1a;
+    --swatch-edge: #ffffff3d;
+    --shadow: 0 8px 28px #00000099, 0 0 0 1px #ffffff14;
+  }
+  /* What lies over the page is told from it by being a little lighter: a shadow does not show in the dark. */
+  .raised, .modal, uni-modal .uni-modal, .uni-picker-container .uni-picker-custom {
+    --white: #232323;
+    --tile: #2e2e2e;
+    --fill: #393939;
+    --fill-hover: #444444;
+    --line: #383838;
+    --rule: #464646;
+    --track: #464646;
+  }
+  /*
+   * Clothes keep lying on a light sheet at night: a black coat cannot be seen on a dark one, and a photo is laid on its sheet
+   * by multiplying. Whatever stands on such a sheet (a tag, an arrow, a word) is drawn as by day.
+   */
+  .daylight {
+    color-scheme: light;
+    --ink: #1a1a1a;
+    --ink-hover: #383838;
+    --muted: #666666;
+    --hint: #6b6b6b;
+    --faint: #999999;
+    --ring: #767676;
+    --line: #ebebeb;
+    --rule: #dcdcdc;
+    --tile: #f6f6f6;
+    --fill: #efefef;
+    --fill-hover: #e6e6e6;
+    --track: #e2e2e2;
+    --page: #f3f3f3;
+    --white: #ffffff;
+    --brand: #d9291c;
+    --brand-deep: #b81f14;
+    --success: #1a7f4b;
+    --ok-ink: #14603a;
+    --ok-soft: #e3f3ea;
+    --warn-ink: #7a4b00;
+    --warn-soft: #fff5e0;
+    --error-ink: #a51d12;
+    --error-soft: #fdefed;
+    --toast: #2b2b2bf2;
+    --wash: #ffffff26;
+    --press: #00000010;
+    --swatch-edge: #0000002e;
+    --shadow: 0 6px 24px #00000026, 0 0 0 1px #0000000a;
+    color: var(--ink);
+  }
+  /* A light sheet that is itself a button: its dark frame for the keyboard is drawn inside it, outside it would stand on the dark page unseen. */
+  .daylight:focus-visible { outline-offset: -2px; }
+}
+/* #endif */

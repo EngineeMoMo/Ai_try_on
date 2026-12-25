@@ -71,7 +71,7 @@ async function start(camera: boolean) { const id = await addPhotos(collection.va
 <template>
   <PageBar v-if="selecting" :title="`已选 ${selection.length} 件`"><template #actions><button class="text-button" @click="selection = all ? [] : visible.map((g) => g.id)">{{ all ? '全不选' : '全选' }}</button><button class="text-button" @click="stopSelecting">取消</button></template></PageBar>
   <PageBar v-else title="衣橱" quiet>
-    <view class="search-field"><AppIcon name="search" :size="20" tone="faint" /><input v-model="query" :placeholder="`搜索 ${counts[collection]} 件衣服`" aria-label="搜索衣橱" /><button v-if="query" class="search-clear" aria-label="清空搜索" @click="query = ''"><AppIcon name="close" :size="18" tone="faint" /></button></view>
+    <view class="search-field"><AppIcon name="search" :size="20" tone="faint" /><input v-model="query" :placeholder="`搜索 ${counts[collection]} 件衣服`" aria-label="搜索衣橱" /><button v-if="query" class="search-clear reach" aria-label="清空搜索" @click="query = ''"><AppIcon name="close" :size="18" tone="faint" /></button></view>
     <template #actions><AddMenu wide :collection="collection" @added="emit('added', $event)" /></template>
   </PageBar>
   <view v-if="!selecting" class="tabs"><button class="tab" :class="{ active: !showStats && collection === 'owned' }" :aria-pressed="!showStats && collection === 'owned'" @click="show('owned')">已有<text class="count">{{ counts.owned }}</text></button><button class="tab" :class="{ active: !showStats && collection === 'wishlist' }" :aria-pressed="!showStats && collection === 'wishlist'" @click="show('wishlist')">想买<text class="count">{{ counts.wishlist }}</text></button><button class="tab" :class="{ active: showStats }" :aria-pressed="showStats" @click="showStats = true">统计</button></view>
@@ -79,8 +79,8 @@ async function start(camera: boolean) { const id = await addPhotos(collection.va
   <template v-else>
     <view v-if="counts[collection]" class="finder" :class="{ selecting }">
       <view class="chips plain one-line kinds" role="group" aria-label="类别"><button class="chip" :class="{ selected: category === 'all' }" :aria-pressed="category === 'all'" @click="category = 'all'">全部</button><button v-for="cat in CATEGORIES" :key="cat.id" class="chip" :class="{ selected: category === cat.id }" :aria-pressed="category === cat.id" @click="category = cat.id">{{ cat.label }}</button></view>
-      <button class="finder-button" :aria-label="filters ? `筛选，已选 ${filters} 项` : '筛选'" @click="filterOpen = true"><AppIcon name="filter" :size="18" /><text>筛选</text><text v-if="filters" class="finder-count">{{ filters }}</text></button>
-      <button v-if="!selecting" class="finder-button" @click="select()">选择</button>
+      <button class="finder-button reach" :aria-label="filters ? `筛选，已选 ${filters} 项` : '筛选'" @click="filterOpen = true"><AppIcon name="filter" :size="18" /><text>筛选</text><text v-if="filters" class="finder-count">{{ filters }}</text></button>
+      <button v-if="!selecting" class="finder-button reach" @click="select()">选择</button>
     </view>
     <view v-if="filters" class="chips active-filters" role="group" aria-label="正在筛选"><button v-if="state" class="chip" :aria-label="`去掉“${STATES.find((s) => s.id === state)!.label}”`" @click="state = ''">{{ STATES.find((s) => s.id === state)!.label }}<AppIcon name="close" :size="14" tone="muted" /></button><button v-for="t in activeTags" :key="t" class="chip" :aria-label="`去掉“${t}”`" @click="toggleTag(t)">{{ t }}<AppIcon name="close" :size="14" tone="muted" /></button></view>
     <view v-if="visible.length" class="garment-grid"><GarmentCard v-for="g in shown" :key="g.id" :garment="g" :selected="selection.includes(g.id)" :selectable="selecting" @open="open(g.id)" @hold="select(g.id)" @favorite="wardrobe.favorite(g.id)" /></view>
@@ -90,7 +90,7 @@ async function start(camera: boolean) { const id = await addPhotos(collection.va
     <view v-else-if="!visible.length" class="empty"><view class="empty-icon"><AppIcon name="hanger" :size="48" tone="faint" /></view><text class="empty-title">衣橱还是空的</text><text class="empty-copy">先放几件常穿的，类别和颜色可以以后再补。</text><view class="actions"><button class="primary" :disabled="adding.busy" @click="start(false)">从相册选</button><button class="secondary" :disabled="adding.busy" @click="start(true)">拍照</button><button v-if="!wardrobe.ui.demo" class="text-button" @click="wardrobe.beginDemo()">看看示例</button></view></view>
     <text v-if="visible.length && visible.length === shown.length && !wardrobe.ui.demo" class="stored-here">衣服和照片只存在这台设备上，记得定期备份</text>
   </template>
-  <view v-if="selecting" class="select-bar" role="group" aria-label="对选中的衣服">
+  <view v-if="selecting" class="select-bar raised" role="group" aria-label="对选中的衣服">
     <button class="select-tool" :disabled="!selection.length" @click="emit('studio', selection)"><AppIcon name="shirt" :size="22" :tone="selection.length ? 'ink' : 'faint'" /><text>去搭配</text></button>
     <button class="select-tool" :disabled="!selection.length" @click="emit('compose', selection)"><AppIcon name="plus" :size="22" :tone="selection.length ? 'ink' : 'faint'" /><text>存为搭配</text></button>
     <button class="select-tool" :disabled="!selection.length" @click="batchOpen = true"><AppIcon name="edit" :size="22" :tone="selection.length ? 'ink' : 'faint'" /><text>批量修改</text></button>
@@ -115,9 +115,9 @@ async function start(camera: boolean) { const id = await addPhotos(collection.va
 .active-filters { margin: -4px 0 14px; } .active-filters .chip { min-height: 30px; padding: 0 8px 0 10px; font-size: 13px; }
 .stored-here { display: block; margin-top: 40px; text-align: center; font-size: 12px; color: var(--muted); }
 .tag-head { display: flex; justify-content: space-between; align-items: center; } .tag-head .field-label { margin: 0; }
-.select-bar { position: fixed; left: 50%; bottom: 24px; z-index: 40; display: flex; gap: 4px; padding: 6px; transform: translateX(-50%); background: var(--white); border-radius: 12px; box-shadow: 0 6px 24px #00000026, 0 0 0 1px #0000000a; }
+.select-bar { position: fixed; left: 50%; bottom: 24px; z-index: 40; display: flex; gap: 4px; padding: 6px; transform: translateX(-50%); background: var(--white); border-radius: 12px; box-shadow: var(--shadow); }
 .select-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 84px; height: 54px; border-radius: 8px; font-size: 12px; line-height: 1.3; }
-.select-tool:hover { background: var(--tile); } .select-tool:active { opacity: .6; } .select-tool[disabled][disabled]:not([type]) { opacity: 1; color: #6b6b6b; }
+.select-tool:hover { background: var(--tile); } .select-tool:active { opacity: .6; } .select-tool[disabled][disabled]:not([type]) { opacity: 1; color: var(--hint); }
 @media (max-width: 760px) {
   .finder { margin: 0 -16px 6px; padding: 0 16px 0 0; min-height: 42px; top: calc(var(--bar) + env(safe-area-inset-top)); }
   .kinds { margin: 0; padding: 0 0 0 16px; }

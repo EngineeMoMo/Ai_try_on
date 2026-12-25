@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
   <title>衣序管理后台</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="admin.css">
 </head>
 <body>
   <header class="top">
-    <img src="wordmark.svg" alt="衣序" width="57" height="30">
+    <picture><source srcset="wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="wordmark.svg" alt="衣序" width="57" height="30"></picture>
     <strong>管理后台</strong>
     <span id="who" class="muted"></span>
     <button id="logout" class="link" hidden>退出登录</button>

@@ -96,6 +96,60 @@ describe('手指', () => {
     await page.context().close()
   })
 
+  it('一件衣服：两指张开放大照片，页面本身不变大；放大时一指是拖着看，不换下一件；放大镜按钮放大和复原', async () => {
+    const page = await open(); await nav(page, '衣橱')
+    const list = await names(page), photo = page.locator('.modal .photo'), zoom = page.locator('.modal .zoom'), shown = () => page.locator('.view-name').innerText()
+    const size = () => page.locator('.modal .photo-piece').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)
+    await card(page, 0).tap(); await still(page)
+    const box = (await photo.boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2, finger = fingers.get(page)!
+    const two = (type: string, apart: number) => finger.send('Input.dispatchTouchEvent', { type: type as 'touchMove', touchPoints: [{ x: x - apart, y, id: 0 }, { x: x + apart, y, id: 1 }] })
+    await two('touchStart', 30)
+    for (const apart of [45, 60, 75, 90]) { await two('touchMove', apart); await page.waitForTimeout(12) }
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect.poll(size).toBeCloseTo(3, 1)
+    expect(await zoom.getAttribute('aria-label')).toBe('缩小')
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1)
+    await touch(page, photo, { x: -150 })
+    expect(await shown()).toBe(list[0]); expect(await size()).toBeCloseTo(3, 1)
+    await zoom.tap(); await expect.poll(size).toBe(1)
+    expect(await zoom.getAttribute('aria-label')).toBe('放大')
+    await touch(page, photo, { x: -150 }); await expect.poll(shown).toBe(list[1]) // Whole again, a swipe goes to the next piece.
+    await zoom.tap(); await expect.poll(size).toBe(2.5)
+    await page.context().close()
+  })
+  it('打开时先是灰色的占位块，就在页面要出现的地方；衣橱读好以后换成页面', async () => {
+    const context = await browser.newContext(PHONE), page = await context.newPage()
+    page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
+    // The wardrobe is read too quickly to see anything; here its first step takes a second and a half.
+    await page.addInitScript(() => { const real = navigator.locks.request.bind(navigator.locks) as (...args: unknown[]) => Promise<unknown>; (navigator.locks as { request: unknown }).request = (...args: unknown[]) => new Promise((resolve) => setTimeout(resolve, 1500)).then(() => real(...args)) })
+    await page.goto(server.base)
+    const opening = page.locator('.opening'); await opening.waitFor()
+    expect(await opening.getAttribute('aria-label')).toBe('正在打开衣橱'); expect(await opening.locator('.bone').count()).toBeGreaterThan(3)
+    const block = (await opening.locator('.opening-look').boundingBox())!
+    await started(page); expect(await opening.count()).toBe(0)
+    const board = (await page.locator('.today-look .outfit-board').first().boundingBox())!
+    for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(board[side] - block[side]), side).toBeLessThan(3)
+    await context.close()
+  })
+  it('小按钮看着小，按起来有一指宽（44 像素）', async () => {
+    const page = await open()
+    /** How high the part of the screen is that presses it, measured through its middle. */
+    const pressed = (on: Locator) => on.evaluate((el) => {
+      const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2, hit = (dy: number) => { const at = document.elementFromPoint(x, y + dy); return !!at && (at === el || el.contains(at)) }
+      let up = 0, down = 0; while (up < 40 && hit(-(up + 1))) up++; while (down < 40 && hit(down + 1)) down++
+      return { looks: Math.round(box.height), pressed: up + down + 1 }
+    })
+    const exit = await pressed(button(page, '退出示例')); expect(exit.looks).toBe(28); expect(exit.pressed).toBeGreaterThanOrEqual(44)
+    expect((await pressed(page.locator('.context-chip').first())).pressed).toBeGreaterThanOrEqual(44)
+    await page.locator('.to-plan').tap(); await page.locator('.day').first().waitFor(); await still(page)
+    for (const small of [page.locator('.views .chip').first(), page.locator('.plan-actions uni-button').first(), page.locator('.saved-caption .secondary').first(), page.locator('.saved-caption .icon-button').first()]) {
+      await small.scrollIntoViewIfNeeded(); const now = await pressed(small); expect(now.looks).toBeLessThan(44); expect(now.pressed).toBeGreaterThanOrEqual(44)
+    }
+    await nav(page, '衣橱'); await card(page, 0).waitFor()
+    const heart = page.locator('.card-heart.liked').first(), size = (await heart.boundingBox())!
+    expect(Math.round(size.width)).toBe(44); expect(Math.round(size.height)).toBe(44)
+    await page.context().close()
+  })
   it('弹出的一页：从顶上往下拉就关上，拉一点会弹回去；写过东西会先问', async () => {
     const page = await open(PHONE, (one) => openWardrobe(one, server.base, [{ name: '针织衫' }, { name: '牛仔裤', category: 'bottoms' }]))
     await nav(page, '衣橱')

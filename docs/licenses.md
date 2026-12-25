@@ -36,7 +36,7 @@
 ### 项目自带素材
 - **28 件内置款式**（`apps/mobile/src/static/catalog/*.webp`）：由 `tools/assets/create-catalogue.py` 用几何图形、布纹和光影计算画出来，没有用任何照片、商品图、品牌图案或 AI 生成图。衣领、毛线帽和两个包上的标志是衣序自己的。官网 `site/assets/garments/*.webp` 是同一批图的副本。
 - **标志**（`apps/mobile/src/static/brand/*.svg`）：本项目自己画的，没有用任何字体的字形。各种尺寸的应用图标由 `tools/assets/create-icons.mjs` 从同一张图生成。早先的 `tools/assets/create-pwa-icons.py` 已经不用。
-- **界面图标**（`apps/mobile/src/components/icons.ts`）：大部分取自腾讯的 [TDesign 图标](https://github.com/Tencent/tdesign-icons)（npm 包 `tdesign-icons-svg` 0.4.8，**MIT**），只抄了用到的路径，没有把整个包装进应用。衣架、上衣、洗衣盆和收纳盒是本项目画的。许可原文在 `apps/mobile/src/static/licenses/tdesign-icons.txt`，会随应用一起发布。
+- **界面图标**（`apps/mobile/src/components/icons.ts`）：大部分取自腾讯的 [TDesign 图标](https://github.com/Tencent/tdesign-icons)（npm 包 `tdesign-icons-svg` 0.4.8，**MIT**），只抄了用到的路径，没有把整个包装进应用。衣架、上衣、洗衣盆、收纳盒，以及放大镜里的加号和减号是本项目画的。许可原文在 `apps/mobile/src/static/licenses/tdesign-icons.txt`，会随应用一起发布。
 - **字体**：只用系统自带的，不附带任何字体文件。
 - **测试用的衣服插画**（`apps/mobile/e2e/fixtures/garments/*.svg`）：早先的示例插画，本项目自制，现在只用于测试，不进入应用。
 

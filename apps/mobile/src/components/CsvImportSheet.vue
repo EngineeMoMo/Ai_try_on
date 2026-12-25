@@ -76,12 +76,12 @@ function template() { try { downloadText('衣序导入模板.csv', importTemplat
 <style scoped>
 .inset { background: var(--tile); } .inset .cell { gap: 20px; } .inset .cell-main { flex: none; }
 .counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.pill.ok { background: #e3f3ea; color: #14603a; } .pill.bad { background: var(--error-soft); color: #a51d12; }
+.pill.ok { background: var(--ok-soft); color: var(--ok-ink); } .pill.bad { background: var(--error-soft); color: var(--error-ink); }
 .note { display: block; margin-bottom: 10px; }
 .block-title { display: block; font-weight: 600; margin: 14px 0 6px; }
 .sample-row { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--line); }
 .issues { margin-top: 6px; max-height: 240px; overflow-y: auto; }
 .issue { padding: 6px 12px; border-radius: 6px; margin-bottom: 4px; background: var(--tile); }
-.issue.error { background: var(--error-soft); color: #a51d12; }
+.issue.error { background: var(--error-soft); color: var(--error-ink); }
 .issue.skipped { color: var(--muted); }
 </style>

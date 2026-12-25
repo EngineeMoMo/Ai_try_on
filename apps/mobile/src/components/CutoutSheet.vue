@@ -110,15 +110,15 @@ const refuse = () => finish(() => garment.value?.cutout ? wardrobe.useCutout(pro
       <view class="cutout-layout">
         <view>
           <text class="field-label">原照片</text>
-          <view ref="photoFrame" class="photo-frame original" role="button" aria-label="原照片，点一下指出背景或衣服" @click="tap($event, photoFrame, wholePhoto)"><view class="photo-fill" :style="{ backgroundImage: original ? `url(${original})` : 'none' }" /><view class="photo-fill marks" :style="{ backgroundImage: overlay }" /></view>
+          <view ref="photoFrame" class="photo-frame original daylight" role="button" aria-label="原照片，点一下指出背景或衣服" @click="tap($event, photoFrame, wholePhoto)"><view class="photo-fill" :style="{ backgroundImage: original ? `url(${original})` : 'none' }" /><view class="photo-fill marks" :style="{ backgroundImage: overlay }" /></view>
         </view>
         <view>
           <text class="field-label">抠好的</text>
-          <view ref="cutFrame" class="photo-frame checker" role="button" aria-label="抠好的样子，点一下指出背景或衣服" @click="tap($event, cutFrame, result)"><view class="photo-fill" :style="{ backgroundImage: preview ? `url(${preview})` : 'none', opacity: busy ? .55 : 1 }" /><text v-if="busy" class="working">处理中</text></view>
+          <view ref="cutFrame" class="photo-frame checker daylight" role="button" aria-label="抠好的样子，点一下指出背景或衣服" @click="tap($event, cutFrame, result)"><view class="photo-fill" :style="{ backgroundImage: preview ? `url(${preview})` : 'none', opacity: busy ? .55 : 1 }" /><text v-if="busy" class="working">处理中</text></view>
         </view>
       </view>
       <view v-if="result && result.quality !== 'good'" class="notice warning">{{ result.reason }}{{ result.quality === 'poor' ? '没问题就直接保存；不对就在照片上点一点，或者换个颜色不同的背景重拍。' : '对照原照片看一眼。' }}</view>
-      <view class="field"><text class="field-label">去背景的力度 {{ tolerance }}</text><slider :value="tolerance" :min="0" :max="100" :step="5" :active-color="PALETTE.ink" background-color="#E2E2E2" :block-size="22" aria-label="去背景的力度" @change="onSlide" /><text class="panel-note">有阴影就调大，衣服边缘缺了就调小</text></view>
+      <view class="field"><text class="field-label">去背景的力度 {{ tolerance }}</text><slider :value="tolerance" :min="0" :max="100" :step="5" active-color="var(--ink)" background-color="var(--track)" :block-size="22" aria-label="去背景的力度" @change="onSlide" /><text class="panel-note">有阴影就调大，衣服边缘缺了就调小</text></view>
     </template>
     <template #footer><button class="text-button" :disabled="saving || !asset" @click="refuse">用原照片</button><button class="secondary" :disabled="saving || busy" @click="reset">重新来</button><button class="primary" :disabled="saving || busy || !result" @click="apply">{{ saving ? '保存中' : '保存' }}</button></template>
   </ModalSheet>
