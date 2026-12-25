@@ -87,7 +87,7 @@ function use(name: string) {
   if (current) current.state = wardrobe.ui.data // Remember what the device we are leaving looks like (a pull replaces it).
   current = devices[name] ??= new Device()
   vi.stubGlobal('uni', { getStorageSync: (k: string) => current.storage.get(k) ?? '', setStorageSync: (k: string, v: string) => current.storage.set(k, v), removeStorageSync: (k: string) => current.storage.delete(k) })
-  wardrobe.ui.demo && wardrobe.endDemo()
+  if (wardrobe.ui.demo) wardrobe.endDemo()
   wardrobe.ui.data = current.state; wardrobe.ui.initialized = true; wardrobe.ui.loadingError = ''
   sync.resetVaultForTests()
   sync.setTransport(server)

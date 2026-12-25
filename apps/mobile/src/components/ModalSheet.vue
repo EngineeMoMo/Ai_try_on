@@ -41,8 +41,9 @@ const trapTab = (event: KeyboardEvent) => {
 }
 /** On a phone the top of the sheet can be pulled down to close it. */
 let from = 0, since = 0
-const wide = () => typeof window !== 'undefined' && window.innerWidth > 760
-function dragStart(event: TouchLike) { from = wide() ? 0 : event.touches[0]?.clientY ?? 0; since = Date.now() }
+// Not called `wide`: that is a prop here, and a second thing of that name took its place in the template (every sheet came out wide).
+const onDesk = () => typeof window !== 'undefined' && window.innerWidth > 760
+function dragStart(event: TouchLike) { from = onDesk() ? 0 : event.touches[0]?.clientY ?? 0; since = Date.now() }
 function dragMove(event: TouchLike) { if (from) { event.preventDefault?.(); drag.value = Math.max(0, (event.touches[0]?.clientY ?? from) - from) } }
 function dragEnd() { if (drag.value > 110 || (drag.value > 30 && Date.now() - since < 250)) void close(); else drag.value = 0; from = 0 }
 onMounted(() => {

@@ -13,7 +13,10 @@ input, textarea { font: inherit; color: var(--ink); }
 /* uni-app draws its tick box white with a pale edge. Here it takes the colours of the page, so the tick is seen at night too. */
 uni-checkbox .uni-checkbox-input { background-color: var(--white); border-color: var(--ring); }
 uni-checkbox .uni-checkbox-input.uni-checkbox-input-disabled { background-color: var(--fill); }
-.uni-input-placeholder, .uni-textarea-placeholder { color: var(--hint); }
+/* uni-app paints its text fields itself since the release of December 2026: white by day, grey with white letters at night.
+   Here a field has the colours of the box it sits in, so that is taken back; the hint keeps the colour of the page as well. */
+body uni-input, body uni-textarea { background-color: transparent; color: inherit; }
+body .uni-input-placeholder, body .uni-textarea-placeholder { color: var(--hint); }
 /* An icon is a stencil: the colour of its place shows through, by day and by night (AppIcon.vue). */
 .app-icon { display: inline-block; flex-shrink: 0; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 @media (forced-colors: active) { .app-icon { forced-color-adjust: none; background-color: CanvasText !important; } }

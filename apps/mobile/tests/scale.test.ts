@@ -6,7 +6,7 @@ import { createRepository, type KeyValueStore } from '../src/repositories/state'
 import { auditMedia } from '../src/domain/mediaAudit'
 
 /** Household-scale wardrobes are a few hundred items; these budgets are generous ceilings, not benchmarks. */
-function bigWardrobe(count: number, wears = count * 4): WardrobeState {
+export function bigWardrobe(count: number, wears = count * 4): WardrobeState {
   const s = defaultState()
   const now = '2026-01-01T00:00:00.000Z'
   for (let i = 0; i < count; i++) {

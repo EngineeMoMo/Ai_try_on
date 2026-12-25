@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { onBackPress } from '@dcloudio/uni-app'
 import { wardrobe } from '../../stores/wardrobe'
 import type { Outfit } from '../../domain/schema'
@@ -8,6 +8,8 @@ import { ride } from '../../platform/motion'
 import { notify, messageOf } from '../../platform/utils'
 import { adding } from '../../stores/adding'
 import { addToStudio, openInStudio } from '../../stores/studio'
+import { fittingView, freshView, places, wardrobeView } from '../../stores/views'
+import { isCatalogId } from '../../domain/catalog'
 import { account, loadConfig, paymentReturn, restoreSession, takePaymentReturn } from '../../platform/account'
 import { wireVault } from '../../platform/vaultSync'
 import { network, OFFLINE_TEXT, watchNetwork } from '../../platform/network'
@@ -38,9 +40,9 @@ const tabs: Tab[] = [
 ]
 /** Five places fit at the bottom of a phone. The calendar is one step into 今天 there. */
 const phoneTabs = tabs.filter((item) => item.id !== 'planner')
-const tab = ref('today'), collection = ref<'owned' | 'wishlist'>('owned')
+const tab = ref('today')
 const phoneTab = computed(() => tab.value === 'planner' ? 'today' : tab.value)
-const plannerDay = ref(''), profilePage = ref(''), fittingMode = ref<'studio' | 'ai'>('studio'), fittingGarment = ref('')
+const plannerDay = ref(''), profilePage = ref(''), fittingMode = ref<'studio' | 'ai'>('studio')
 /** What lies over the page: one piece to look at (with its neighbours), its form, a look to be saved, a look to be planned. */
 const viewing = ref<{ id: string, list: string[] } | null>(null), editing = ref(''), composing = ref<string[] | null>(null), scheduling = ref<{ id: string, day: string } | null>(null)
 
@@ -48,13 +50,23 @@ onMounted(() => { watchNetwork(); takePaymentReturn(); if (paymentReturn.state) 
 onBackPress(() => closeTop())
 
 const toTop = (behavior: ScrollBehavior) => { if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior }) }
-function navigate(value: string) {
+/**
+ * A link inside the app opens the page afresh and at its beginning. The tabs (and the way back from the calendar)
+ * bring one back to where one was: the page finds its search and filters again (stores/views) and is scrolled
+ * to the place it was left at.
+ */
+function navigate(value: string, back = false) {
+  const to = value === 'wishlist' ? 'wardrobe' : value === 'service' ? 'profile' : value
+  if (typeof window !== 'undefined') places[tab.value] = window.scrollY
   viewing.value = null; plannerDay.value = ''; profilePage.value = value === 'service' ? 'service' : ''
-  if (value === 'wishlist') { collection.value = 'wishlist'; tab.value = 'wardrobe' } else if (value === 'service') tab.value = 'profile'; else { tab.value = value; if (value === 'wardrobe') collection.value = 'owned' }
-  toTop('instant')
+  // The fitting tab holds the stage as well, which keeps its look: only “试穿这件” starts the try-on afresh.
+  if (!back && to !== 'fitting') { freshView(to); if (value === 'wishlist') wardrobeView.collection = 'wishlist' }
+  tab.value = to
+  const top = back ? places[to] ?? 0 : 0
+  if (top) void nextTick(() => { if (tab.value === to) window.scrollTo({ top, behavior: 'instant' }) }); else toTop('instant')
 }
 /** The tab one is on already brings the page back to its beginning. */
-function pressTab(id: string) { if (tab.value !== id) navigate(id); else { profilePage.value = ''; toTop(ride()) } }
+function pressTab(id: string) { if (tab.value !== id) navigate(id, true); else { profilePage.value = ''; toTop(ride()) } }
 const schedule = (id: string, day = '') => { scheduling.value = { id, day } }
 const planDay = (day: string) => { navigate('planner'); plannerDay.value = day }
 const open = (id: string, list: string[] = []) => { viewing.value = { id, list } }
@@ -63,7 +75,7 @@ function toStudio(change: () => void) { change(); fittingMode.value = 'studio'; 
 const studioWith = (ids: string[]) => toStudio(() => openInStudio(ids))
 const studioAdd = (id: string) => toStudio(() => addToStudio(id))
 function studioOutfit(id: string) { const outfit = wardrobe.ui.data.outfits.find((o) => o.id === id); if (outfit) toStudio(() => openInStudio(outfit.garmentIds, outfit)) }
-function fitting(id: string) { fittingGarment.value = id; fittingMode.value = 'ai'; navigate('fitting') }
+function fitting(id: string) { freshView('fitting'); fittingView.picked = [id]; fittingView.source = isCatalogId(id) ? 'catalog' : 'mine'; fittingMode.value = 'ai'; navigate('fitting') }
 function saveOutfit(name: string, occasion: Outfit['occasion'], next: string) {
   try { const outfit = wardrobe.createOutfit(composing.value ?? [], name, occasion); composing.value = null; notify('搭配已保存'); if (next === 'plan') schedule(outfit.id) } catch (e) { notify(messageOf(e)) }
 }
@@ -92,13 +104,13 @@ function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'tod
         <template v-else>
           <view v-if="wardrobe.ui.notice" class="notice warning first-notice">{{ wardrobe.ui.notice }}</view>
           <TodayPage v-if="tab === 'today'" @navigate="navigate" @open="open" @added="added" @studio="studioWith" @schedule="schedule" @plan="planDay" />
-          <WardrobePage v-else-if="tab === 'wardrobe'" :initial-collection="collection" @open="open" @added="added" @compose="composing = $event" @studio="studioWith" @navigate="navigate" />
+          <WardrobePage v-else-if="tab === 'wardrobe'" @open="open" @added="added" @compose="composing = $event" @studio="studioWith" @navigate="navigate" />
           <template v-else-if="tab === 'fitting'">
             <StudioPage v-if="fittingMode === 'studio'" @mode="fittingMode = $event" @open="open" @schedule="schedule" @navigate="navigate" />
-            <FittingPage v-else :initial-garment-id="fittingGarment" @mode="fittingMode = $event" @navigate="navigate" />
+            <FittingPage v-else @mode="fittingMode = $event" @navigate="navigate" />
           </template>
           <BrowsePage v-else-if="tab === 'browse'" @open="open" @added="added" @navigate="navigate" />
-          <PlannerPage v-else-if="tab === 'planner'" :key="plannerDay" :initial-date="plannerDay" @navigate="navigate" @schedule="schedule" @studio="studioOutfit" />
+          <PlannerPage v-else-if="tab === 'planner'" :key="plannerDay" :initial-date="plannerDay" @navigate="(to: string) => navigate(to, to === 'today')" @schedule="schedule" @studio="studioOutfit" />
           <ProfilePage v-else v-model:page="profilePage" />
         </template>
       </view>

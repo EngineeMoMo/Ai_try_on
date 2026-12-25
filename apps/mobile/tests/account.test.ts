@@ -26,7 +26,7 @@ beforeEach(() => {
       options.success({ statusCode: status, data: body })
     },
   })
-  handler = ({ url, method, data }) => {
+  handler = ({ url, data }) => {
     if (url === '/api/public/config') return { status: 200, body: { accounts: true, registration: 'closed', storage: { enabled: true }, plans: [] } }
     if (url === '/api/auth/login') return (data as { password: string }).password === 'right password' ? { status: 200, body: { token: 'ys_tok', expires_at: new Date(Date.now() + 864e5).toISOString(), user: { username: 'amy' } } } : { status: 401, body: { detail: { message: '用户名或密码不正确。' } } }
     if (url === '/api/me') return { status: 200, body: ME }

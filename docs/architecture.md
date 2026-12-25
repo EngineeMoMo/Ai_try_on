@@ -3,6 +3,13 @@
 ## 应用层
 `apps/mobile` 使用uni-app Vue3/TypeScript。`domain`描述衣服、搭配、计划、穿着记录和照片；`repositories/state.ts`验证完整状态并保留上次提交；`platform/media.ts`封装浏览器IndexedDB与App-Plus文件。
 
+几处和速度有关的做法：
+- 保存一次改动，整个衣橱只完整校验一遍：`stores/wardrobe.ts` 校验后交给 `repositories/state.ts` 的 `write`，后者不再重验，只确认存储里的还是自己上次写的那一份（别的页面写过就拒绝）。
+- 列表用照片的小图（`platform/media.ts` 的 `smallUrl`，最长边 480，存在单独的 IndexedDB 库里，是可以随时重做的缓存）；看一件衣服、编辑、试穿时用原图。
+- 衣橱、搭配、试穿结果这些长列表分批显示（`components/ShowMore.vue`）。
+- 页面每次切换标签都会重建，要留住的东西（搜索词、筛选、列表显示到哪、滚动位置、AI 试穿里选好的人和衣服）放在 `stores/views.ts`；底部和侧边的标签带人回到原处，应用里的链接则从头打开那一页。
+- 后端直接提供网页应用时，`app/webfiles.py` 把文字类文件用 gzip 压缩后发送（每个文件压一次，存在内存里）；接口的回答不压缩。
+
 前端不直接调用AI供应商。`platform/api.ts`绑定口令来源并访问私有API；`platform/submission.ts`先持久保存精确生成请求再发送，超时恢复沿用相同编号。
 
 网页版的离线打开：`npm run build` 结束时，`offlineFiles.ts` 把这一版的全部文件和内容指纹写进 `sw.js`。Service Worker 要么存齐整版，要么不算安装成功；打开时先向电脑要新页面，电脑没开、报错或几秒没回应就用存好的那版。“离线打开已经准备好”只在它确认每个文件都在时显示。照片和 `/api/` 的内容从不进这份缓存。

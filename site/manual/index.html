@@ -3,8 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>使用手册，衣序</title>
+  <title>衣序使用手册</title>
   <meta name="description" content="衣序使用手册：添加衣服、搭配、AI 试穿、找同款、计划、统计、备份、手机使用和常见问题。">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="衣序">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="衣序使用手册">
+  <meta property="og:description" content="衣序使用手册：添加衣服、搭配、AI 试穿、找同款、计划、统计、备份、手机使用和常见问题。">
+  <meta property="og:image" content="../assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="衣序的衣橱页面：按类别排列的衣服照片">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
@@ -90,7 +100,7 @@
     <section id="start">
       <h2>开始使用</h2>
       <h3>在电脑上运行</h3>
-      <p>在项目根目录运行：</p>
+      <p>电脑上要先装好 Node.js，版本 22.12 或更新（推荐 24）；在命令行里输入 <code>node -v</code> 可以看现在的版本。然后在项目根目录运行：</p>
 <pre tabindex="0"><code>npm ci
 npm run dev</code></pre>
       <p>然后用浏览器打开 <code>http://localhost:5173/</code>。数据保存在这个浏览器里，换浏览器或者清除站点数据就看不到了，记得定期<a href="#backup">备份</a>。</p>
@@ -103,7 +113,7 @@ npm run dev</code></pre>
 
     <section id="today">
       <h2>今天</h2>
-      <figure class="shot"><picture><source srcset="../assets/shots/today-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/today.png" width="1320" height="860" alt="今天页面：左边是推荐的一套，右边列出每一件，下面是本周" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/today-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/today.webp" width="1320" height="860" alt="今天页面：左边是推荐的一套，右边列出每一件，下面是本周" loading="lazy"></picture></figure>
       <h3>推荐的一套</h3>
       <ul>
         <li>点<b>换一套</b>看下一种。手机上可以左右滑，电脑上点图片两边的箭头。</li>
@@ -132,7 +142,7 @@ npm run dev</code></pre>
 
     <section id="wardrobe">
       <h2>衣橱</h2>
-      <figure class="shot"><picture><source srcset="../assets/shots/wardrobe-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/wardrobe.png" width="1320" height="860" alt="衣橱页面" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/wardrobe-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/wardrobe.webp" width="1320" height="860" alt="衣橱页面" loading="lazy"></picture></figure>
 
       <h3>添加衣服</h3>
       <p>右上角的<b>添加衣服</b>里有四种办法：从相册选、拍照、<a href="#browse">粘贴商品链接</a>、<a href="#csv-import">导入表格</a>。</p>
@@ -179,7 +189,7 @@ npm run dev</code></pre>
       </ul>
 
       <h3>一次处理很多件</h3>
-      <figure class="shot"><picture><source srcset="../assets/shots/batch-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/batch.png" width="1320" height="860" alt="批量修改窗口：每一项默认是“不改”" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/batch-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/batch.webp" width="1320" height="860" alt="批量修改窗口：每一项默认是“不改”" loading="lazy"></picture></figure>
       <p>点<b>选择</b>，再点要选的衣服。手机上也可以按住一件不放，直接开始选择。选好以后，下方可以<b>去搭配</b>、<b>存为搭配</b>、<b>批量修改</b>或<b>删除</b>。</p>
       <p>批量修改里，每一项默认是“不改”，只有选过的才会改。季节和场合会换成新选的，一个都不选就是清空。所有衣服要么都改好，要么都不变。</p>
 
@@ -193,7 +203,7 @@ npm run dev</code></pre>
 
     <section id="browse">
       <h2>挑衣服</h2>
-      <figure class="shot"><picture><source srcset="../assets/shots/browse-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/browse.png" width="1320" height="860" alt="挑衣服页面：搜索框、类别和内置款式" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/browse-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/browse.webp" width="1320" height="860" alt="挑衣服页面：搜索框、类别和内置款式" loading="lazy"></picture></figure>
       <h3>内置款式</h3>
       <p>28 件衣服、鞋、包和配饰，是画出来的示意图，断网也能用。点一件打开：</p>
       <ul>
@@ -203,7 +213,7 @@ npm run dev</code></pre>
       </ul>
       <p>内置款式不算你的衣服，不会出现在“已有”和统计里。</p>
       <h3>找同款</h3>
-      <figure class="shot"><picture><source srcset="../assets/shots/piece-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/piece.png" width="1320" height="860" alt="一件内置款式：找同款里有京东、天猫和亚马逊" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/piece-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/piece.webp" width="1320" height="860" alt="一件内置款式：找同款里有京东、天猫和亚马逊" loading="lazy"></picture></figure>
       <p>点<b>京东</b>、<b>天猫</b>或<b>亚马逊</b>，会在新窗口打开那家商店的搜索结果。也可以在搜索框里输入想找的词，再选一家商店。</p>
       <ul>
         <li>京东会先要求登录，登录后回到搜索结果。</li>
@@ -217,12 +227,12 @@ npm run dev</code></pre>
         <li>粘贴到“挑衣服”上面的搜索框，点<b>加入想买</b>。衣序会从文字里找出链接和名字。</li>
         <li>在打开的窗口里点<b>添加照片</b>，配一张商品图，再选类别和颜色。</li>
       </ol>
-      <p>背景干净的平铺图效果最好，穿在模特身上的图抠不干净。标题以外的内容不会自动抓取，价格和图片要自己填。商店里的商品也不会直接出现在衣序里，原因见<a href="../../docs/shopping.md">购物说明</a>。</p>
+      <p>背景干净的平铺图效果最好，穿在模特身上的图抠不干净。标题以外的内容不会自动抓取，价格和图片要自己填。商店里的商品也不会直接出现在衣序里，原因见<a href="../docs/shopping.html">购物说明</a>。</p>
     </section>
 
     <section id="studio">
       <h2>搭配</h2>
-      <figure class="shot"><picture><source srcset="../assets/shots/studio-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/studio.png" width="1320" height="860" alt="试衣间：左边的人台穿着一套，右边是可以选的衣服" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/studio-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/studio.webp" width="1320" height="860" alt="试衣间：左边的人台穿着一套，右边是可以选的衣服" loading="lazy"></picture></figure>
       <p>试衣间的“搭配”把衣服摆在人台上，看颜色和比例合不合适。它不是 AI 试穿，不反映尺码、松紧和面料。</p>
       <h3>换衣服</h3>
       <ul>
@@ -255,11 +265,11 @@ npm run dev</code></pre>
 
     <section id="fitting">
       <h2>AI 试穿</h2>
-      <figure class="shot"><picture><source srcset="../assets/shots/fitting-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/fitting.png" width="1320" height="860" alt="AI 试穿：左边放本人照片，右边选衣服" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/fitting-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/fitting.webp" width="1320" height="860" alt="AI 试穿：左边放本人照片，右边选衣服" loading="lazy"></picture></figure>
       <div class="warn"><b>现在的状态</b><p>本机模型已经接通，在带显卡的电脑上一张约 20 多秒，但不是默认安装的。衣服试过内置款式和十几张真实的手机照片，人像只用过示例照片，还没有用真实的本人照片验证。没有连接服务时会写明原因，不会显示假的结果。</p></div>
       <h3>怎么用</h3>
       <ol>
-        <li>在“我的”里打开<b>试穿服务</b>，填地址和访问口令。模型怎么安装见<a href="../../docs/local-ai.md">本地照片模型</a>。</li>
+        <li>在“我的”里打开<b>试穿服务</b>，填地址和访问口令。模型怎么安装见<a href="../docs/local-ai.html">本地照片模型</a>。</li>
         <li>点<b>添加照片</b>，放一张全身照：正面站好，光线均匀，手臂稍微张开。</li>
         <li>选衣服，可以是自己的，也可以是内置款式。用自己电脑上的模型时，可以同时选一件上装和一件下装，时间约为两倍。云端服务一次一件。</li>
         <li>看一眼要发送的图片。背景没去干净就点<b>调整抠图</b>，想发整张照片就点<b>改用原照片</b>。</li>
@@ -278,7 +288,7 @@ npm run dev</code></pre>
 
     <section id="plan">
       <h2>计划</h2>
-      <figure class="shot"><picture><source srcset="../assets/shots/planner-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/planner.png" width="1320" height="860" alt="计划页面：一周的日历、当天的一套和保存过的搭配" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/planner-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/planner.webp" width="1320" height="860" alt="计划页面：一周的日历、当天的一套和保存过的搭配" loading="lazy"></picture></figure>
       <ul>
         <li>点<b>周</b>或<b>月</b>切换日历，左右滑或者点箭头翻页，<b>今天</b>回到当天。</li>
         <li>选好日期，在“我的搭配”里点一套的<b>安排</b>。同一天同一个场合只能有一套，不同场合可以各有一套。</li>
@@ -292,7 +302,7 @@ npm run dev</code></pre>
 
     <section id="stats">
       <h2>统计</h2>
-      <figure class="shot"><picture><source srcset="../assets/shots/stats-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/stats.png" width="1320" height="860" alt="统计：件数、总价、穿得最多和很久没穿" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/stats-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/stats.webp" width="1320" height="860" alt="统计：件数、总价、穿得最多和很久没穿" loading="lazy"></picture></figure>
       <p>在“衣橱”的第三个标签里，只算点过“今天穿了”的记录。</p>
       <table>
         <tr><th>内容</th><th>怎么算</th></tr>
@@ -307,7 +317,7 @@ npm run dev</code></pre>
 
     <section id="profile">
       <h2>我的</h2>
-      <figure class="shot"><picture><source srcset="../assets/shots/profile-dark.png" media="(prefers-color-scheme: dark)"><img src="../assets/shots/profile.png" width="1320" height="860" alt="我的页面：左边是各项设置，右边是选中的一项" loading="lazy"></picture></figure>
+      <figure class="shot"><picture><source srcset="../assets/shots/profile-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/profile.webp" width="1320" height="860" alt="我的页面：左边是各项设置，右边是选中的一项" loading="lazy"></picture></figure>
 
       <h3>个人资料</h3>
       <p>点最上面的昵称，可以填昵称和<b>今天的气温</b>。气温只用于今天的推荐，明天自动清空。</p>
@@ -381,7 +391,7 @@ python tools/create-access-token.py</code></pre></li>
       <div class="warn"><b>注意</b><p>只用 <code>serve</code>，不要用 <code>funnel</code>，后者会把服务公开到公网。用 Tailscale 时，启动服务不要加 <code>--trust-proxy</code>。电脑睡眠、关机或者 Tailscale 断开时，手机上不能试穿，衣橱照常用。</p></div>
       <p><b>确认</b>：地址栏有正常的锁，能添加到主屏幕，“我的”里试穿服务显示“已连接”。停止对外提供：<code>tailscale serve --https=443 off</code>。</p>
       <p><b>更新</b>：电脑上的应用换了新版本以后，手机上的应用回到前台时会发现，页面顶部出现“有新版本”，点<b>刷新</b>就用上。没保存的修改先保存。</p>
-      <p>想用自己的域名或局域网证书，看 <a href="../../docs/deployment.md">HTTPS 部署指南</a>。想用 Docker，看 <a href="../../docs/docker-deployment.md">Docker 部署手册</a>。</p>
+      <p>想用自己的域名或局域网证书，看 <a href="../docs/deployment.html">HTTPS 部署指南</a>。想用 Docker，看 <a href="../docs/docker-deployment.html">Docker 部署手册</a>。</p>
       <p>现在没有可以安装的 APK。添加到主屏幕的是网页应用，照片保存在浏览器里。</p>
     </section>
 
@@ -407,7 +417,7 @@ python tools/create-access-token.py</code></pre></li>
         <li>用命令行创建第一个管理员，Docker 里在 <code>api</code> 容器内运行：<pre tabindex="0"><code>python -m app.admin_cli create-admin 管理员名</code></pre></li>
         <li>打开 <code>/admin/</code> 登录，在“存储与设置”里开启服务器存储，选注册方式和免费额度。</li>
         <li>“存储位置”里选照片放在哪里：<b>这台服务器的磁盘</b>，或者 <b>S3 兼容云存储</b>（AWS S3、阿里云 OSS、腾讯云 COS、Cloudflare R2、MinIO）。云存储的密钥只放在服务器的文件或环境变量里。</li>
-        <li>在“套餐”里建套餐。用户申请以后，线下收款，在“订单”里确认，或者发兑换码。要在线收款，按<a href="../../docs/storage-design.md">账号与云存储</a>里的步骤配置 Stripe。</li>
+        <li>在“套餐”里建套餐。用户申请以后，线下收款，在“订单”里确认，或者发兑换码。要在线收款，按<a href="../docs/storage-design.html">账号与云存储</a>里的步骤配置 Stripe。</li>
         <li>用户忘记登录密码时，在“用户”里点“生成重置码”，私下交给本人。重置码 1 小时内有效，只能用一次。</li>
       </ol>
       <div class="note"><b>还没有验证的</b><p>在线支付只用模拟的 Stripe 测过，请先用测试模式走通。S3 的签名用官方数据核对过，没有对真实的云厂商或 MinIO 联调，第一次接入先点“测试连接”。网页应用的加密有一个固有限制：服务器被入侵时，可能下发恶意脚本。</p></div>
@@ -424,7 +434,7 @@ python tools/create-access-token.py</code></pre></li>
         <li>本人照片需要本人同意。云端试穿服务可能在境外处理图片，启用前先看它现在的价格、保留和删除规则。</li>
         <li>清理照片不会影响系统备份、你另存的备份文件和第三方服务里的记录。</li>
       </ul>
-      <p>更完整的说明见<a href="../../docs/privacy.md">隐私说明</a>。</p>
+      <p>更完整的说明见<a href="../docs/privacy.html">隐私说明</a>。</p>
     </section>
 
     <section id="faq">

@@ -245,7 +245,7 @@ export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutRes
   // Backdrop that the garment encloses is a hole when it is thick and really shows the backdrop's colour (bag handle, scarf loop). Judged on
   // the smoothed colour, so a pale collar or light print stays. Thin ones are the light stripes of a pattern; a big one is a pale garment on
   // a pale backdrop, of which only the outline was found. Those are filled.
-  ;({ labels, areas } = components(foreground, 0, width, height))
+  ;({ labels } = components(foreground, 0, width, height))
   const enclosed = new Uint8Array(total), reached = chosen(false, labels)
   for (const i of ring) if (!foreground[i]) reached.add(labels[i]!)
   for (let i = 0; i < total; i++) {

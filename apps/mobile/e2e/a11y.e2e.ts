@@ -81,7 +81,9 @@ describe('自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践）'
   it('对话框', async () => {
     await nav('挑衣服'); await page.locator('.piece-card').first().click(); await page.locator('.modal').waitFor(); await check('内置款式')
     await closeSheet(page)
-    await nav('衣橱'); await page.locator('.garment-card .card-open').first().click(); await page.locator('.modal').waitFor(); await check('一件衣服')
+    // The wardrobe is where it was left: on its numbers.
+    await nav('衣橱'); await page.locator('.stat-numbers').waitFor(); await page.locator('.tabs .tab', { hasText: '已有' }).click()
+    await page.locator('.garment-card .card-open').first().click(); await page.locator('.modal').waitFor(); await check('一件衣服')
     await page.locator('.tool', { hasText: '编辑' }).click(); await sheet(page, '编辑衣服').waitFor(); await field(page, '品牌').waitFor(); await check('编辑衣服')
     await closeSheet(page)
     await page.locator('.finder-button', { hasText: '筛选' }).click(); await sheet(page, '筛选').waitFor(); await check('筛选')
@@ -151,6 +153,21 @@ describe('自动化无障碍扫描（axe-core，WCAG 2.2 A/AA + 最佳实践）'
     for (const name of ['今天', '衣橱', '试衣间', '挑衣服', '我的']) { await navOn(night, name); await night.waitForTimeout(300); await check(`深色，手机，${name}`, night) }
     await navOn(night, '衣橱'); await night.locator('.garment-card .card-open').first().click(); await night.locator('.modal').waitFor(); await check('深色，手机，一件衣服', night)
     await night.context().close()
+  })
+  it('输入框用页面自己的颜色，不用 uni-app 自带的白底和深色底', async () => {
+    // Since its release of December 2026 uni-app paints text fields itself: white by day, #3B3B3B with white letters at night.
+    for (const colorScheme of ['light', 'dark'] as const) {
+      const one = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme })).newPage()
+      one.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
+      await one.goto(BASE); await started(one); await buttonOn(one, '看看示例').click(); await navOn(one, '衣橱')
+      expect(await one.evaluate(() => getComputedStyle(document.querySelector('.search-field uni-input')!).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+      await one.locator('.garment-card .card-open').first().click(); await one.locator('.tool', { hasText: '编辑' }).click(); await sheet(one, '编辑衣服').waitFor()
+      const fields = await one.evaluate(() => [...document.querySelectorAll('uni-input, uni-textarea')].map((el) => { const style = getComputedStyle(el); return { ground: style.backgroundColor, ink: style.color } }))
+      expect(fields.length).toBeGreaterThan(4)
+      expect(fields.filter((one) => one.ground === (colorScheme === 'dark' ? 'rgb(59, 59, 59)' : 'rgb(255, 255, 255)'))).toEqual([])
+      expect(new Set(fields.map((one) => one.ink))).toEqual(new Set([colorScheme === 'dark' ? 'rgb(236, 236, 236)' : 'rgb(26, 26, 26)']))
+      await one.context().close()
+    }
   })
   it('所有屏幕都没有违规（共 61 屏）', () => {
     expect(Object.keys(found).length).toBe(61)

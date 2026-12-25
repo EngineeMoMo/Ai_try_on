@@ -182,7 +182,7 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
 
       <view v-else-if="shown.id === 'people'" class="form">
         <text class="panel-copy">试穿时用的照片，只存在这台设备上。</text>
-        <view class="people"><view v-for="p in wardrobe.ui.data.people" :key="p.id" class="one"><view class="one-photo daylight"><AssetImage v-if="p.kind === 'image'" :media-id="p.mediaId" :label="p.name" mode="aspectFill" /><AppIcon v-else name="video" :size="36" tone="muted" /></view><button class="text-button small danger-text" :aria-label="`删除${p.name}`" @click="deletePerson(p.id)">删除</button></view>
+        <view class="people"><view v-for="p in wardrobe.ui.data.people" :key="p.id" class="one"><view class="one-photo daylight"><AssetImage v-if="p.kind === 'image'" :media-id="p.mediaId" :label="p.name" mode="aspectFill" small /><AppIcon v-else name="video" :size="36" tone="muted" /></view><button class="text-button small danger-text" :aria-label="`删除${p.name}`" @click="deletePerson(p.id)">删除</button></view>
           <button class="one-photo add-one daylight" :disabled="busy" aria-label="添加照片" @click="addPerson"><AppIcon name="plus" :size="28" tone="muted" /></button></view>
       </view>
 

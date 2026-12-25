@@ -1,13 +1,15 @@
 /**
  * Capture the real app (built H5, served by the real API on one origin) into site/assets/shots/, and copy the built-in garments that the
  * website shows into site/assets/garments/. The wardrobe is filled with those same pictures and a made-up wear history, so no personal
- * photos are involved. Every screen is taken twice, by day and by night (`name.png`, `name-dark.png`): the website shows the one that fits
- * the visitor's own setting. Run after `npm run build`:
+ * photos are involved. Every screen is taken twice, by day and by night (`name.webp`, `name-dark.webp`): the website shows the one that fits
+ * the visitor's own setting. The pictures are WebP, a quarter of the size of PNG, and the phone screens are kept at the width the site
+ * needs (480 wide, twice the 240 points they are shown at), not at the 780 they are taken at. The picture for link previews (`share.jpg`) is made here too.
+ * Run after `npm run build`:
  *
  *     node tools/site/capture-screenshots.mjs
  */
 import { spawn } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
@@ -16,6 +18,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const WEB = join(ROOT, 'apps/mobile/dist/build/h5'), CATALOG = join(ROOT, 'apps/mobile/src/static/catalog')
 const OUT = join(ROOT, 'site/assets/shots'), GARMENTS = join(ROOT, 'site/assets/garments')
 const PORT = 8032, BASE = `http://127.0.0.1:${PORT}`
+/** The site shows a phone screen 240 points wide at most; twice that is sharp on the screens people have. */
+const PHONE_WIDTH = 480
 const PYTHON = [join(ROOT, 'services/api/.venv/Scripts/python.exe'), join(ROOT, 'services/api/.venv/bin/python')].find(existsSync)
 if (!existsSync(join(WEB, 'index.html')) || !PYTHON) throw new Error('Run npm run build and create services/api/.venv first.')
 for (const folder of [OUT, GARMENTS]) mkdirSync(folder, { recursive: true })
@@ -65,7 +69,7 @@ try {
   async function session(phone, scheme) {
     const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1320, height: 860 }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: 'zh-CN', serviceWorkers: 'block', colorScheme: scheme })
     const page = await context.newPage()
-    suffix.set(page, scheme === 'dark' ? '-dark' : '')
+    suffix.set(page, scheme === 'dark' ? '-dark' : ''); if (phone) phones.add(page)
     await page.goto(BASE)
     await page.evaluate((json) => localStorage.setItem('yixu.wardrobe.v1', json), JSON.stringify(state))
     await page.reload()
@@ -74,15 +78,31 @@ try {
     return page
   }
   /** The end of the file name for each page: the pictures of the night carry `-dark`. */
-  const suffix = new Map()
-  const file = (page, name) => join(OUT, `${name}${suffix.get(page)}.png`)
+  const suffix = new Map(), phones = new WeakSet()
+  const file = (page, name) => join(OUT, `${name}${suffix.get(page)}.webp`)
+  /** The browser that took the picture also packs it: WebP or JPEG of the wanted width, without an image library. */
+  const bench = await (await browser.newContext()).newPage()
+  const packed = async (png, { width = 0, type = 'image/webp', quality = 0.9 } = {}) => Buffer.from(await bench.evaluate(async ({ body, width, type, quality }) => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(body), (c) => c.charCodeAt(0))], { type: 'image/png' }))
+    const scale = width ? width / image.width : 1, canvas = new OffscreenCanvas(Math.round(image.width * scale), Math.round(image.height * scale))
+    const context = canvas.getContext('2d')
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const blob = await canvas.convertToBlob({ type, quality })
+    if (blob.type !== type) throw new Error(`This browser cannot write ${type}.`)
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    let text = ''
+    for (let from = 0; from < bytes.length; from += 0x8000) text += String.fromCharCode(...bytes.subarray(from, from + 0x8000))
+    return btoa(text)
+  }, { body: png.toString('base64'), width, type, quality }), 'base64')
+  const save = async (page, name) => writeFileSync(file(page, name), await packed(await page.screenshot(), { width: phones.has(page) ? PHONE_WIDTH : 0 }))
   /** Every picture on the page is loaded. */
   const settled = async (page) => { await page.waitForTimeout(500); await page.waitForFunction(() => [...document.images].every((image) => image.complete)); await page.waitForTimeout(150) }
   const shot = async (page, name, height) => {
     const size = page.viewportSize()
     if (height) await page.setViewportSize({ ...size, height })
     await page.evaluate(() => window.scrollTo(0, 0)); await page.mouse.move(2, 2); await settled(page)
-    await page.screenshot({ path: file(page, name) })
+    await save(page, name)
     if (height) await page.setViewportSize(size)
   }
   const closed = async (page) => { await page.keyboard.press('Escape'); await page.locator('.modal-backdrop').waitFor({ state: 'detached' }); await page.waitForTimeout(200) }
@@ -99,7 +119,7 @@ try {
     await page.locator('.tabs .tab', { hasText: '已有' }).click()
     await page.locator('.finder-button', { hasText: '选择' }).click()
     for (const index of [0, 3]) await page.locator('.garment-card .card-open').nth(index).click()
-    await button(page, '批量修改').click(); await page.waitForTimeout(500); await page.screenshot({ path: file(page, 'batch') }); await closed(page)
+    await button(page, '批量修改').click(); await page.waitForTimeout(500); await save(page, 'batch'); await closed(page)
     await open(page, '计划'); await shot(page, 'planner')
     await open(page, '我的'); await shot(page, 'profile')
   }
@@ -109,19 +129,29 @@ try {
     await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click()
     await page.locator('.sources .chip', { hasText: '内置款式' }).click(); await shot(page, 'fitting')
     await open(page, '挑衣服'); await shot(page, 'browse')
-    await page.locator('.piece-card', { hasText: '孔雀蓝百褶长裙' }).click(); await page.waitForTimeout(400); await settled(page); await page.screenshot({ path: file(page, 'piece') })
+    await page.locator('.piece-card', { hasText: '孔雀蓝百褶长裙' }).click(); await page.waitForTimeout(400); await settled(page); await save(page, 'piece')
   }
   async function phone(scheme) {
     const page = await session(true, scheme)
     await shot(page, 'phone-today')
     await open(page, '衣橱'); await shot(page, 'phone-wardrobe')
-    await page.locator('.garment-card', { hasText: '海军蓝碎花连衣裙' }).locator('.card-open').click(); await page.waitForTimeout(400); await settled(page); await page.screenshot({ path: file(page, 'phone-view') }); await closed(page)
+    await page.locator('.garment-card', { hasText: '海军蓝碎花连衣裙' }).locator('.card-open').click(); await page.waitForTimeout(400); await settled(page); await save(page, 'phone-view'); await closed(page)
     await open(page, '挑衣服'); await shot(page, 'phone-browse')
     await open(page, '试衣间'); await dress(page, WORN.slice(1)); await page.locator('.rack-list').evaluate((list) => list.scrollTo(0, 0)); await shot(page, 'phone-studio')
     await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click(); await page.locator('.fitting-item').first().click(); await shot(page, 'phone-fitting')
     await open(page, '今天'); await page.locator('.to-plan').click(); await shot(page, 'phone-planner')
   }
+  /** What a link to the site shows in a chat or a feed: the wardrobe, 1200×630, as JPEG because not every preview reads WebP. */
+  async function sharing() {
+    const page = await session(false, 'light')
+    await page.setViewportSize({ width: 1200, height: 630 })
+    await open(page, '衣橱'); await page.mouse.move(2, 2); await settled(page)
+    writeFileSync(join(ROOT, 'site/assets/share.jpg'), await packed(await page.screenshot(), { type: 'image/jpeg', quality: 0.86 }))
+  }
   for (const scheme of ['light', 'dark']) await Promise.all([looking(scheme), trying(scheme), phone(scheme)])
+  await sharing()
+  // What this tool wrote before it wrote WebP.
+  for (const old of readdirSync(OUT)) if (old.endsWith('.png')) rmSync(join(OUT, old))
   console.log('Screenshots written to', OUT)
 } finally {
   await browser?.close()

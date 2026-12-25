@@ -5,7 +5,7 @@ import { CATALOG_GARMENTS } from '../domain/catalog'
 import { layFlat } from '../domain/flatlay'
 import GarmentImage from './GarmentImage.vue'
 
-/** An outfit laid out flat, the way you would put it on the bed the evening before. */
+/** An outfit laid out flat, the way you would put it on the bed the evening before. `compact`: one of several on a page, drawn from the small copies of the photos. */
 const props = withDefaults(defineProps<{ garmentIds: string[], compact?: boolean }>(), { compact: false })
 const pieces = computed(() => {
   const all = props.garmentIds.map((id) => (wardrobe.ui.data.garments.find((g) => g.id === id) ?? CATALOG_GARMENTS.find((g) => g.id === id))).filter((g) => !!g), boxes = layFlat(all.map((g) => g.category))
@@ -14,7 +14,7 @@ const pieces = computed(() => {
 </script>
 <template>
   <view class="outfit-board daylight" :class="{ compact }">
-    <view v-for="{ garment, style } in pieces" :key="garment.id" class="outfit-piece" :style="style"><GarmentImage :garment="garment" /></view>
+    <view v-for="{ garment, style } in pieces" :key="garment.id" class="outfit-piece" :style="style"><GarmentImage :garment="garment" :small="compact" /></view>
     <view v-if="!pieces.length" class="board-empty"><slot><text>还没有衣服</text></slot></view>
   </view>
 </template>

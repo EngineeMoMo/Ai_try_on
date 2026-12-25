@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 试穿方案调研（2026-11-22，2026-12-24 更新） - 衣序</title>
+  <meta name="description" content="衣序的说明文档：AI 试穿方案调研（2026-11-22，2026-12-24 更新）">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="ai-试穿方案调研2026-11-222026-12-24-更新">AI 试穿方案调研（2026-11-22，2026-12-24 更新）</h1>
+<p>CatVTON 官方代码仓库已经不在了（见 <a href="local-ai.html">本地模型说明</a> 顶部），所以重新调研了替代方案。每一条都标明来源，以及“已核实”还是“只是搜索结果里这么说”。</p>
+<blockquote>
+<p><strong>2026-12-24 更新：杂乱的背景基本不再画到身上。</strong> AI 试穿改为发送抠好的衣服，用 14 张真实的手机照片对比过，见“杂乱的背景会被画到身上”。</p>
+<p><strong>2026-12-23 更新：人体解析组件的许可问题已经绕开。</strong> 默认的“平铺/挂拍”模式不再需要它，见结论第 2 条和“要特别说清楚的许可点”。</p>
+</blockquote>
+<h2 id="结论先说">结论先说</h2>
+<ol>
+<li><strong>自己电脑上跑（自用、非商业）：最合适的是 FASHN VTON v1.5。</strong> 它是 FASHN（我们已经接入的云试穿服务的那家公司）2026 年 2 月开源的模型：约 9.7 亿参数、权重约 2 GB、<strong>不需要人体遮罩</strong>、类别正好是 <code>tops / bottoms / one-pieces</code>（和我们定义的 <code>/photo</code> 接口一致）。代码和模型卡写的是 Apache-2.0。16 GB 显存按参数量看很宽裕（没有实测）。</li>
+<li><strong>许可上的坑已经绕开（2026-12-23）：</strong> 上游流程会加载一个“人体解析”小模型（<code>fashn-human-parser</code>，约 244 MB），它继承了 NVIDIA SegFormer 的许可，<strong>仅限研究或评估</strong>。实际测试发现，衣物图是平铺或挂拍时，它的结果从头到尾没有被用到。所以现在默认不安装、不加载它，生成的图和原来完全一样。只有把“穿在人身上的衣物图”当输入时才需要它，那时仍然只能用于评估。</li>
+<li><strong>如果以后要向别人收费：不要自己部署这些开源模型</strong>（怎么接入商业 API，见 <a href="commercial-api-integration.html">接入商业试穿API</a>）（效果好的几乎都是非商用许可）。走<strong>商用云 API</strong>：我们已经实现了 FASHN 云 API；国内用户可以考虑阿里云百炼的 AI 试衣。</li>
+<li><strong>权重怎么拿：</strong> HuggingFace 这台机器仍连不上，但 <strong>ModelScope（魔搭，阿里的模型平台）能连上，并且有 FASHN 这三个组件的副本</strong>。副本是魔搭系统自动同步的，不是作者本人上传的，所以<strong>拿到后要对照作者公布的哈希</strong>，这一步现在做不了（需要 HuggingFace）。</li>
+</ol>
+<h2 id="评估结果2026-11-22已实测">评估结果（2026-11-22，已实测）</h2>
+<p>你选了“自用，下载评估”，所以已经在开发机上把 FASHN VTON v1.5 跑起来了。<strong>这是一次可行性评估，不是画质验收</strong>：只用了作者自带的示例照片（一位合成的模特）和项目自己的示意插画，<strong>没有用真实的衣物照片，也没有用任何真人照片</strong>。</p>
+<p><strong>环境与来源</strong></p>
+<ul>
+<li>Windows 11、RTX 5070 Ti（16 GB，评估时已有约 2.5 GB 被别的程序占用）、Python 3.12.10、PyTorch 2.9.1+cu128。上游源码固定到提交 <code>7c0f10af3f91ad4048fe9729c470a13ef905d25a</code>（2026-02-01，来自 GitHub 的压缩包，没有 <code>git clone</code>）。</li>
+<li>权重来自魔搭副本，共 15 个文件，<strong>大小和 SHA256 全部与魔搭清单一致</strong>（这只能说明下载没有损坏；<strong>不能证明</strong>和作者在 HuggingFace 上的文件一致，见上文）。四个主要文件的 SHA256：<ul>
+<li><code>fashn-vton-1.5/model.safetensors</code>：<code>d6cd38286885bc29fa487ea9383f80ffeb95862e7747c630d42c5d3c05bdd35a</code></li>
+<li><code>fashn-human-parser/model.safetensors</code>：<code>e43c8c8a9b04f28798f0a4630cf18caa2cdb27a0d454fae43a5716e6f7078244</code></li>
+<li><code>DWPose/yolox_l.onnx</code>：<code>7860ae79de6c89a3c1eb72ae9a2756c0ccfbe04b7791bb5880afabd97855a411</code></li>
+<li><code>DWPose/dw-ll_ucoco_384.onnx</code>：<code>724f4ff2439ed61afb86fb8a1951ec39c6220682803b4a8bd4f598cd913b1843</code></li>
+</ul>
+</li>
+<li><strong>Blackwell 兼容性（我之前担心的）：没有问题。</strong> 这版 PyTorch 的 CUDA 内核包含 <code>sm_120</code>，小张量 bf16 运算和整个模型推理都正常。</li>
+</ul>
+<p><strong>速度和显存</strong>（输出都是 576×864 的 PNG）</p>
+<div class="table-wrap"><table>
+<thead><tr><th>设置</th><th>耗时</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>20 步</td><td>约 15–16 秒</td><td>肉眼看和 30 步几乎一样（细节略有不同）</td></tr>
+<tr><td><strong>30 步（默认）</strong></td><td><strong>约 22 秒</strong>；第一次约 37 秒（含预热）</td><td></td></tr>
+<tr><td>50 步</td><td>约 35–37 秒</td><td></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>加载模型约 5.5 秒；加载后显存约 3.6 GB，推理峰值约 3.0 GB（PyTorch 统计）。<strong>16 GB 的显卡绰绰有余</strong>，还能同时开别的程序。</li>
+<li>固定随机种子时，两次运行的输出<strong>逐字节相同</strong>（<code>cmp</code> 核对）。</li>
+</ul>
+<p><strong>我看了输出图后的观察（主观，只看了这几张）</strong></p>
+<div class="table-wrap"><table>
+<thead><tr><th>输入</th><th>观察</th></tr></thead>
+<tbody>
+<tr><td>作者示例：黑色印花 T 恤（穿在模特身上的衣物照）→ 示例模特</td><td>很自然：图案和文字保留，纹身、帽子、靴子、背景都没变，裤子没被改动</td></tr>
+<tr><td>项目的针织衫插画（平铺风格）→ 上装</td><td>合理：变成了米白色针织衫</td></tr>
+<tr><td>项目的牛仔裤插画 → 下装</td><td>合理：换成了蓝色裤子，鞋袜保留；裤脚形状有些不自然</td></tr>
+<tr><td>项目的连衣裙插画 → 连衣裙</td><td><strong>有瑕疵</strong>：把裙子穿到了一位穿长裤的男模特身上，裙摆下面还露出原来的裤腿。这个测试组合本身就不合适，但说明“穿着不同类型的衣物时，原衣服会残留”</td></tr>
+</tbody>
+</table></div>
+<p><strong>这次评估没有回答的问题</strong>：真实的衣物照片（拍摄角度、光线、褶皱）效果如何（2026-12-24 用公开的手机照片试过，见下文）；不同体型、肤色、姿势、手和脸的表现；人物照片质量差时会怎样。这些要你用自己的衣物照片和<strong>本人（或已获明确同意的人）的照片</strong>来评估。把照片放进一个文件夹，运行 <code>evaluate.py --person ... --garment ... --category ... --type flat-lay</code> 就能看到结果。</p>
+<p><strong>评估中发现的问题（都已处理）</strong></p>
+<ol>
+<li>姿态检测用的 ONNX Runtime GPU 版现在针对 CUDA 13，而 PyTorch 是 CUDA 12.8 版，所以它会悄悄退回 CPU 并刷一堆错误。姿态检测在 CPU 上每张图约 1 秒，对总耗时没有影响，所以改成<strong>明确使用 CPU 版</strong>，不再刷错误。</li>
+<li>人体解析模型默认从 HuggingFace 下载（这台机器会失败）：已用包装方式改成读本地目录，<strong>没有修改上游源码</strong>，并设置了离线环境变量。</li>
+<li>上游流程总是加载人体解析模型。当时认为它的许可限制无法绕开；<strong>2026-12-23 已解决</strong>：平铺模式用一个占位替身代替它，见下文“要特别说清楚的许可点”。</li>
+</ol>
+<p><strong>已经做好的集成</strong>（<code>services/local-models/fashn-vton/</code>）</p>
+<ul>
+<li><p><code>server.py</code>：实现本项目定义的 <code>GET /health</code>、<code>POST /photo</code>；只监听本机；上传有大小和像素限制并必须能解码；一次只生成一张；图片不落盘、不写日志；绑定非本机地址必须设置口令。<code>tests/</code> 里的测试不需要显卡。</p>
+</li>
+<li><p><code>e2e_through_api.py</code>：真实 API + 真实 worker + 真实模型服务，从上传到下载结果的完整任务，<strong>12 项检查全部通过</strong>，端到端约 23 秒；没有本人同意的提交被拒绝；<strong>模型服务停掉后，API 显示“不可用”，新任务返回 503</strong>，不会返回假结果。</p>
+</li>
+<li><p>衣物照片默认按“平铺/挂拍”处理（<code>YIXU_FASHN_GARMENT_TYPE=flat-lay</code>）；穿在人身上的衣物图要设为 <code>model</code>，并另外安装人体解析组件（仅限评估）。</p>
+</li>
+<li><p><strong>上装和下装一起试（2026-12-23）</strong>：先换下装，再在那张图上换上装，耗时约为单件的两倍。两种顺序都试过：先上后下时，腰部会露出一条原来的裤子；先下后上没有这个问题。裤脚和靴子之间仍会露出一点原来的裤子，背景也有轻微变化；单独试下装时也是这样，属于模型本身的局限。只用了一位合成模特和示意插画，没有用真实照片。</p>
+</li>
+<li><p><strong>内置款式（2026-12-23）</strong>：28 件里有 19 件（上装、下装、连衣裙）可以直接试穿。透明背景的图会先铺到白纸上，和平铺照一样处理。19 件都按网页版的真实做法、用默认的 30 步试过：上装和长裤用一位坐着的示例人物，裙装和短裤用一位正面站着的示例人物（半身照，看不到下摆）。</p>
+<ul>
+<li>颜色、花纹和版型保留得好，没有多出来的袖子或条纹；</li>
+<li>黑色高领打底衫会变成普通圆领；白色圆领 T 恤的领口和袖口多一圈很细的灰边；</li>
+<li>坐着的人换长裤后，裤脚和靴子之间有时会露出一点原来的裤子；</li>
+<li>横条纹最容易出错：海魂衫起初画成随胸口弯曲的条纹，坐姿下花纹会断开。改成和平铺照一样的直条纹后正常，但换一个随机种子仍有几处不齐；</li>
+<li><strong>外套不适合</strong>：模型没有“外套”这个类别，只能当上装送进去，于是里面的衬衫会被整件换掉。拉上拉链的羽绒服看着正常，敞领的西装和风衣会在领口露出皮肤。所以外套不进入 AI 试穿，应用里会说明原因，仍可以在搭配台上搭。</li>
+</ul>
+</li>
+<li><p><strong>衣物图的黑边（2026-12-23 发现并解决）</strong>：模型只认 2:3 的图，上游代码会用黑色把其他比例的图补满。衣服裁得很紧时，黑边会被当成衣服的一部分：无袖裙多出黑色长袖，深色长裤沿着腿多出白条（裤子和黑边之间的那条白底）。网页版的内置款式四周有留白，没有出现过；受影响的是裁得很紧的白底图、透明图，以及 App 版直接上传的内置款式。现在接口给透明的衣物图四周留 6% 白边，模型服务再用背景本身的颜色把图铺成 2:3（<code>garment_page.py</code>，只处理边缘颜色基本一致的图）。同样的图前后对比，问题都消失了。</p>
+</li>
+<li><p><strong>杂乱的背景会被画到身上（2026-12-23 发现，2026-12-24 基本解决）</strong>：网页版现在发给模型的是抠好的衣服，铺在白底上；每件衣服都能换回原照片。对比用了 14 张真实的手机照片，来自公开的 <a href="https://github.com/alexeygrigorev/clothing-dataset">clothing-dataset</a>（CC0），衣服放在木地板、瓷砖、地毯、花床单、缎面被子上，或者挂着拍。每件各生成两张，人物、随机种子和步数（30 步）都相同，只换衣物图：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>发送的图片</th><th>衣服正确</th><th>背景画到身上，或画进人物照片</th><th>款式变了</th></tr></thead>
+<tbody>
+<tr><td>原照片</td><td>2 件</td><td>8 件：木地板变成棕色外套，床单花纹变成袖子，瓷砖画到肩上，人物身后的墙或地面被换掉</td><td>4 件：短袖变无袖、长裤变短裤、无袖裙多出长袖、连衣裙变成衬衫加裤子</td></tr>
+<tr><td>自动抠图，什么都不调</td><td>13 件</td><td>0</td><td>1 件：米色碎花裙放在米色床罩上，边缘没有抠准，短袖变成毛茸茸的长袖</td></tr>
+<tr><td>这一件在“调整抠图”里点一两下以后</td><td>14 件</td><td>0</td><td>0</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>“衣服正确”是指款式对、没有多余的东西。模型自己的小毛病还在：印花变糊，浅蓝衬衫变成白色，紧身裤变宽；袖子伸出照片的，袖口会有一道直边。</li>
+<li>13 件里有 1 件自动抠图没有把握，按规则发的是原照片；它挂在白墙上拍，结果正常。出错的那件，页面会写“边缘可能不准，看一眼再生成”。</li>
+<li>14 件里有 6 件没有参与过抠图方法的调试，这 6 件全部正确。</li>
+<li>人物只有作者的两张示例照片，其中一张是半身照，看不到裤长和下摆。结果是逐张看图判断的。</li>
+<li>自动抠图没有把握时，仍会先发送原照片，页面上会写明。App 版还不能抠图，请用背景干净的照片。抠图本身的准确度见 <a href="verification.html">验收记录</a>。</li>
+</ul>
+</li>
+<li><p><strong>还没做</strong>：开机自启和进程守护；外套、帽子、围巾、鞋子和包<strong>不支持</strong>试穿（模型只支持上装、下装、连衣裙）。</p>
+</li>
+</ul>
+<h2 id="我们的约束">我们的约束</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>情况</th></tr></thead>
+<tbody>
+<tr><td>显卡</td><td>RTX 5070 Ti，16 GB 显存（<code>nvidia-smi</code> 核实）</td></tr>
+<tr><td>网络</td><td>能访问：GitHub API、ModelScope、GHCR、阿里云百炼接口域名、FASHN 接口域名。<strong>不能访问：HuggingFace、archive.org</strong></td></tr>
+<tr><td>使用场景</td><td>目前是家庭自用；但项目已经有账号、套餐和支付功能，如果以后要对外收费，许可要求会完全不同</td></tr>
+<tr><td>接口</td><td>本项目定义的本地模型接口：<code>POST /photo</code>，输入人物图、衣物图、类别（<code>tops</code> / <code>bottoms</code> / <code>one-pieces</code>），返回 PNG/JPEG</td></tr>
+</tbody>
+</table></div>
+<h2 id="候选一览">候选一览</h2>
+<h3 id="自己部署的开源模型">自己部署的开源模型</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>方案</th><th>代码许可（已核实：读了仓库 LICENSE）</th><th>显存/大小</th><th>要不要遮罩</th><th>权重在哪</th><th>对我们的意义</th></tr></thead>
+<tbody>
+<tr><td><strong>FASHN VTON v1.5</strong></td><td>Apache-2.0；模型卡也写 Apache-2.0；上游配套的人体解析模型“仅限研究或评估”，<strong>默认模式已不需要它</strong></td><td>972M 参数；try-on 权重 1.94 GB</td><td><strong>不需要</strong>（默认无遮罩）</td><td>HuggingFace；<strong>ModelScope 有副本</strong></td><td>自用首选；商用见上</td></tr>
+<tr><td>Leffa</td><td>MIT</td><td>未核实</td><td>需要（用 SCHP + DensePose 生成）</td><td>HuggingFace（ModelScope 上查不到）</td><td>代码许可宽松；权重基于 VITON-HD、DressCode 数据集训练，这两个数据集的条款我<strong>没读</strong>，权重许可<strong>未核实</strong></td></tr>
+<tr><td>OmniTry</td><td>Apache-2.0</td><td><strong>至少 28 GB 显存</strong>（README 原文）</td><td>不需要</td><td>HuggingFace；ModelScope 有</td><td><strong>我们的 16 GB 显卡跑不了</strong>；而且依赖的 FLUX.1-Fill-dev 是<strong>非商用</strong>许可（核实：BFL 的 LICENSE-FLUX1-dev）</td></tr>
+<tr><td>OOTDiffusion、IDM-VTON、FitDiT、Magic-TryOn、Voost</td><td><strong>CC BY-NC-SA 4.0（非商用）</strong></td><td>未核实</td><td>各不相同</td><td>HuggingFace</td><td>自用可以；<strong>不能商用</strong></td></tr>
+<tr><td>ViViD（视频）、DCI-VTON</td><td>Apache-2.0、MIT</td><td>未核实</td><td>—</td><td>—</td><td>较早的方案（2023–2024），效果和权重许可未评估；ViViD 是视频试穿</td></tr>
+<tr><td>CatVTON</td><td>官方仓库已不在</td><td>—</td><td>—</td><td>—</td><td>见 <a href="local-ai.html">本地模型说明</a></td></tr>
+</tbody>
+</table></div>
+<h3 id="云-api按张计费不用自己的显卡">云 API（按张计费，不用自己的显卡）</h3>
+<p>价格都来自<strong>搜索结果摘要，没有在官方页面核实</strong>（阿里云的文档页是前端渲染，我这边读不到正文；其他站点是第三方评测）。<strong>开通前请以官方页面为准。</strong></p>
+<div class="table-wrap"><table>
+<thead><tr><th>服务</th><th>价格（搜索结果）</th><th>要点</th><th>对我们的意义</th></tr></thead>
+<tbody>
+<tr><td><strong>FASHN API</strong>（已实现，见 <code>providers.py</code>）</td><td>约 $0.075/张起（v1.6，1 credit/张）；失败不计费</td><td>官方 API，商用；数据保留政策在其文档的 “Data Retention &amp; Privacy” 页，<strong>我没读到</strong></td><td>现成可用，需要账号和 API Key；境外处理</td></tr>
+<tr><td><strong>阿里云百炼 AI 试衣</strong> <code>aitryon</code> / <code>aitryon-plus</code></td><td>0.20 元/张 / 0.50 元/张；赠送 400 张（90 天内）；失败不计费</td><td>支持上装、下装、连衣裙；<strong>输入图必须是公网可访问的 http(s) 地址，不支持本地路径</strong>；结果图链接 <strong>24 小时</strong>有效；百炼有 48 小时的临时存储，<strong>但文档没说临时地址能不能用于试衣接口</strong></td><td>国内可用、价格低；<strong>但人物照片要先放到公网地址</strong>，和我们“素材不公开”的设计冲突，需要单独设计（比如签名临时地址）</td></tr>
+<tr><td>Google Vertex AI <code>virtual-try-on-001</code></td><td>约 $0.06/张（多个第三方都这么写，<strong>官方价格页未确认</strong>）</td><td>需要 Google Cloud 项目；有来源称该接口计划 2027-01-20 下线（<strong>只有一个来源，未核实</strong>）</td><td>国内访问不便，不优先</td></tr>
+<tr><td>Amazon Nova Canvas 虚拟试穿</td><td>约 $0.04–0.08/张（AWS 示例，<strong>不是专门的试穿价</strong>）</td><td>部分区域可用；需要 AWS 账号</td><td>国内访问不便，不优先</td></tr>
+</tbody>
+</table></div>
+<h2 id="fashn-vton-v15-的详细情况">FASHN VTON v1.5 的详细情况</h2>
+<p><strong>已核实（来源：GitHub 仓库和 ModelScope 上的文件清单，2026-11-22）</strong></p>
+<ul>
+<li>仓库 <code>fashn-AI/fashn-vton-1.5</code>：Apache-2.0，README 说明“最小推理代码”；模型卡：MMDiT 架构，972M 参数，<strong>输出分辨率 576×864</strong>，bf16，类别 <code>tops / bottoms / one-pieces</code>，支持“穿在模特身上的衣物图”和“平铺的衣物图”，默认无遮罩。论文页写着 “coming soon”，<strong>效果没有同行评审，也没有我们自己的测试</strong>。</li>
+<li>默认模式需要前两样，<code>model</code> 模式三样都要：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead><tr><th>组件</th><th>大小</th><th>许可</th><th>ModelScope 副本</th></tr></thead>
+<tbody>
+<tr><td>try-on 权重 <code>model.safetensors</code></td><td>1,943,668,048 字节</td><td>Apache-2.0</td><td><code>fashn-ai/fashn-vton-1.5</code>（sha256 前缀 <code>d6cd38286885bc29</code>）</td></tr>
+<tr><td>DWPose 姿态模型（<code>yolox_l.onnx</code> 217 MB、<code>dw-ll_ucoco_384.onnx</code> 134 MB）</td><td>约 351 MB</td><td>Apache-2.0（README 说明）</td><td><code>fashn-ai/DWPose</code></td></tr>
+<tr><td>人体解析 <code>fashn-human-parser</code>（SegFormer-B4 微调）；<strong>只有 <code>model</code> 模式需要</strong></td><td>256,146,352 字节</td><td><strong>NVIDIA Source Code License for SegFormer：仅限研究或评估</strong></td><td><code>fashn-ai/fashn-human-parser</code>（许可标为 other）</td></tr>
+</tbody>
+</table></div>
+<p>合计约 <strong>2.5 GB</strong>。</p>
+<ul>
+<li>上游代码<strong>总是</strong>加载人体解析（<code>pipeline.py</code> 的构造函数加载它，推理时对人物图和衣物图都调用），但只有衣物图是“穿在人身上”时才读取它的结果。我们的加载器在平铺模式里换成一个占位替身：替身的结果一旦被读取就会报错，所以不会悄悄生成错误的图（2026-12-23 实测）。</li>
+</ul>
+<p><strong>没有核实 / 风险</strong></p>
+<ul>
+<li>作者官方发布的哈希：<strong>拿不到</strong>（需要 HuggingFace）。魔搭上的副本是 <code>systemd</code> 账号用 ModelScope SDK 同步的，<strong>不是作者本人上传</strong>；它大概率是原样复制，但我无法证明。</li>
+<li>576×864 的输出分辨率比较低，实际画质要看你自己的照片。</li>
+</ul>
+<h2 id="要特别说清楚的许可点">要特别说清楚的许可点</h2>
+<p>NVIDIA 的 SegFormer 许可（读了 GitHub 上的 LICENSE 原文，3.3 条）：</p>
+<blockquote>
+<p>The Work and any derivative works thereof only may be used or intended for use non-commercially. … As used herein, “non-commercially” means for research or evaluation purposes only.</p>
+</blockquote>
+<p>也就是说，它对“非商业”的定义是<strong>仅限研究或评估</strong>，比“个人使用”更窄，长期放在家里用也是灰色地带。</p>
+<p><strong>现在的做法（2026-12-23）：默认不用它。</strong></p>
+<ul>
+<li>在真实显卡上，禁止加载它的程序包和专用依赖后，针织衫、牛仔裤、连衣裙三个例子的结果与原来完全相同。</li>
+<li>衣橱里的照片多是平铺或挂拍，走的就是这个默认模式。</li>
+<li>只有设置 <code>YIXU_FASHN_GARMENT_TYPE=model</code>（衣物图是穿在人身上拍的）才会加载它，那时上面的限制仍然有效：评估可以，长期使用是灰色地带，对外提供服务或收费不行。</li>
+<li>以前下载的解析权重还在 <code>services/local-models/fashn-vton/models/fashn-human-parser/</code>，默认模式不读它，要不要删由你决定。</li>
+</ul>
+<p>剩下的试穿权重和姿态模型按作者的说明是 Apache-2.0。我不是律师，对外收费之前仍请自行确认。</p>
+<p>相比之下，FLUX.1 [dev] 的非商用许可对“非商业”的写法宽得多，明确包含“个人娱乐、业余爱好项目”（读了 LICENSE 原文），但只要涉及收费或面向最终用户就不行（OmniTry 因为显存不够本来就不适用）。</p>
+<h2 id="各场景的建议">各场景的建议</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>你的目标</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td><strong>家里自用</strong></td><td>用 FASHN VTON v1.5 的默认（平铺/挂拍）模式，约 2.3 GB 权重。人体解析的许可限制不再适用；衣服已用真实的手机照片试过，还差用本人照片确认画质</td></tr>
+<tr><td><strong>不想折腾显卡和环境，按张付费可以</strong></td><td>直接用已有的 FASHN 云 API，或评估阿里云百炼（国内便宜，但图片要公网地址）</td></tr>
+<tr><td><strong>以后要向别人收费</strong></td><td>首选<strong>商用云 API</strong>：有厂商支持和明确的服务条款。我们已有 FASHN 适配；阿里云百炼是第二个值得做的适配</td></tr>
+<tr><td><strong>要视频试穿</strong></td><td>开源里只有 Apache-2.0 的 ViViD（较早）和非商用的 Magic-TryOn；没有成熟的宽松许可方案。不建议现在投入</td></tr>
+</tbody>
+</table></div>
+<h2 id="要你决定的事">要你决定的事</h2>
+<blockquote>
+<p><strong>进展：</strong> 第 1、2 项你已经决定了（只自用；同意下载评估），评估见上面的“评估结果”。第 3 项已解决（2026-12-23）：默认模式不再使用人体解析模型。</p>
+</blockquote>
+<ol>
+<li><strong>目标是只自用，还是以后会收费？</strong> 这决定能不能走自托管。</li>
+<li><strong>同意我从 ModelScope 下载约 2.5 GB 做评估吗？</strong> 它是魔搭的同步副本，不是作者本人上传，不是我之前说的“来源不明的镜像”，但也不是原始来源，所以需要你点头。我只会下载上面表里三个组件，记录大小和 SHA256，并且不覆盖任何现有环境（独立目录、独立虚拟环境）。</li>
+<li><del>人体解析的许可怎么处理？</del> 已解决，见上面的进展。</li>
+</ol>
+<h2 id="来源均为-2026-11-22-读取">来源（均为 2026-11-22 读取）</h2>
+<ul>
+<li>FASHN VTON v1.5 仓库与许可：<a href="https://github.com/fashn-AI/fashn-vton-1.5">https://github.com/fashn-AI/fashn-vton-1.5</a>（<code>LICENSE</code>、<code>README.md</code>、<code>pyproject.toml</code>、<code>src/fashn_vton/pipeline.py</code>、<code>scripts/download_weights.py</code>）</li>
+<li>fashn-human-parser：<a href="https://github.com/fashn-AI/fashn-human-parser">https://github.com/fashn-AI/fashn-human-parser</a></li>
+<li>NVIDIA SegFormer 许可：<a href="https://github.com/NVlabs/SegFormer/blob/master/LICENSE">https://github.com/NVlabs/SegFormer/blob/master/LICENSE</a></li>
+<li>ModelScope 副本：<a href="https://modelscope.cn/models/fashn-ai/fashn-vton-1.5">https://modelscope.cn/models/fashn-ai/fashn-vton-1.5</a>、<a href="https://modelscope.cn/models/fashn-ai/DWPose">https://modelscope.cn/models/fashn-ai/DWPose</a>、<a href="https://modelscope.cn/models/fashn-ai/fashn-human-parser">https://modelscope.cn/models/fashn-ai/fashn-human-parser</a></li>
+<li>Leffa（MIT）：<a href="https://github.com/franciszzj/Leffa">https://github.com/franciszzj/Leffa</a>；OmniTry（Apache-2.0，28 GB 显存）：<a href="https://github.com/Kunbyte-AI/OmniTry">https://github.com/Kunbyte-AI/OmniTry</a>；FLUX.1 [dev] 许可：<a href="https://github.com/black-forest-labs/flux/blob/main/model_licenses/LICENSE-FLUX1-dev">https://github.com/black-forest-labs/flux/blob/main/model_licenses/LICENSE-FLUX1-dev</a></li>
+<li>非商用许可的仓库（读取了 LICENSE）：<a href="https://github.com/levihsu/OOTDiffusion">OOTDiffusion</a>、<a href="https://github.com/yisol/IDM-VTON">IDM-VTON</a>、<a href="https://github.com/BoyuanJiang/FitDiT">FitDiT</a>、<a href="https://github.com/vivoCameraResearch/Magic-TryOn">Magic-TryOn</a>、<a href="https://github.com/nxnai/Voost">Voost</a></li>
+<li>阿里云百炼 AI 试衣（搜索结果摘要，页面正文未能读取）：<a href="https://help.aliyun.com/zh/model-studio/outfitanyone-api">https://help.aliyun.com/zh/model-studio/outfitanyone-api</a>、<a href="https://help.aliyun.com/zh/model-studio/aitryon-plus-api">https://help.aliyun.com/zh/model-studio/aitryon-plus-api</a>、<a href="https://help.aliyun.com/zh/model-studio/billing-for-outfitanyone">https://help.aliyun.com/zh/model-studio/billing-for-outfitanyone</a></li>
+<li>Google 与 AWS、FASHN API 价格（第三方摘要，<strong>未在官方页面核实</strong>）：<a href="https://docs.fashn.ai/api-reference/tryon-v1-6">https://docs.fashn.ai/api-reference/tryon-v1-6</a>、<a href="https://fashn.ai/products/api">https://fashn.ai/products/api</a></li>
+</ul>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/tryon-options.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

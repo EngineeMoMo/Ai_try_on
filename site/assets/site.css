@@ -147,6 +147,16 @@ th, td { text-align: left; padding: 0.65rem 1rem 0.65rem 0; border-bottom: 1px s
 th { color: var(--muted); font-weight: 400; font-size: 0.875rem; }
 th:first-child, td:first-child { white-space: nowrap; padding-right: 1.6rem; }
 kbd { font: inherit; font-size: 0.875em; border: 1px solid var(--rule); border-radius: 0.25rem; padding: 0 0.4em; }
+/* The documents of the repository as pages (site/docs, written by tools/site/render-docs.mjs). */
+.paper { padding-top: 2.5rem; max-width: 52rem; }
+.paper h1 { margin-bottom: 1rem; } .paper h2 { margin: 3rem 0 0.8rem; } .paper h3 { margin: 2rem 0 0.4rem; } .paper h4 { margin: 1.4rem 0 0.3rem; font-size: 1rem; }
+.paper > p { color: inherit; } .paper p, .paper li { max-width: none; }
+.paper blockquote { margin: 1.2rem 0; padding: 0.9rem 1.1rem; border-radius: 0.5rem; background: var(--tile); font-size: 0.9375rem; } .paper blockquote > :first-child { margin-top: 0; } .paper blockquote > :last-child { margin-bottom: 0; }
+.paper hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
+.paper code { overflow-wrap: anywhere; } .paper pre code { overflow-wrap: normal; }
+.paper .table-wrap { overflow-x: auto; margin: 0.8rem 0 1.4rem; } .paper table { margin: 0; }
+.paper th:first-child, .paper td:first-child { white-space: normal; }
+.paper input[type="checkbox"] { margin-right: 0.4em; }
 .faq dt { font-weight: 600; margin-top: 1.4rem; }
 .faq dd { margin: 0.1rem 0 0; max-width: 42rem; }
 

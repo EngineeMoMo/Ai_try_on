@@ -25,7 +25,7 @@ function menu(event: Event) { if (touching) event.preventDefault() }
   <view class="garment-card" :class="{ picked: selected, selectable }" @touchstart="down" @longpress="hold" @contextmenu="menu">
     <button class="card-open" :aria-pressed="selectable ? selected : undefined" @click="open">
       <view class="garment-picture daylight">
-        <GarmentImage :garment="garment" fill />
+        <GarmentImage :garment="garment" fill small />
         <text v-if="garment.availability !== 'ready'" class="availability-tag">{{ garment.availability === 'laundry' ? '洗护中' : '已收起' }}</text>
         <view v-if="selectable" class="tick" :class="{ on: selected }"><AppIcon v-if="selected" name="check" :size="16" tone="white" /></view>
       </view>

@@ -5,7 +5,7 @@ import { stateSchema, validateRelations, type MediaAsset, type WardrobeState } f
 import { onWardrobeChange, wardrobe } from '../stores/wardrobe'
 import { onSessionChange, type Entitlement } from './account'
 import { isApp, listStoredIds, readBlob, readLocalBlob, setBlobFallback } from './media'
-import { CorruptData, WrongSecret, createKeys, dekFromHex, dekToHex, decryptBlob, decryptState, encryptBlob, encryptState, rewrap, unwrapWithPassword, unwrapWithRecovery, type Envelope } from './vaultCrypto'
+import { CorruptData, createKeys, dekFromHex, dekToHex, decryptBlob, decryptState, encryptBlob, encryptState, rewrap, unwrapWithPassword, unwrapWithRecovery, type Envelope } from './vaultCrypto'
 import { HttpTransport, VaultError, type Transport } from './vaultTransport'
 
 /**
@@ -41,7 +41,6 @@ const DEBOUNCE_MS = 3000, FOCUS_MIN_MS = 30_000
 let transport: Transport = new HttpTransport()
 let dek: Uint8Array | null = null
 let userId = ''
-let envelope: Envelope | null = null
 let keyVersion = 0
 let maxBlob = 25 * 1024 * 1024
 let running: Run | null = null
@@ -95,7 +94,7 @@ class StaleSync extends Error {}
 function invalidate(clearSaved = true): void {
   generation++; clearTimeout(timer)
   if (transport instanceof HttpTransport) { transport.cancel(); transport = new HttpTransport() }
-  dek = null; envelope = null; keyVersion = 0; remember = false; vault.unlocked = false
+  dek = null; keyVersion = 0; remember = false; vault.unlocked = false
   if (clearSaved) uni.removeStorageSync(DEK)
 }
 function context(): Context { return { generation, userId, origin: boundOrigin, epoch, transport, key: dek } }
@@ -274,7 +273,7 @@ export async function setupVault(password: string, rememberHere = false): Promis
   if (!status.entitlement.can_write) throw new Error(status.entitlement.state === 'unpaid' ? '开通套餐后才能开启云存储。' : '现在不能写入云存储（套餐已过期或空间已满）。')
   const keys = await perform(captured, () => createKeys(password))
   keyVersion = await perform(captured, () => captured.transport.putKey(keys.envelope, 0, captured.epoch))
-  envelope = keys.envelope; dek = keys.dek; remember = rememberHere
+  dek = keys.dek; remember = rememberHere
   vault.hasKey = true; vault.unlocked = true; vault.recoveryCode = keys.recoveryCode
   persistKey()
   const meta = loadMeta(); saveMeta({ ...meta, dirty: meta.dirty || !localIsEmpty() })
@@ -292,7 +291,7 @@ async function fetchEnvelope(captured: Context): Promise<Envelope> {
   const key = await perform(captured, () => captured.transport.getKey())
   if (!key) { invalidate(); vault.hasKey = false; fail('needs-setup', '云端还没有设置存储密码。'); throw new Error('云端还没有设置存储密码。') }
   if (key.epoch !== undefined && key.epoch !== captured.epoch) throw new VaultError('云存储已变化，请重新解锁。', 'vault_reset', 409)
-  envelope = key.envelope; keyVersion = key.version
+  keyVersion = key.version
   return key.envelope
 }
 export async function unlockWithPassword(password: string, rememberHere = false): Promise<void> {
@@ -315,7 +314,7 @@ export async function changeStoragePassword(oldPassword: string, newPassword: st
   const wrapped = await fetchEnvelope(captured)
   const secret = await perform(captured, () => unwrapWithPassword(wrapped, oldPassword))
   const next = await perform(captured, () => rewrap(secret, wrapped, newPassword))
-  keyVersion = await perform(captured, () => captured.transport.putKey(next, keyVersion, captured.epoch)); envelope = next
+  keyVersion = await perform(captured, () => captured.transport.putKey(next, keyVersion, captured.epoch))
 }
 
 /** Stop syncing on this device. Optionally delete everything from the server too (cannot be undone). */

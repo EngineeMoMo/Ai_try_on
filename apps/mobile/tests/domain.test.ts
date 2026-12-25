@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultState, dateKeySchema, stateSchema, validateRelations } from '../src/domain/schema'
 import { demoState } from '../src/domain/demo'
 import { dateKey, monthDays, shiftDay, wearCount, weekDays, outfitWarnings } from '../src/domain/outfits'
 import { suggestOutfit } from '../src/domain/recommend'
-import { createRepository, type KeyValueStore } from '../src/repositories/state'
+import { checked, createRepository, type KeyValueStore } from '../src/repositories/state'
 
 function memoryStore():KeyValueStore{
   const data=new Map<string,string>()
@@ -33,4 +33,59 @@ describe('版本化保存与恢复',()=>{
   it('主数据损坏时从上次完整快照恢复',()=>{const store=memoryStore(),repo=createRepository(store,'test');const state=defaultState();repo.save(state);repo.save(demoState());store.set('test','broken');expect(repo.load().recovered).toBe(true);expect(repo.load().state).toEqual(state)})
   it('所有副本损坏时保留数据不默认清空',()=>{const store=memoryStore();store.set('test','bad');expect(()=>createRepository(store,'test').load()).toThrow('原来的数据还在');expect(store.get('test')).toBe('bad')})
   it('备份写入失败时不覆盖主数据',()=>{const store=memoryStore(),repo=createRepository(store,'test');repo.save(defaultState());const failing={...store,set:(key:string,value:string)=>{if(key.endsWith('.previous'))throw new Error('storage full');store.set(key,value)}};expect(()=>createRepository(failing,'test').save(demoState())).toThrow('storage full');expect(repo.load().state.garments).toHaveLength(0)})
+})
+
+describe('保存一次改动：整个衣橱只完整看一遍', () => {
+  afterEach(() => { vi.restoreAllMocks() })
+  /** The page's copy, changed the way the store changes it. */
+  const changed = (state: ReturnType<typeof demoState>, name: string) => { const next = structuredClone(state); next.settings.displayName = name; return next }
+
+  it('平常的一次改动：校验一遍，写两份（新的一份和上一次的），不再把存着的读出来重看', () => {
+    const store = memoryStore(), repo = createRepository(store, 'test')
+    repo.save(demoState())
+    let shown = repo.load().state
+    const parse = vi.spyOn(stateSchema, 'parse'), reads = vi.spyOn(JSON, 'parse'), get = vi.spyOn(store, 'get'), set = vi.spyOn(store, 'set')
+    for (const name of ['第一次', '第二次', '第三次']) { const next = checked(changed(shown, name)); repo.write(next, shown); shown = next }
+    expect(parse).toHaveBeenCalledTimes(3)
+    expect(reads).not.toHaveBeenCalled()
+    expect(get).toHaveBeenCalledTimes(3)
+    expect(set.mock.calls.map(([key]) => key)).toEqual(['test.previous', 'test', 'test.previous', 'test', 'test.previous', 'test'])
+    expect(createRepository(store, 'test').load().state.settings.displayName).toBe('第三次')
+    expect(JSON.parse(store.get('test.previous')!).settings.displayName).toBe('第二次')
+  })
+  it('退出示例以后页面拿的是一份复制的衣橱，也走快的那条路', () => {
+    const store = memoryStore(), repo = createRepository(store, 'test')
+    repo.save(demoState())
+    const copy = JSON.parse(JSON.stringify(repo.load().state)) as ReturnType<typeof demoState>
+    const parse = vi.spyOn(stateSchema, 'parse')
+    repo.write(checked(changed(copy, '回来了')), copy)
+    expect(parse).toHaveBeenCalledTimes(1)
+  })
+  it('另一个页面改过：照样发现，不覆盖', () => {
+    const store = memoryStore(), mine = createRepository(store, 'test'), other = createRepository(store, 'test')
+    mine.save(demoState())
+    const shown = mine.load().state, theirs = other.load().state
+    other.write(checked(changed(theirs, '另一个页面')), theirs)
+    const before = [store.get('test'), store.get('test.previous')]
+    expect(() => mine.write(checked(changed(shown, '这个页面')), shown)).toThrow('另一个页面')
+    expect([store.get('test'), store.get('test.previous')]).toEqual(before)
+  })
+  it('页面上的和存着的对不上：不保存', () => {
+    const store = memoryStore(), repo = createRepository(store, 'test')
+    repo.save(demoState())
+    const shown = repo.load().state, drifted = changed(shown, '没存过的')
+    expect(() => repo.write(checked(changed(drifted, '再改')), drifted)).toThrow('另一个页面')
+    expect(createRepository(store, 'test').load().state.settings.displayName).toBe(shown.settings.displayName)
+  })
+  it('存着的坏了、从上一份恢复以后：第一次保存不把坏的那份当成恢复点', () => {
+    const store = memoryStore(), repo = createRepository(store, 'test')
+    repo.save(defaultState()); repo.save(demoState())
+    const good = store.get('test.previous')
+    store.set('test', 'broken')
+    const loaded = repo.load()
+    expect(loaded.recovered).toBe(true)
+    repo.write(checked(changed(loaded.state as ReturnType<typeof demoState>, '恢复后')), loaded.state)
+    expect(store.get('test.previous')).toBe(good)
+    expect(repo.load().state.settings.displayName).toBe('恢复后')
+  })
 })

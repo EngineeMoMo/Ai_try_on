@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docker 部署手册 - 衣序</title>
+  <meta name="description" content="衣序的说明文档：Docker 部署手册">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="docker-部署手册">Docker 部署手册</h1>
+<p>用 Docker 把衣序的接口、网页应用和任务进程跑起来，只在本机回环地址对外提供，再由 Tailscale 或 Caddy 给手机提供 HTTPS。</p>
+<blockquote>
+<p><strong>先看这三点</strong></p>
+<ol>
+<li><strong>默认情况下衣服照片不在服务器上。</strong> 衣橱、搭配、计划和每件衣服的照片都保存在使用者<strong>自己浏览器的本地存储</strong>里，换设备靠“我的 → 备份与导出”。<strong>只有管理员在后台开启“服务器存储”后</strong>，用户才可以选择把照片和衣橱数据<strong>端到端加密</strong>后存到服务器（本地磁盘或 S3 兼容云存储），此时数据卷里还会有账号、密文和订单记录，详见 <a href="storage-design.html">账号与云存储</a>。不开启时，卷里只有试穿素材、任务、审计日志和数据库。</li>
+<li>目前<strong>没有可用的试穿模型</strong>，所以部署后试衣间会显示“不可用”，这是预期的。容器里只是跑通了服务、网页应用、鉴权、存储、清理和任务框架。</li>
+<li>这是面向家庭/小范围的私有服务。多用户账号和云存储是<strong>可选</strong>功能（默认关闭），没有经过独立安全审计，也没有在公网环境验证，不要直接开放到公网。</li>
+</ol>
+</blockquote>
+<h2 id="实测状态2026-11-18windows-11--docker-desktop-2980--compose-v551">实测状态（2026-11-18，Windows 11 + Docker Desktop 29.8.0 / Compose v5.5.1）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>镜像构建（后端依赖按 <code>requirements.docker.txt</code> 逐文件校验哈希安装，网页应用使用本机已构建的版本）</td><td>✅ 已实测，含“错误哈希会让安装失败”</td></tr>
+<tr><td>启动 api + worker，健康检查通过</td><td>✅ 已实测</td></tr>
+<tr><td>非 root 运行（uid 10001）、只读根文件系统、丢弃全部能力、no-new-privileges</td><td>✅ 已实测</td></tr>
+<tr><td>访问口令来自 Docker secret 文件，不在环境变量、镜像层和日志里</td><td>✅ 已实测</td></tr>
+<tr><td>鉴权、错误口令锁定（含“锁定期间正确口令仍可用”）、上传下载、重启与重建镜像后数据仍在</td><td>✅ 已实测</td></tr>
+<tr><td>轮换 <code>X-Forwarded-For</code> 无法绕过限速（在真实容器里）</td><td>✅ 已实测</td></tr>
+<tr><td>两个容器共用一个 SQLite 卷并发写入，完整性检查通过</td><td>✅ 已实测（见“已知限制”里的 503 说明）</td></tr>
+<tr><td>数据卷冷备份、恢复到全新卷并校验</td><td>✅ 已实测</td></tr>
+<tr><td>浏览器端到端对着容器跑：主流程 13 步 + 搭配台 8 步 + 自动抠图 6 步（含 CSP 下的 blob 图片、备份恢复后抠图对应）</td><td>✅ 已实测，27 步全部通过（用 <code>YIXU_E2E_BASE=http://127.0.0.1:8000</code>）</td></tr>
+<tr><td><strong>（2026-11-19）</strong> 账号 + 管理员后台 + 云存储：对着容器跑两设备端到端 9 步（注册、加密同步、错误存储密码、恢复码、改密码、冲突、清空云端），<code>/admin/</code> 返回 200 且带 CSP、X-Frame-Options: DENY；重启后云端数据仍在；<code>compose.s3.yml</code> 的密钥文件进入容器、不出现在接口响应和日志</td><td>✅ 已实测</td></tr>
+<tr><td><strong>（2026-11-19）</strong> 在线支付与重置码：<code>compose.stripe.yml</code> 的密钥文件进入容器；Webhook 错误签名返回 400、正确签名返回 200；重置码单次可用；密钥和重置码不出现在日志里</td><td>✅ 已实测（用假密钥，<strong>没有联系 Stripe</strong>）</td></tr>
+<tr><td>对真实 Stripe（含测试模式）下单、付款、收 Webhook</td><td>❌ <strong>未实测</strong>：需要你的 Stripe 账号和公网 https 地址</td></tr>
+<tr><td>对真实 S3 兼容服务（云厂商或 MinIO）读写</td><td>❌ <strong>未实测</strong>：拉不到 MinIO 镜像；只有 AWS 官方签名向量、botocore 交叉核对、和会校验签名的假服务测试</td></tr>
+<tr><td>构建里的 Node 阶段（在容器里构建网页应用）</td><td>❌ <strong>未实测</strong>：这台机器连不上 Docker Hub，拉不到 <code>node</code> 镜像</td></tr>
+<tr><td>Tailscale Serve 给手机提供 HTTPS</td><td>❌ 未实测（没有安装 Tailscale）</td></tr>
+<tr><td>Caddy 覆盖文件</td><td>❌ 未实测（拉不到 <code>caddy</code> 镜像）；只校验了 compose 语法</td></tr>
+<tr><td>真机访问、PWA 安装</td><td>❌ 未实测</td></tr>
+<tr><td>Linux 主机</td><td>❌ 未实测（只在 Docker Desktop 上练习）</td></tr>
+</tbody>
+</table></div>
+<h2 id="1-结构">1. 结构</h2>
+<pre><code>手机 / 浏览器 ──HTTPS──▶ Tailscale Serve 或 Caddy（在你的电脑上终止 TLS）
+                                  │  HTTP，仅本机回环
+                                  ▼
+                       127.0.0.1:8000  ┌──────────────── Docker ────────────────┐
+                                       │ api 容器：接口 + 网页应用（同一来源）   │
+                                       │ worker 容器：任务进程 + 每小时过期清理   │
+                                       │ 命名卷 yixu-data：/data                  │
+                                       │   wardrobe.db、media/、audit/            │
+                                       └──────────────────────────────────────────┘
+</code></pre>
+<ul>
+<li>两个容器用<strong>同一个镜像</strong>，只是启动命令不同。</li>
+<li>接口只发布到 <code>127.0.0.1</code>，容器自己监听 <code>0.0.0.0</code> 是因为容器内部需要，不代表对外开放。</li>
+<li>网页应用由接口服务托管，应用与接口是<strong>同一个来源</strong>，不需要跨域配置。</li>
+</ul>
+<h2 id="2-文件">2. 文件</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>deploy/docker/Dockerfile</code></td><td>多阶段构建：网页应用 → 后端依赖 → 运行镜像</td></tr>
+<tr><td><code>deploy/docker/compose.yml</code></td><td>api 与 worker、数据卷、口令 secret、安全选项、环境变量</td></tr>
+<tr><td><code>deploy/docker/compose.caddy.yml</code>、<code>Caddyfile.compose</code></td><td>可选：Caddy 反向代理（未实测）</td></tr>
+<tr><td><code>.dockerignore</code></td><td>不把口令、测试、数据库、<code>node_modules</code> 等放进构建上下文</td></tr>
+<tr><td><code>deploy/docker/secrets/access-token.txt</code></td><td>访问口令（自己创建，已被 <code>.gitignore</code> 排除，<strong>不要提交、不要发给别人</strong>）</td></tr>
+<tr><td><code>deploy/docker/.env</code></td><td>可选：覆盖默认配置（同样被 <code>.gitignore</code> 排除）</td></tr>
+</tbody>
+</table></div>
+<h2 id="3-前置条件">3. 前置条件</h2>
+<ul>
+<li>Docker Desktop（Windows/macOS）或 Docker Engine（Linux），含 Compose v2 以上。</li>
+<li>项目代码；如果走“预构建网页”的路径，还需要本机有 Node，用来先运行 <code>npm run build</code>。</li>
+<li>能访问基础镜像的来源。<strong>如果你的网络连不上 Docker Hub</strong>（本次开发机就是这样），见下面 5.2。</li>
+</ul>
+<h2 id="4-创建访问口令">4. 创建访问口令</h2>
+<p>在项目根目录运行（已有文件会拒绝覆盖，口令不会被打印）：</p>
+<pre><code class="language-bash">python tools/create-access-token.py --path deploy/docker/secrets/access-token.txt
+</code></pre>
+<ul>
+<li>口令是 43 个字符的随机串。把它填进网页应用“我的 → 试穿服务”的访问口令时，用文本编辑器打开这个文件复制，<strong>不要发到聊天、截图或云盘</strong>。</li>
+<li>Linux 主机上，容器内的用户（uid 10001）要能读到这个文件，可以 <code>chmod 644</code> 它；Docker Desktop 上不用。文件所在目录请只让你自己能进入。</li>
+<li>重新生成口令：删除旧文件后重新运行上面的命令，再 <code>docker compose ... up -d --force-recreate</code>，旧口令立刻失效。</li>
+</ul>
+<h2 id="5-构建与启动">5. 构建与启动</h2>
+<h3 id="51-能访问-docker-hub-时">5.1 能访问 Docker Hub 时</h3>
+<pre><code class="language-bash">docker compose -f deploy/docker/compose.yml up -d --build
+</code></pre>
+<p>这会在容器里用 Node 构建网页应用（<code>web-built</code> 阶段）。<strong>这条路径没有在开发机上实测。</strong></p>
+<h3 id="52-访问不了-docker-hub-时已实测的办法">5.2 访问不了 Docker Hub 时（已实测的办法）</h3>
+<ol>
+<li>先在本机构建网页应用：<pre><code class="language-bash">npm ci
+npm run build
+</code></pre>
+</li>
+<li>在 <code>deploy/docker/.env</code> 里写（跨 Shell 通用，PowerShell 和 Git Bash 都适用）：<pre><code>YIXU_PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+YIXU_WEB_STAGE=web-prebuilt
+</code></pre>
+<ul>
+<li><code>YIXU_PYTHON_IMAGE</code>：官方来源（Astral）的 Python 3.12 + Debian 12 镜像，在 GHCR 上，开发机可以访问。你也可以换成你信任的其他 Python 3.12 基础镜像。<strong>不要使用来源不明的镜像。</strong></li>
+<li><code>YIXU_WEB_STAGE=web-prebuilt</code>：直接复制本机 <code>apps/mobile/dist/build/h5</code>，不再需要 Node 镜像。</li>
+</ul>
+</li>
+<li>构建并启动：<pre><code class="language-bash">docker compose -f deploy/docker/compose.yml up -d --build
+</code></pre>
+</li>
+</ol>
+<blockquote>
+<p><code>Dockerfile</code> 里<strong>故意没有</strong> <code># syntax=docker/dockerfile:1</code> 这一行：有这一行时，BuildKit 会先去 Docker Hub 拉取构建前端，在连不上 Docker Hub 的网络里构建会直接失败。</p>
+</blockquote>
+<h3 id="53-确认启动成功">5.3 确认启动成功</h3>
+<pre><code class="language-bash">docker compose -f deploy/docker/compose.yml ps
+</code></pre>
+<p>两个服务都应显示 <code>healthy</code>。再检查：</p>
+<pre><code class="language-bash">curl http://127.0.0.1:8000/api/health
+</code></pre>
+<p>应返回 <code>&quot;status&quot;:&quot;ok&quot;</code> 和 <code>&quot;authentication_configured&quot;:true</code>。浏览器打开 <code>http://127.0.0.1:8000/</code> 能看到衣序界面。</p>
+<p>检查安全设置是否生效（可选）：</p>
+<pre><code class="language-bash">docker compose -f deploy/docker/compose.yml exec api id
+</code></pre>
+<p>应显示 <code>uid=10001(yixu)</code>。</p>
+<h2 id="6-给手机用">6. 给手机用</h2>
+<h3 id="2026-11-26-用户协议升级">2026-11-26 用户协议升级</h3>
+<p>先停止 API 和 worker，冷备份完整数据卷，再一并更新 API、worker 与 H5。首次启动自动升级至 schema 10，现有会话不会被视为已同意；用户和管理员下次打开时都要主动确认当前协议。回退需恢复升级前的数据卷与程序，不要手工降版本。协议换版步骤见<a href="storage-design.html">账号与云存储</a>。</p>
+<h3 id="2026-11-23-安全修复升级">2026-11-23 安全修复升级</h3>
+<p>升级前停止 API 与 worker，冷备份完整数据卷（SQLite、媒体、保险库和待删除任务），再一并重建、更新 API、worker 与 H5。API 需要 Python 3.11+ 和锁定的 Pillow 13.0.0；首次启动自动升级至 schema 9，保留购买快照、支付收件箱、权益发放、保险库代次、认证代次和生成结果预留，并增加在途文件删除的磁盘预留与支付异常处理凭据。旧程序不能读取 schema 9；回退须同时恢复升级前的数据卷与配套程序，不能手动降低数据库版本。旧历史订单需人工核对，不能凭当前套餐重建购买条款。保险库进入协议二后旧客户端写入会被拒绝，刷新或重新打开网页获取新版。更换 S3 身份必须先迁到本地并完成待删除任务，操作顺序见 <a href="storage-design.html">存储说明</a>。每次升级后验证登录、已有图片、排队任务和备份恢复；真实云服务与设备验收须单独执行。</p>
+<p>手机需要<strong>受信任的 HTTPS</strong>。推荐用本机上的 Tailscale，不需要开路由器端口，也不需要给手机装证书（未实测，命令来自官方文档，细节见 <a href="deployment.html">HTTPS 部署指南</a>）：</p>
+<ol>
+<li>电脑和手机都安装 Tailscale，登录同一账号，在管理后台启用 MagicDNS 和 HTTPS 证书。</li>
+<li>在电脑上（不是容器里）运行：<pre><code class="language-bash">tailscale serve --bg --https=443 http://127.0.0.1:8000
+</code></pre>
+</li>
+<li>手机连上 Tailscale，打开 <code>tailscale serve status</code> 显示的地址，在“我的 → 试穿服务”里填同一个地址和访问口令。</li>
+<li><strong>只用 <code>serve</code>，不要用 <code>funnel</code></strong>（那会公开到公网）。使用 Tailscale 时<strong>不要</strong>设置 <code>YIXU_TRUST_PROXY</code>。</li>
+</ol>
+<p><strong>Caddy 方案</strong>（局域网自签证书或自己的域名，未实测）：</p>
+<pre><code class="language-bash">YIXU_SITE_ADDRESS=https://192.168.1.50 docker compose -f deploy/docker/compose.yml -f deploy/docker/compose.caddy.yml up -d
+</code></pre>
+<ul>
+<li>覆盖文件会让 api 不再发布端口，只有 Caddy 能访问它，并设置 <code>YIXU_TRUST_PROXY=1</code>。</li>
+<li>用 <code>tls internal</code> 时，<strong>手机需要信任 Caddy 的根证书</strong>；这会让手机信任一个本地 CA，请只安装你自己这台 Caddy 生成的那一份。</li>
+<li>你需要自己给电脑固定局域网 IP，并把 <code>YIXU_LAN_BIND</code> 设成它。不要绑定 <code>0.0.0.0</code>。</li>
+</ul>
+<h2 id="7-配置">7. 配置</h2>
+<p>在 <code>deploy/docker/.env</code> 里写（不写就用默认值），改完 <code>docker compose ... up -d</code> 即可生效：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>变量</th><th>默认</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>YIXU_PORT</code></td><td><code>8000</code></td><td>发布到本机回环的端口</td></tr>
+<tr><td><code>YIXU_RETENTION_DAYS</code></td><td><code>30</code></td><td>已结束任务及素材的保留天数；<code>0</code> 不自动清理</td></tr>
+<tr><td><code>YIXU_UNATTACHED_MEDIA_HOURS</code></td><td><code>24</code></td><td>上传后一直没被任务使用的素材保留小时数</td></tr>
+<tr><td><code>YIXU_MEDIA_QUOTA_MB</code></td><td><code>2048</code></td><td>每个使用者（家庭口令或每个账号）的素材额度；满了返回 507；<code>0</code> 不限</td></tr>
+<tr><td><code>YIXU_MEDIA_TOTAL_QUOTA_MB</code></td><td><code>10240</code></td><td>所有人合计的试穿素材上限，防止多个账号各拿一份额度；<code>0</code> 不限</td></tr>
+<tr><td><code>YIXU_MEDIA_DISK_RESERVE_MB</code></td><td><code>64</code></td><td>预留磁盘安全空间；接收素材或任务时同时计算尚未生成的结果预留，API 与 worker 使用相同设置</td></tr>
+<tr><td><code>YIXU_RATE_LIMIT_PER_MINUTE</code></td><td><code>240</code></td><td>每个来源地址每分钟请求数；<code>0</code> 不限</td></tr>
+<tr><td><code>YIXU_UPLOAD_LIMIT_PER_MINUTE</code></td><td><code>20</code></td><td>每个来源地址每分钟上传次数</td></tr>
+<tr><td><code>YIXU_AUTH_FAILURE_LIMIT</code></td><td><code>10</code></td><td>10 分钟内错误口令达到此数，暂时拒绝该来源里错误或没有口令的请求（正确口令不受影响，见 9）</td></tr>
+<tr><td><code>YIXU_LOCKOUT_EXEMPTS_VALID_TOKEN</code></td><td><code>1</code></td><td>设为 <code>0</code>：锁定期间连正确口令也拒绝（旧行为）</td></tr>
+<tr><td><code>YIXU_LOCAL_MODEL_URL</code> / <code>YIXU_LOCAL_MODEL_HTTP_HOSTS</code></td><td>空</td><td>本地模型地址，及允许明文 http 的精确主机名（如 <code>host.docker.internal</code>）</td></tr>
+<tr><td><code>YIXU_TRUST_PROXY</code></td><td><code>0</code></td><td>只在前面有你自己的反向代理（Caddy）时设为 <code>1</code>，见 9</td></tr>
+<tr><td><code>YIXU_CLOUD_CREDIT_LIMIT</code></td><td><code>0</code></td><td>FASHN 云端试穿额度（credit）；默认关闭</td></tr>
+<tr><td><code>YIXU_BUDGET_&lt;服务商编号&gt;</code></td><td>未设置即 <code>0</code></td><td>其他付费服务商的额度，用它自己的计费单位；编号大写、<code>-</code> 换成 <code>_</code>。见 <a href="commercial-api-integration.html">接入商业试穿API</a></td></tr>
+<tr><td><code>YIXU_KEY_&lt;服务商编号&gt;</code> / <code>YIXU_KEY_&lt;服务商编号&gt;_FILE</code></td><td>—</td><td>其他付费服务商的密钥，优先用 <code>_FILE</code>（Docker secret），不要写成明文环境变量</td></tr>
+<tr><td><code>YIXU_MEM_LIMIT</code> / <code>YIXU_CPUS</code></td><td><code>1g</code> / <code>2</code></td><td>每个容器的资源上限</td></tr>
+<tr><td><code>YIXU_VAULT_LIMIT_PER_MINUTE</code></td><td><code>1200</code></td><td>已登录用户的云存储请求每分钟上限（照片同步请求多，所以比普通限速高）；<code>0</code> 不限</td></tr>
+<tr><td><code>YIXU_PUBLIC_URL</code></td><td>空</td><td>只在 <code>compose.stripe.yml</code> 里需要：对外的 https 地址（付款后用户回到这里）；Stripe 密钥通过 Docker secret 文件提供</td></tr>
+<tr><td><code>YIXU_S3_ALLOW_PRIVATE_ENDPOINTS</code></td><td><code>0</code></td><td>只在 <code>compose.s3.yml</code> 里出现：允许云存储地址指向内网/本机（自建 MinIO）；公网云厂商不需要</td></tr>
+<tr><td><code>YIXU_PYTHON_IMAGE</code> / <code>YIXU_NODE_IMAGE</code> / <code>YIXU_WEB_STAGE</code></td><td>见 5</td><td>构建参数</td></tr>
+<tr><td><code>YIXU_TOKEN_FILE</code></td><td><code>./secrets/access-token.txt</code></td><td>口令文件路径（相对 <code>deploy/docker</code>）</td></tr>
+</tbody>
+</table></div>
+<p>Stripe 密钥通过 <code>compose.stripe.yml</code> 叠加文件提供（<code>secrets/stripe-secret-key.txt</code>、<code>secrets/stripe-webhook-secret.txt</code>，容器内对应 <code>YIXU_STRIPE_SECRET_KEY_FILE</code> / <code>YIXU_STRIPE_WEBHOOK_SECRET_FILE</code>），用法见 <a href="storage-design.html#在线支付stripe-checkout可选默认关闭">账号与云存储</a>。</p>
+<p>S3 访问密钥通过 <code>compose.s3.yml</code> 叠加文件以 Docker secret 提供（<code>secrets/s3-access-key-id.txt</code>、<code>secrets/s3-secret-access-key.txt</code>，容器内对应 <code>YIXU_S3_ACCESS_KEY_ID_FILE</code> / <code>YIXU_S3_SECRET_ACCESS_KEY_FILE</code>），后台和数据库里都不存密钥。</p>
+<p>云端密钥（<code>FASHN_API_KEY</code>）、本地模型口令也支持 <code>*_FILE</code> 形式（例如 <code>FASHN_API_KEY_FILE</code>），可以用 Docker secret 提供，不要写成明文环境变量，否则 <code>docker inspect</code> 能看到。目前没有模型，不需要配置。</p>
+<h2 id="8-日常运维">8. 日常运维</h2>
+<pre><code class="language-bash">docker compose -f deploy/docker/compose.yml logs -f api      # 看日志（没有访问日志，访问记录在审计日志里）
+docker compose -f deploy/docker/compose.yml ps
+docker compose -f deploy/docker/compose.yml restart api
+docker compose -f deploy/docker/compose.yml stop             # 停止，保留容器和数据
+docker compose -f deploy/docker/compose.yml down             # 删除容器，保留数据卷
+</code></pre>
+<blockquote>
+<p>⚠️ <strong><code>down -v</code> 会删除数据卷（试穿素材、任务、审计日志）且无法恢复。</strong> 只有在你确定要清空时才用。</p>
+</blockquote>
+<p>服务端自带的运维命令（在 worker 容器里运行，与服务使用同一数据卷）：</p>
+<pre><code class="language-bash">docker compose -f deploy/docker/compose.yml exec worker python -m app.maintenance status
+docker compose -f deploy/docker/compose.yml exec worker python -m app.maintenance sweep --dry-run
+docker compose -f deploy/docker/compose.yml exec worker python -m app.maintenance audit --tail 50
+</code></pre>
+<p>过期清理由 worker 每小时自动运行一次；<strong>worker 停了就不会自动清理</strong>。</p>
+<h3 id="升级">升级</h3>
+<pre><code class="language-bash">docker tag yixu:local yixu:previous                       # 先留一个回滚点
+git pull                                                  # 或更新你的代码副本
+npm run build                                             # 走“预构建网页”路径时需要
+docker compose -f deploy/docker/compose.yml up -d --build
+</code></pre>
+<p>数据卷不受影响（已实测：重建镜像后素材数量不变）。<strong>回滚</strong>：<code>docker tag yixu:previous yixu:local</code>，再 <code>docker compose ... up -d --no-build</code>。注意数据库只会向前升级，如果新版本改过数据库结构，旧版本会拒绝打开它，所以<strong>升级前先做一次备份</strong>。</p>
+<h3 id="备份与恢复数据卷">备份与恢复数据卷</h3>
+<p><strong>冷备份</strong>（先停服务，保证数据库文件一致；已实测）：</p>
+<pre><code class="language-bash">docker compose -f deploy/docker/compose.yml stop
+docker run --rm -v yixu_yixu-data:/data:ro -v &quot;$PWD/backups&quot;:/backup --entrypoint sh &lt;你的Python基础镜像&gt; -c &quot;tar czf /backup/yixu-data.tgz -C /data .&quot;
+docker compose -f deploy/docker/compose.yml start
+</code></pre>
+<p><strong>先在一个临时卷里验证备份</strong>（已实测：恢复后完整性检查通过，素材数量与文件数一致）：</p>
+<pre><code class="language-bash">docker volume create yixu_restore_test
+docker run --rm -v yixu_restore_test:/data -v &quot;$PWD/backups&quot;:/backup:ro --entrypoint sh &lt;你的Python基础镜像&gt; -c &quot;tar xzf /backup/yixu-data.tgz -C /data &amp;&amp; chown -R 10001:10001 /data&quot;
+docker run --rm -u 10001 -v yixu_restore_test:/data --entrypoint python &lt;你的Python基础镜像&gt; -c &quot;import sqlite3,os; c=sqlite3.connect(&#39;/data/wardrobe.db&#39;); print(c.execute(&#39;PRAGMA integrity_check&#39;).fetchone()[0], c.execute(&#39;select count(*) from media&#39;).fetchone()[0], len(os.listdir(&#39;/data/media&#39;)))&quot;
+docker volume rm yixu_restore_test
+</code></pre>
+<p>输出应是 <code>ok</code>，以及相等的素材记录数和文件数。</p>
+<p><strong>真正恢复</strong>（会<strong>覆盖</strong>现有数据，先停服务）：</p>
+<pre><code class="language-bash">docker compose -f deploy/docker/compose.yml stop
+docker run --rm -v yixu_yixu-data:/data -v &quot;$PWD/backups&quot;:/backup:ro --entrypoint sh &lt;你的Python基础镜像&gt; -c &quot;find /data -mindepth 1 -delete &amp;&amp; tar xzf /backup/yixu-data.tgz -C /data &amp;&amp; chown -R 10001:10001 /data&quot;
+docker compose -f deploy/docker/compose.yml start
+</code></pre>
+<p>这条覆盖命令已在一个临时卷上实测：旧文件（含隐藏文件和子目录）被清空，数据库完整性检查通过；对真实数据卷操作前仍请先备份当前卷。</p>
+<ul>
+<li>卷名是“项目名_卷名”，默认 <code>yixu_yixu-data</code>，用 <code>docker volume ls</code> 确认。</li>
+<li>Windows 的 Git Bash 里路径可能被改写，命令前加 <code>MSYS_NO_PATHCONV=1</code>。</li>
+<li><strong>不要用热拷贝</strong>：数据库是 WAL 模式，服务运行时直接复制文件可能得到不一致的备份。</li>
+<li><strong>不要把数据卷换成 Windows、NFS 或网络盘的目录挂载</strong>：SQLite 的 WAL 在这些文件系统上不可靠，这也是 <code>compose.yml</code> 用命名卷的原因。</li>
+<li>备份文件含你上传的素材；<strong>开启账号功能后还含有用户名、密码哈希、会话哈希、订单记录，以及（本地磁盘后端时）用户的加密照片和衣橱数据</strong>，请当作隐私数据保管；访问口令文件不要和它放在一起。恢复旧备份会带回旧的账号状态和会话，必要时让管理员重置相关账号密码。</li>
+<li>使用 S3 后端时，<strong>数据卷备份里没有云端对象</strong>，它们在云厂商那边；请同时按厂商的方式做好存储桶的版本控制/备份。数据库里记着每个块的元数据，两边要对得上才能恢复。</li>
+<li>创建第一个管理员：<code>docker compose -f deploy/docker/compose.yml exec api python -m app.admin_cli create-admin 管理员名</code>（交互输入密码，不进命令行参数和日志）；其余命令 <code>create-user</code>、<code>promote</code>、<code>reset-password</code>、<code>list</code>。</li>
+<li>检查数据库和存储是否一致（只读）：<code>docker compose ... exec api python -m app.maintenance check-storage [--deep] [--delete-orphans]</code>，见 <a href="storage-design.html">账号与云存储</a>。</li>
+<li>切换云存储后端后搬运已有数据：<code>docker compose ... exec api python -m app.maintenance migrate-storage --to s3|local [--dry-run] [--limit N]</code>，可中断续跑。</li>
+</ul>
+<h2 id="9-安全设计与已知限制">9. 安全设计与已知限制</h2>
+<p><strong>已经做到的</strong></p>
+<ul>
+<li>容器以非 root（uid 10001）运行，根文件系统只读，<code>/tmp</code> 为内存盘，丢弃全部 Linux 能力，禁止提权，限制进程数、内存和 CPU。</li>
+<li>访问口令通过 Docker secret 文件提供：不在环境变量、镜像层和日志里（已检查 <code>docker history</code> 和 <code>docker inspect</code>）。运行镜像里没有 <code>node_modules</code>、测试、<code>.env</code>、数据库、口令文件。</li>
+<li>端口只发布到 <code>127.0.0.1</code>。口令错误会限速并临时锁定来源地址（不影响带正确口令的请求）；上传大小、图片格式和像素、存储额度都有限制。</li>
+<li>网页应用有严格的内容安全策略（CSP）：只能加载自己的脚本，只能连接自己（所以本服务托管的网页应用只能连接本服务），不能被嵌入其他页面。接口回复使用 <code>default-src &#39;none&#39;; sandbox</code>。</li>
+<li>网页应用构建时已移除 uni-app 运行时每次启动都会请求 DCloud CDN 图片的行为；端到端测试会在应用访问任何其他来源时失败。</li>
+<li>不信任客户端自带的转发头：服务关闭了 uvicorn 的代理头处理，只有设置了 <code>YIXU_TRUST_PROXY=1</code> <strong>且</strong>直连对端是私有/回环地址时，才采信转发头里最右一跳的合法 IP。</li>
+</ul>
+<p><strong>设计取舍和已知限制（没有改，请知悉）</strong></p>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>说明</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>数据落盘未加密</td><td>数据库和素材文件是明文保存在卷里</td><td>给 Docker 所在的磁盘开启系统级加密（BitLocker / LUKS / FileVault）</td></tr>
+<tr><td>错误口令锁定按来源地址计</td><td>Docker 下服务看到的来源都是网关地址（实测 <code>172.19.0.1</code>），所有访问者共用一个计数。<strong>已改进（2026-11-19）</strong>：带<strong>正确口令</strong>的请求不受锁定、也不占用别人的限速额度；只有错误或没有口令的请求会被锁定（实测：12 次错误猜测后返回 429，正确口令仍是 200）。代价：锁定期间攻击者仍可继续猜口令，只是拿到的都是 429，猜对了才会是 200，所以<strong>口令必须足够随机</strong>（用 <code>tools/create-access-token.py</code> 生成，43 字符，别自己编）。想恢复“锁定连正确口令也拒绝”的旧行为：<code>YIXU_LOCKOUT_EXEMPTS_VALID_TOKEN=0</code></td><td>用生成的口令；不要把服务暴露给不可信的人</td></tr>
+<tr><td>账号登录锁定与限速同样在内存里</td><td>同一来源对同一用户名 5 次失败锁 15 分钟（别的地址不受影响），同一用户名跨所有来源累计 30 次失败也会暂时锁住（防分散猜密码，代价是被人刻意攻击时本人也会被短暂锁住）；已登录用户按用户 id 限速</td><td>单进程部署，用户很多时需重新设计</td></tr>
+<tr><td>限速和锁定在进程内存里</td><td>重启即清零，也<strong>不支持多进程</strong></td><td>保持 api 单进程，不要加 <code>--workers</code></td></tr>
+<tr><td>数据库繁忙时返回 503</td><td>api 和 worker 共用一个 SQLite 文件。人为的高强度并发写入压测中出现过一次等待超时，现在会返回 <code>503 database_busy</code>（带 <code>Retry-After</code>，这次请求没有生效），不再是匿名的 500。正常使用的写入量远低于压测</td><td>收到 503 稍后重试</td></tr>
+<tr><td>本地模型地址必须是 HTTPS 或回环</td><td>默认 <code>YIXU_LOCAL_MODEL_URL</code> 对非回环的 <code>http://</code> 一律拒绝。<strong>已提供显式白名单（2026-11-19）</strong>：模型跑在 Docker 宿主机上时，设 <code>YIXU_LOCAL_MODEL_URL=http://host.docker.internal:9000</code> 和 <code>YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal</code>。白名单只认精确主机名，不接受 <code>*</code>、<code>0.0.0.0</code> 和网段；模型口令会明文走这一跳，所以只用于同一台机器。目前没有模型，没有实测过真实模型连接，只测了配置校验</td><td>能用 HTTPS 就用 HTTPS</td></tr>
+<tr><td>审计日志由 api 和 worker 两个进程追加</td><td>轮换瞬间极小概率丢一行</td><td>影响很小，可接受</td></tr>
+<tr><td>依赖哈希、基础镜像摘要</td><td><strong>依赖已改为逐文件校验哈希（2026-11-19）</strong>：镜像用 <code>services/api/requirements.docker.txt</code>（19 个包，由 <code>tools/lock-hashes.py</code> 从 PyPI 生成，<code>--require-hashes --only-binary=:all:</code>）。实测：给 <code>h11</code> 写一个错误的哈希，安装会报 “THESE PACKAGES DO NOT MATCH THE HASHES” 并失败。基础镜像仍默认按标签；想固定到摘要：<code>ghcr.io/astral-sh/uv@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58</code>（本次练习用的）</td><td>改了依赖版本后用 <code>lock-hashes.py</code> 重新生成</td></tr>
+<tr><td>没有 HSTS、没有 TLS</td><td>这些由前面的 Tailscale/Caddy 负责（Caddy 覆盖文件里加了 HSTS 头）</td><td></td></tr>
+<tr><td><code>npm audit</code> 有 40 条告警</td><td>多为 uni-app 固定版本的构建工具链传递依赖；只存在于构建阶段，不会进入运行镜像</td><td>构建环境只构建你自己的代码</td></tr>
+</tbody>
+</table></div>
+<h2 id="10-故障排查">10. 故障排查</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>现象</th><th>可能原因</th></tr></thead>
+<tbody>
+<tr><td>构建报 <code>failed to fetch anonymous token ... auth.docker.io</code></td><td>连不上 Docker Hub。见 5.2；并确认 <code>Dockerfile</code> 第一行没有 <code># syntax=</code></td></tr>
+<tr><td><code>secret file ... not found</code> 之类</td><td>还没创建 <code>deploy/docker/secrets/access-token.txt</code></td></tr>
+<tr><td>api 启动后马上退出，日志里是 <code>ValueError</code></td><td>环境变量格式不对（例如 <code>YIXU_RETENTION_DAYS</code> 不是整数，<code>YIXU_LOCAL_MODEL_URL</code> 是非回环 http）</td></tr>
+<tr><td>api 日志提示读不了口令文件（Linux）</td><td>口令文件权限；容器用户 uid 10001 需要能读</td></tr>
+<tr><td>手机提示“连接失败”</td><td>电脑睡眠或 Tailscale 断开；服务地址与浏览器地址不一致；手机上不能填 <code>localhost</code></td></tr>
+<tr><td>429</td><td>触发限速或口令锁定，等待或 <code>restart api</code>；见 9</td></tr>
+<tr><td>503 <code>database_busy</code></td><td>数据库短暂繁忙，稍后重试</td></tr>
+<tr><td>507</td><td>存储额度已满，清理任务或调高 <code>YIXU_MEDIA_QUOTA_MB</code></td></tr>
+<tr><td><code>worker</code> 显示 <code>unhealthy</code></td><td>任务进程退出了，看 <code>logs worker</code></td></tr>
+<tr><td>页面空白，控制台出现 CSP 报错</td><td>说明网页应用在访问其他来源；本服务托管的网页应用只能连接自己</td></tr>
+</tbody>
+</table></div>
+<h2 id="11-上线前检查清单">11. 上线前检查清单</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 口令文件来自 <code>tools/create-access-token.py</code>，没有出现在聊天、仓库、截图里</li>
+<li><input disabled="" type="checkbox"> <code>docker compose ps</code> 里 <code>PORTS</code> 只有 <code>127.0.0.1:...</code>，没有 <code>0.0.0.0</code></li>
+<li><input disabled="" type="checkbox"> 访问全程是 HTTPS；没有使用 Tailscale Funnel</li>
+<li><input disabled="" type="checkbox"> 使用 Tailscale 时没有设置 <code>YIXU_TRUST_PROXY</code>；使用 Caddy 时设置了，并且 api 没有发布端口</li>
+<li><input disabled="" type="checkbox"> 做过一次数据卷备份，并实际恢复验证过</li>
+<li><input disabled="" type="checkbox"> 清楚照片默认保存在浏览器里，换设备要用加密备份；若开启了云存储，已读 <a href="storage-design.html">账号与云存储</a> 的限制，并且没有宣称“丢了密码也能找回”</li>
+<li><input disabled="" type="checkbox"> 开启账号功能时：第一个管理员已用命令行创建；注册方式符合预期（默认关闭）；S3 密钥文件权限正确、没有出现在聊天或仓库里</li>
+<li><input disabled="" type="checkbox"> Docker 所在磁盘已加密</li>
+<li><input disabled="" type="checkbox"> 云端额度保持为 0，或是你明确设定的小额预算</li>
+<li><input disabled="" type="checkbox"> 清楚没有邮件找回密码（只有管理员发的一次性重置码）、没有退款联动、没有独立安全审计，也没有对真实云厂商和真实 Stripe 做过联调</li>
+<li><input disabled="" type="checkbox"> 开启在线支付时：Webhook 地址 Stripe 能访问到；<code>/admin/</code> 没有无必要地暴露在公网；先用 Stripe 测试模式走通一遍</li>
+</ul>
+<h2 id="附这次部署练习中发现并修复的问题">附：这次部署练习中发现并修复的问题</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>问题</th><th>影响</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>uvicorn 默认信任来自回环的 <code>X-Forwarded-For</code></td><td>限速和错误口令锁定可以被轮换这个头绕过（用测试客户端测不出来，只有真实服务才会出现）</td><td>关闭代理头处理；只在受信任的私有对端采信；加了真实 uvicorn 的回归测试，并在容器里复测</td></tr>
+<tr><td>网页应用每次启动 3 秒后会请求 DCloud 的 CDN 图片</td><td>一个未经请求的第三方连接，与“默认不联网”的说法不符</td><td>构建时移除；端到端测试禁止访问任何其他来源</td></tr>
+<tr><td>数据库等待超时返回匿名 500</td><td>客户端无法判断请求是否生效</td><td>改为 503 <code>database_busy</code>，并有测试</td></tr>
+<tr><td>模块导入时就读取环境并创建应用</td><td>导入即有副作用，容器启动入口不清晰</td><td>移除，改用 <code>app.server</code> 入口</td></tr>
+<tr><td><code># syntax=</code> 指令依赖 Docker Hub</td><td>连不上 Docker Hub 的网络里无法构建</td><td>删除该指令</td></tr>
+<tr><td>缺少 CSP 和 <code>*_FILE</code> 密钥支持</td><td>万一被注入脚本，口令可能被发往别处；容器里只能把密钥放进环境变量</td><td>增加 CSP 和 <code>*_FILE</code></td></tr>
+</tbody>
+</table></div>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/docker-deployment.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

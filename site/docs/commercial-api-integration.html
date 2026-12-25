@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>接入商业试穿 API - 衣序</title>
+  <meta name="description" content="衣序的说明文档：接入商业试穿 API">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="接入商业试穿-api">接入商业试穿 API</h1>
+<p>这份文档回答两件事：<strong>现在代码里已经有什么</strong>，以及<strong>要接入一家新的商业试穿服务，要做哪些事、要注意什么</strong>。选型和许可背景见 <a href="tryon-options.html">AI 试穿方案调研</a>。</p>
+<blockquote>
+<p><strong>先说清楚三点</strong></p>
+<ol>
+<li>目前<strong>真正实现的商业接入只有 FASHN</strong>，而且只用模拟传输（<code>httpx.MockTransport</code>）做过协议测试，<strong>从来没有用真实的账号、密钥和付费请求跑过</strong>。</li>
+<li>阿里云百炼、Google、AWS 在这份文档里只是<strong>调研和接入要点</strong>，<strong>没有写任何对应的代码</strong>。它们的接口细节我没能读到官方文档的正文（阿里云文档页是前端渲染；Google、AWS 只有第三方摘要），所以下面凡是写着“未核实”的地方，开工前要对着官方文档确认。</li>
+<li>本地模型（FASHN VTON v1.5）和商业 API 是<strong>并列的服务商</strong>，在界面的“处理服务”里由人选择。<strong>失败后不会自动换另一个服务商</strong>：换服务商意味着换一个人拿到你的照片，也意味着另一笔钱。</li>
+</ol>
+</blockquote>
+<h2 id="1-什么时候该用商业-api">1. 什么时候该用商业 API</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>情况</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>家里自用，显卡够用</td><td>本地模型；商业 API 只作备选</td></tr>
+<tr><td>不想维护显卡和环境，按张付费可以接受</td><td>商业 API</td></tr>
+<tr><td><strong>要向别人提供服务或收费</strong></td><td><strong>商业 API。</strong> 效果好的开源模型几乎都是非商用许可；FASHN VTON 的默认模式虽然已不需要那个“仅限研究或评估”的组件，但还没有用真实的本人照片验证画质，也没有厂商支持，见调研文档</td></tr>
+<tr><td>要给国内用户用</td><td>优先考虑国内服务商（阿里云百炼）：不跨境，延迟低；但有“图片必须是公网地址”的问题，见第 5 节</td></tr>
+</tbody>
+</table></div>
+<h2 id="2-现在代码里有什么已实测">2. 现在代码里有什么（已实测）</h2>
+<pre><code>浏览器 ──▶ API（鉴权、同意、预算预留、幂等）──▶ SQLite 任务表 ──▶ worker ──▶ 适配器 ──▶ 厂商
+</code></pre>
+<p><strong>服务商注册表</strong>（<code>services/api/app/providers.py</code>）：每个服务商是一个适配器类，带一份 <code>ProviderSpec</code>（名称、位置、同步/异步、单位、每次任务预留的费用、隐私说明、价格说明、已知不计费的错误码）。任务、预算、worker、前端都只通过注册表按服务商编号访问，<strong>不再有“只有 FASHN 是付费的”这样的假设</strong>。<code>tests/test_provider_registry.py</code> 里用一个虚构的第二家厂商（单位是“分”，有自己的额度）验证了这一点，11 项测试通过。</p>
+<p><strong>已经有的保护</strong>（对所有付费服务商都生效）：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>机制</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>单独的云处理同意</td><td>位置是 <code>cloud</code> 的服务商，提交时必须有 <code>cloud_processing=true</code>，否则 422；前端会显示单独的勾选框和服务商的隐私说明</td></tr>
+<tr><td>本人同意</td><td>所有服务商都要有 <code>subject_authorized=true</code></td></tr>
+<tr><td>额度默认为 0</td><td>付费服务商的额度没设置就不可用。FASHN 用 <code>YIXU_CLOUD_CREDIT_LIMIT</code>；其他服务商用 <code>YIXU_BUDGET_&lt;服务商编号&gt;</code>（编号大写、<code>-</code> 换成 <code>_</code>，例如 <code>aliyun-aitryon</code> → <code>YIXU_BUDGET_ALIYUN_AITRYON</code>）</td></tr>
+<tr><td>每家厂商单独的账本</td><td>单位不同（credit、分……）所以分开记；额度按<strong>所有用户合计</strong>算，不会每个账号各有一份</td></tr>
+<tr><td>提交时预留，成功后结算</td><td>预留在提交的事务里完成，并发提交不会超支；已知“厂商不会计费”的错误才释放预留（<code>release_codes</code>），其他情况保留</td></tr>
+<tr><td>幂等</td><td>同一个请求编号只会创建一个任务；删除任务后不能重放</td></tr>
+<tr><td>不确定的提交绝不重发</td><td>网络中断、5xx、响应格式异常这类“不知道厂商收没收到”的情况，任务进入“提交结果待核对”，<strong>不会自动再提交一次</strong>；已经拿到厂商任务编号的，重启后只查询、不再提交。免费的本机模型没有账单要核对，中断后直接标为“未完成”，可以删除或手动重试</td></tr>
+<tr><td>结果不抓取任意网址</td><td>FASHN 适配器要求厂商直接返回 base64 图片，不下载厂商返回的链接；输出大小有上限</td></tr>
+<tr><td>响应大小有上限</td><td>厂商不能用超大响应撑爆磁盘或内存</td></tr>
+<tr><td>错误信息不泄露内容</td><td>给用户的错误说明里没有请求内容、密钥或服务器路径</td></tr>
+</tbody>
+</table></div>
+<p><strong>还没有验证的</strong>：对真实 FASHN（或任何厂商）的真实调用、真实账单是否与本地台账一致、失败任务是否真的不计费。</p>
+<h2 id="3-厂商一览">3. 厂商一览</h2>
+<p>价格全部来自搜索结果的摘要，<strong>没有在官方页面核实</strong>。</p>
+<h3 id="31-fashn-api已实现">3.1 FASHN API（已实现）</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>状态</td><td>已实现（<code>FashnAdapter</code>），协议测试通过，<strong>未用真实密钥联调</strong></td></tr>
+<tr><td>价格（搜索结果）</td><td>约 $0.075/credit 起；virtual try-on v1.6 每张 1 credit；失败的请求不计费</td></tr>
+<tr><td>请求方式</td><td>异步：提交得到任务编号，再轮询状态；我们要求返回 base64，不下载链接</td></tr>
+<tr><td>类别</td><td>tops / bottoms / one-pieces，和本项目一致</td></tr>
+<tr><td>开通前要读</td><td>他们文档里的 “Data Retention &amp; Privacy” 页和服务条款：数据是否用于训练、保留多久、有没有删除途径、境外处理。<strong>我没读到这几页</strong></td></tr>
+<tr><td>开通步骤</td><td>① 注册并购买少量 credit ② 把 API Key 放进服务端的密钥文件，设置 <code>FASHN_API_KEY_FILE</code>（或 Docker secret） ③ 设置 <code>YIXU_CLOUD_CREDIT_LIMIT</code>（小额，比如 5） ④ 用真实账号跑一次，对账（见第 8 节）</td></tr>
+</tbody>
+</table></div>
+<h3 id="32-阿里云百炼-ai-试衣未实现">3.2 阿里云百炼 AI 试衣（未实现）</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容（搜索结果，<strong>未核实</strong>）</th></tr></thead>
+<tbody>
+<tr><td>模型</td><td><code>aitryon</code>（基础）、<code>aitryon-plus</code>（更高质量）；还有图片分割 <code>aitryon-parsing-v1</code>、精修 <code>aitryon-refiner</code></td></tr>
+<tr><td>价格</td><td><code>aitryon</code> 0.20 元/张，<code>aitryon-plus</code> 0.50 元/张；新开通赠送 400 张（90 天内）；失败不计费</td></tr>
+<tr><td>请求方式</td><td>异步：创建任务得到 <code>task_id</code>，再轮询</td></tr>
+<tr><td>类型</td><td>单件上装、下装、连衣裙，以及上下装组合；不支持内衣、婚纱礼服、民族服饰</td></tr>
+<tr><td>图片要求</td><td>5KB–5MB，宽高 150–4096 像素，JPG/JPEG/PNG/BMP/HEIC</td></tr>
+<tr><td><strong>输入必须是公网可访问的 http(s) 地址，不支持本地路径</strong></td><td>这是最大的接入问题，见第 5 节</td></tr>
+<tr><td>结果</td><td>图片链接 <strong>24 小时</strong>内有效，必须及时下载保存</td></tr>
+<tr><td>限流</td><td>任务提交 RPS 10，同时处理中的任务 5 个</td></tr>
+<tr><td>官方文档</td><td><a href="https://help.aliyun.com/zh/model-studio/outfitanyone-api">https://help.aliyun.com/zh/model-studio/outfitanyone-api</a>、<a href="https://help.aliyun.com/zh/model-studio/aitryon-plus-api">https://help.aliyun.com/zh/model-studio/aitryon-plus-api</a>、<a href="https://help.aliyun.com/zh/model-studio/billing-for-outfitanyone">https://help.aliyun.com/zh/model-studio/billing-for-outfitanyone</a></td></tr>
+</tbody>
+</table></div>
+<h3 id="33-google-vertex-ai-virtual-try-on-001未实现不优先">3.3 Google Vertex AI <code>virtual-try-on-001</code>（未实现，不优先）</h3>
+<p>约 $0.06/张（多个第三方都这么写，官方价格页未确认）；需要 Google Cloud 项目；有一个来源称该接口计划在 2027-01-20 下线（<strong>只有一个来源，未核实</strong>）；国内访问不便。</p>
+<h3 id="34-amazon-nova-canvas-虚拟试穿未实现不优先">3.4 Amazon Nova Canvas 虚拟试穿（未实现，不优先）</h3>
+<p>按 Nova Canvas 的图像价格计费（AWS 示例约 $0.04–0.08/张，<strong>不是专门的试穿价</strong>）；部分区域可用；需要 AWS 账号；国内访问不便。</p>
+<h2 id="4-新增一家厂商开发步骤">4. 新增一家厂商：开发步骤</h2>
+<p><strong>需要改的地方只有这几处</strong>，任务、预算、worker、前端不用动：</p>
+<ol>
+<li><strong>写适配器</strong>（<code>services/api/app/providers_&lt;厂商&gt;.py</code>，参考 <code>docs/examples/vendor_adapter_template.py</code>）</li>
+<li><strong>注册</strong>：在 <code>Providers.__init__</code> 的列表里加一行（或者在 <code>create_app</code> 时用 <code>extra=(...)</code> 传入）</li>
+<li><strong>密钥和额度</strong>：用环境变量 <code>YIXU_KEY_&lt;服务商编号&gt;</code>（或 <code>YIXU_KEY_&lt;编号&gt;_FILE</code>，Docker secret）和 <code>YIXU_BUDGET_&lt;编号&gt;</code>，适配器里用 <code>self.settings.api_key(spec.id)</code> 取</li>
+<li><strong>测试</strong>：协议契约测试 + 注册表测试，见第 7 节</li>
+<li><strong>文档</strong>：在 <a href="privacy.html">隐私说明</a> 里加这家厂商的一段（上传了什么、是否境外、保留多久、怎么删除）；<code>price_note</code> 和 <code>privacy</code> 两段文案要写成给普通用户看的话</li>
+</ol>
+<h3 id="41-providerspec-的每个字段">4.1 <code>ProviderSpec</code> 的每个字段</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>字段</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>小写字母、数字、连字符，2–40 个字符。<strong>一旦有任务记录就不要改</strong>（任务表里存的是它）</td></tr>
+<tr><td><code>name</code></td><td>界面上显示的名字，写清楚是什么服务</td></tr>
+<tr><td><code>location</code></td><td><code>local</code> 或 <code>cloud</code>。<code>cloud</code> 会触发单独的云处理同意</td></tr>
+<tr><td><code>kind</code></td><td><code>sync</code>：一次调用直接返回图片（本地模型）。<code>async</code>：先提交拿到编号，再轮询（云服务）</td></tr>
+<tr><td><code>unit</code> / <code>cost_per_job</code></td><td>费用单位和每个任务预留的整数费用。<strong>用厂商计费的最小单位的整数</strong>（例如“分”，不要用浮点的“元”）。0 表示免费</td></tr>
+<tr><td><code>privacy</code> / <code>price_note</code></td><td>给用户看的两句话：素材会交给谁、可能在哪处理、保留多久；价格说明和“实际以账单为准”</td></tr>
+<tr><td><code>release_codes</code></td><td><strong>厂商明确不会计费的失败</strong>对应的错误码。只有这些失败会释放预留，其他一律保留预算</td></tr>
+</tbody>
+</table></div>
+<p>还有两条规则由上面的字段推出，不用另外填：</p>
+<ul>
+<li><strong>能不能一次试上装和下装</strong>（能力里的 <code>pairs</code>）：只有 <code>sync</code> 且免费的服务商可以，因为要连着跑两次。付费服务商的两次需要分别报价和记账，目前不支持，提交时会说明“这个服务一次只能试一件”。</li>
+<li><strong>中断算不算失败</strong>：只有本机、<code>sync</code> 且免费的服务商，中断后直接标为“未完成”；其他一律进入“提交结果待核对”。</li>
+</ul>
+<h3 id="42-适配器必须遵守的规则">4.2 适配器必须遵守的规则</h3>
+<ol>
+<li><strong>不确定就标 <code>uncertain=True</code></strong>：只要无法确定厂商是否已经收到并开始计费（超时、连接中断、5xx、响应无法解析、返回了未知状态），就抛 <code>ProviderError(..., uncertain=True)</code>。这样任务会进入“提交结果待核对”，<strong>不会重发</strong>（免费的本机模型除外，它会直接标为“未完成”，同样不会重发）。</li>
+<li><strong>明确被拒绝才能放进 <code>release_codes</code></strong>：例如 4xx 的参数错误、明确的“生成失败且不计费”。拿不准的，宁可不放，多留一笔预留，也不要少记一笔账。</li>
+<li><strong>已知任务编号后只查询</strong>：<code>status()</code> 里绝不能再创建任务。</li>
+<li><strong>不下载任意网址</strong>：厂商返回的结果如果是链接，用基类的 <code>fetch_image(url, allowed_host_suffixes)</code>：只允许 https、只允许你列出的域名后缀、不跟随重定向、只接受 PNG/JPEG、有大小上限。<strong>不要自己写 <code>httpx.get(url)</code>。</strong></li>
+<li><strong>所有响应都要有大小限制</strong>（基类的 <code>bounded()</code>），所有请求都要有超时。</li>
+<li><strong>日志和错误里不要出现密钥、请求体、照片内容</strong>。</li>
+<li><strong>成功时把 <code>ProviderResult.cost</code> 设成实际结算的费用</strong>（没有更准的数据就用 <code>cost_per_job</code>）。</li>
+<li><strong>单位要写对</strong>：预算按这个单位算，写错了单位就等于写错了钱。</li>
+</ol>
+<h2 id="5-阿里云百炼图片必须是公网地址怎么办">5. 阿里云百炼：“图片必须是公网地址”怎么办</h2>
+<p>这是把阿里云接进来要解决的主要问题：<strong>人物照片要先放到一个厂商能访问的公网地址</strong>。三种做法：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>做法</th><th>优点</th><th>缺点</th></tr></thead>
+<tbody>
+<tr><td>A. 用百炼提供的临时存储（<code>oss://dashscope-instant/...</code>，48 小时，需要加请求头 <code>X-DashScope-OssResourceResolve: enable</code>）</td><td>不需要自己的对象存储；照片放在厂商自己的存储里</td><td><strong>文档只说明了它用于文本/多模态模型，没说能不能用于 AI 试衣接口（未核实）</strong>；照片在阿里云上多保留 48 小时</td></tr>
+<tr><td>B. 用你自己的对象存储（阿里云 OSS 等）生成<strong>短时效的签名地址</strong></td><td>可控：随机路径、几分钟过期、用完立即删除</td><td>需要对象存储和一套上传、清理逻辑；照片仍然会出现在一个公网可达的地址上（带签名，只有拿到地址的人能访问）</td></tr>
+<tr><td>C. 让本项目自己的服务提供公网临时地址</td><td>不需要额外服务</td><td><strong>不推荐</strong>：要求你的服务公网可访问，而本项目的原则是服务只绑定本机、素材不公开</td></tr>
+</tbody>
+</table></div>
+<p><strong>我的建议</strong>：先对着官方文档核实做法 A 能不能用；不能的话用做法 B，并且：地址有效期不超过 5 分钟、路径随机不可猜、任务结束（无论成败）立刻删除对象、对象存储的桶不开放列表和公共读。</p>
+<p><strong>结果的下载</strong>：结果链接只有 24 小时，适配器要在任务成功时立刻下载，用 <code>fetch_image(url, (&#39;aliyuncs.com&#39;,))</code> 这类写法限定域名，并把图片保存成本项目自己的素材。</p>
+<h2 id="6-隐私与合规">6. 隐私与合规</h2>
+<blockquote>
+<p>我不是律师，下面是需要你自己（或请专业人士）确认的清单，不是结论。</p>
+</blockquote>
+<ul>
+<li><strong>人像照片属于敏感信息</strong>：《个人信息保护法》把生物识别、未成年人信息等列为敏感个人信息，处理需要单独同意并有明确目的。本项目已经有“本人同意”和“云处理同意”两道确认，但<strong>同意的文案是否满足你的合规要求，需要你确认</strong>。</li>
+<li><strong>未成年人</strong>：现在的界面写的是“请确认素材中的成年人已同意”；是否允许未成年人的照片，需要你决定并在界面和条款里写清楚。</li>
+<li><strong>跨境</strong>：FASHN 在境外处理；阿里云可以选国内地域。要给国内用户用，选择国内服务商可以避开跨境问题（仍然要告知）。</li>
+<li><strong>厂商是否用图片训练模型、保留多久、能不能删除</strong>：每家都要读条款。<strong>读不到或读不清的，就不要接入。</strong></li>
+<li><strong>照片只在需要时才离开本机</strong>：本项目只上传本次选中的素材，任务结束后服务端按保留期自动删除（默认 30 天，可调）。如果厂商那边也保留，用户要在同意文案里看到。</li>
+<li><strong>不要把这些信息写进日志</strong>：本项目的审计日志不记录内容、文件名和密钥，新适配器也要保持。</li>
+</ul>
+<h2 id="7-测试">7. 测试</h2>
+<p><strong>协议契约测试</strong>（每家厂商一份，用 <code>httpx.MockTransport</code>，不花钱）要覆盖：</p>
+<ol>
+<li>提交请求的地址、请求头里的鉴权、请求体字段、模型名，和厂商文档逐项一致</li>
+<li>提交时的网络超时 → <code>uncertain=True</code>，并且<strong>只发了一次请求</strong></li>
+<li>5xx → <code>uncertain=True</code>；4xx 的参数错误 → 明确拒绝（并且在 <code>release_codes</code> 里）</li>
+<li>响应不是 JSON、缺字段、编号太长 → <code>uncertain=True</code></li>
+<li>轮询：运行中 → <code>running</code>；成功 → 结果字节；失败 → 明确失败；未知状态 → <code>uncertain=True</code>，不会无限循环</li>
+<li>结果是链接时：非 https、不在允许的域名、重定向、错误的内容类型、超过大小上限，都被拒绝</li>
+<li>结果超过大小上限被拒绝</li>
+</ol>
+<p><strong>注册表测试</strong>参考 <code>tests/test_provider_registry.py</code>（换成你的适配器即可）：能力列表、预估和单位、同意、额度独立、完整生命周期、已知拒绝释放预留、未知失败保留预留、不确定提交不重发。</p>
+<p><strong>真实联调</strong>（只能你来做，因为要真实账号）：</p>
+<ol>
+<li>额度设成最小（够跑 2–3 张）</li>
+<li>用示例图（比如本项目的示例人像和衣物）跑一张，确认结果能保存、能显示</li>
+<li><strong>对账</strong>：本地台账里记的费用 vs 厂商控制台的账单，必须一致</li>
+<li>故意触发一次失败（例如传一张不合格的图），确认<strong>厂商不计费</strong>、本地预留被释放</li>
+<li>断网跑一次，确认进入“提交结果待核对”，恢复后能正确查询，且<strong>没有重复计费</strong></li>
+</ol>
+<h2 id="8-成本与对账">8. 成本与对账</h2>
+<ul>
+<li>本地台账（<code>budget_reservations</code> 表）是<strong>估计</strong>：提交时预留，成功后按适配器返回的费用结算。<strong>真实账单以厂商为准。</strong> 每个月对一次账。</li>
+<li>估算时用“每张的单价 × 张数”，并且考虑重试：用户点“换一套”再生成一次就是一次新的计费。</li>
+<li>额度到了就停：<code>YIXU_BUDGET_*</code> 或 <code>YIXU_CLOUD_CREDIT_LIMIT</code> 用完后，估价接口返回不可提交，<strong>不会自动充值</strong>。</li>
+<li><code>GET /api/budget</code> 返回每个付费服务商的额度、已用（含预留）和剩余。</li>
+</ul>
+<h2 id="9-上线检查清单">9. 上线检查清单</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 读过这家厂商的服务条款和隐私政策：训练使用、保留期、删除、地区</li>
+<li><input disabled="" type="checkbox"> 界面上的 <code>privacy</code> 说明和你读到的条款一致</li>
+<li><input disabled="" type="checkbox"> 密钥只在服务端：用 <code>*_FILE</code>（Docker secret），不在环境变量、镜像、日志、截图里</li>
+<li><input disabled="" type="checkbox"> 额度设成小额，并有人负责每月对账</li>
+<li><input disabled="" type="checkbox"> 做过一次真实联调，并且对账一致、失败不计费已验证</li>
+<li><input disabled="" type="checkbox"> 做过一次“断网/超时”，确认不会重复提交</li>
+<li><input disabled="" type="checkbox"> 如果输入需要公网地址：地址短时效、随机、用完即删，并测试过清理</li>
+<li><input disabled="" type="checkbox"> 同意文案经过你的合规确认</li>
+<li><input disabled="" type="checkbox"> 清楚这个服务商下线或涨价时的退路（本地模型、另一家），并且<strong>不依赖自动回退</strong></li>
+</ul>
+<h2 id="10-已验证与未验证">10. 已验证与未验证</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>服务商注册表、按厂商分开的预算、云同意、已知拒绝释放预留、不确定提交不重发</td><td>✅ 已测试（后端测试，含虚构的第二家厂商）</td></tr>
+<tr><td>本地模型服务商端到端（真实浏览器 + API + worker + 真实模型）</td><td>✅ 已实测</td></tr>
+<tr><td>FASHN 云端协议（请求格式、状态轮询、base64 结果）</td><td>⚠️ 只有模拟传输的测试；协议细节来自此前读到的官方文档，<strong>没有真实调用</strong></td></tr>
+<tr><td>阿里云、Google、AWS 的接口细节与价格</td><td>❌ 未核实；没有写代码</td></tr>
+<tr><td>真实账单与本地台账一致</td><td>❌ 未验证</td></tr>
+<tr><td>各厂商的数据保留与训练条款</td><td>❌ 未读到</td></tr>
+</tbody>
+</table></div>
+<h2 id="来源">来源</h2>
+<ul>
+<li>FASHN 文档：<a href="https://docs.fashn.ai/api-reference/tryon-v1-6">https://docs.fashn.ai/api-reference/tryon-v1-6</a>、<a href="https://fashn.ai/products/api">https://fashn.ai/products/api</a></li>
+<li>阿里云百炼 AI 试衣（搜索结果摘要）：<a href="https://help.aliyun.com/zh/model-studio/outfitanyone-api">https://help.aliyun.com/zh/model-studio/outfitanyone-api</a>、<a href="https://help.aliyun.com/zh/model-studio/aitryon-plus-api">https://help.aliyun.com/zh/model-studio/aitryon-plus-api</a>、<a href="https://help.aliyun.com/zh/model-studio/billing-for-outfitanyone">https://help.aliyun.com/zh/model-studio/billing-for-outfitanyone</a></li>
+<li>百炼临时存储：<a href="https://help.aliyun.com/zh/model-studio/get-temporary-file-url">https://help.aliyun.com/zh/model-studio/get-temporary-file-url</a></li>
+<li>Google、AWS 价格（第三方摘要）：见 <a href="tryon-options.html">AI 试穿方案调研</a> 的来源一节</li>
+</ul>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/commercial-api-integration.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

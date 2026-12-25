@@ -100,3 +100,79 @@ def test_admin_console_is_served_with_a_strict_policy_and_no_inline_script(tmp_p
         assert page.headers['x-frame-options'] == 'DENY'
         js = client.get('/admin/admin.js').text
         assert 'innerHTML' not in js.replace("不使用 innerHTML", '')  # Data is written with textContent only.
+
+
+# ---- the app's text files are sent compressed when the browser comes straight to this server ----
+
+PROGRAM = ('export const wardrobe = { garments: [], outfits: [], plans: [] };\n' * 400).encode()
+
+
+def varies(response) -> bool:
+    """Whatever keeps a copy is told that the answer depends on the encoding asked for (next to the origin, which CORS adds)."""
+    return 'Accept-Encoding' in [part.strip() for part in response.headers['vary'].split(',')]
+
+
+@pytest.fixture
+def big_web(web):
+    (web / 'assets' / 'app-def456.js').write_bytes(PROGRAM)
+    (web / 'assets' / 'photo-0a1b2c.png').write_bytes(b'\x89PNG' + bytes(range(256)) * 40)
+    return web
+
+
+def test_program_files_are_sent_gzip_compressed_to_browsers_that_accept_it(tmp_path, big_web):
+    import gzip
+    with client_for(tmp_path, big_web) as client:
+        with client.stream('GET', '/assets/app-def456.js', headers={'Accept-Encoding': 'gzip, deflate, br'}) as packed:
+            sent = b''.join(packed.iter_raw())
+            assert packed.headers['content-encoding'] == 'gzip' and varies(packed)
+            assert int(packed.headers['content-length']) == len(sent) < len(PROGRAM) // 10
+            assert gzip.decompress(sent) == PROGRAM
+            assert 'javascript' in packed.headers['content-type']
+            # What the header middleware adds is still there.
+            assert packed.headers['cache-control'] == 'public, max-age=31536000, immutable' and packed.headers['x-content-type-options'] == 'nosniff'
+        plain = client.get('/assets/app-def456.js', headers={'Accept-Encoding': 'identity'})
+        assert 'content-encoding' not in plain.headers and plain.content == PROGRAM and varies(plain)
+        assert 'content-encoding' not in client.get('/assets/app-def456.js', headers={'Accept-Encoding': 'gzip;q=0, identity'}).headers
+        # The two forms of one file never share a tag.
+        assert plain.headers['etag'] != packed.headers['etag']
+
+
+def test_small_files_pictures_parts_of_files_and_api_answers_are_left_as_they_are(tmp_path, big_web):
+    with client_for(tmp_path, big_web) as client:
+        gzip_please = {'Accept-Encoding': 'gzip'}
+        assert 'content-encoding' not in client.get('/assets/index-abc123.js', headers=gzip_please).headers
+        picture = client.get('/assets/photo-0a1b2c.png', headers=gzip_please)
+        assert 'content-encoding' not in picture.headers and picture.content.startswith(b'\x89PNG')
+        part = client.get('/assets/app-def456.js', headers={**gzip_please, 'Range': 'bytes=0-9'})
+        assert part.status_code == 206 and 'content-encoding' not in part.headers and part.content == PROGRAM[:10]
+        assert 'content-encoding' not in client.head('/assets/app-def456.js', headers=gzip_please).headers
+        for path in ('/api/health', '/api/config'):
+            assert 'content-encoding' not in client.get(path, headers=gzip_please).headers
+        assert 'content-encoding' not in client.get('/api/jobs', headers={**HEADERS, **gzip_please}).headers
+
+
+def test_a_compressed_file_is_not_sent_again_until_it_changes(tmp_path, big_web):
+    import gzip
+    import os
+    with client_for(tmp_path, big_web) as client:
+        gzip_please = {'Accept-Encoding': 'gzip'}
+        first = client.get('/assets/app-def456.js', headers=gzip_please)
+        again = client.get('/assets/app-def456.js', headers={**gzip_please, 'If-None-Match': first.headers['etag']})
+        assert again.status_code == 304 and again.content == b'' and varies(again)
+        assert again.headers['cache-control'] == 'public, max-age=31536000, immutable'
+        # The tag of the plain form does not answer for the compressed one.
+        plain = client.get('/assets/app-def456.js', headers={'Accept-Encoding': 'identity'})
+        assert client.get('/assets/app-def456.js', headers={**gzip_please, 'If-None-Match': plain.headers['etag']}).status_code == 200
+        # A new build of the same name: the copy kept in memory is not used for it.
+        changed = PROGRAM.replace(b'wardrobe', b'closet')
+        target = big_web / 'assets' / 'app-def456.js'
+        target.write_bytes(changed)
+        os.utime(target, ns=(target.stat().st_atime_ns, target.stat().st_mtime_ns + 5_000_000_000))
+        with client.stream('GET', '/assets/app-def456.js', headers={**gzip_please, 'If-None-Match': first.headers['etag']}) as fresh:
+            assert fresh.status_code == 200 and gzip.decompress(b''.join(fresh.iter_raw())) == changed
+
+
+def test_accept_encoding_is_read_the_way_browsers_write_it():
+    from app.webfiles import accepts_gzip
+    assert accepts_gzip('gzip, deflate, br, zstd') and accepts_gzip('br;q=1.0, GZIP;q=0.8') and accepts_gzip('gzip; q=0.001')
+    assert not accepts_gzip('') and not accepts_gzip('identity') and not accepts_gzip('br, deflate') and not accepts_gzip('gzip;q=0') and not accepts_gzip('gzip; q=0.0')

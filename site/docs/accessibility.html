@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>无障碍与断网提示 - 衣序</title>
+  <meta name="description" content="衣序的说明文档：无障碍与断网提示">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="无障碍与断网提示">无障碍与断网提示</h1>
+<p>更新于 2026-12-24（界面第二次重做后全部重测）。本文记录审查发现了什么、修了什么、怎么复测，以及<strong>没有验证</strong>的部分。范围：网页版（H5）。原生 App 版有自己的无障碍层，没有审查。</p>
+<h2 id="一句话结论">一句话结论</h2>
+<ul>
+<li>审查前，<strong>整个应用无法只用键盘操作</strong>：uni-app 把按钮画成 <code>&lt;uni-button&gt;</code> 这类自定义元素，没有角色、不在 Tab 顺序里，按 Tab 焦点始终留在页面外。文本框也没有可读的名字。</li>
+<li>现在：按钮、复选框、文本框、选择列表、对话框、确认框都能用键盘操作，页面有标题和区域结构，自动化扫描（axe-core，WCAG 2.2 A/AA + 最佳实践规则）在 44 个屏幕上 <strong>0 条违规</strong>。</li>
+<li>断网和服务不可用时，会给出能照着做的提示（而不是 “Failed to fetch” 或笼统的 “服务返回错误（429）”），本地功能照常使用，断网后刷新页面仍能打开。</li>
+<li><strong>没有用真实的屏幕阅读器（NVDA/VoiceOver/TalkBack）和真实手机试过。</strong> 自动化规则大约只能发现三分之一的真实问题，所以这份结论是“自动化规则和键盘测试通过”，不是“无障碍已达标”。</li>
+</ul>
+<h2 id="发现并修复的问题">发现并修复的问题</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>问题</th><th>影响</th><th>修复</th></tr></thead>
+<tbody>
+<tr><td>按钮不可聚焦、无角色、Enter/空格无效</td><td>只用键盘的人完全无法使用</td><td><code>src/platform/a11y.ts</code>：给 <code>uni-button</code> 加 <code>role=button</code>、<code>tabindex</code>、Enter/空格触发、禁用状态；加了清晰的焦点外框</td></tr>
+<tr><td>文本框没有可读名字（名字写在外层元素上）</td><td>读屏软件只读“编辑框”</td><td>把名字复制到真正的输入框，没有时取同一行的可见标签</td></tr>
+<tr><td>照片没有替代文字</td><td>读屏软件读出文件名或跳过</td><td>外层标成 <code>role=img</code> 带名字，里面的 <code>&lt;img&gt;</code> 标为装饰</td></tr>
+<tr><td>复选框不可聚焦、没有状态</td><td>无法勾选、不知道是否已勾</td><td><code>role=checkbox</code>、<code>aria-checked</code>、空格切换</td></tr>
+<tr><td>对话框：焦点不进入、Tab 会跑到背后、关闭后焦点丢失</td><td>键盘用户迷路</td><td><code>ModalSheet</code>：打开时聚焦、Tab 循环在框内、Esc 关闭、关闭后回到原按钮</td></tr>
+<tr><td>uni-app 自带的确认框不可聚焦；<strong>按 Enter 打开确认框，松开 Enter 就被当成“确认”（会直接删除）</strong></td><td>键盘用户可能误删东西</td><td>确认框自动取得焦点、<code>alertdialog</code>、焦点在“取消”上按 Enter 是取消；已被本模块处理的按键，其“抬起”不再传给 uni-app</td></tr>
+<tr><td>选择列表（季节、场合等）只能用鼠标</td><td>键盘无法选择</td><td>Enter 打开、方向键移动、Enter 选定、Esc 关闭，焦点回到原按钮</td></tr>
+<tr><td>提示消息（toast）不会被朗读</td><td>读屏用户不知道操作结果（密码错误等只在 toast 里）</td><td><code>role=status</code>、<code>aria-live=polite</code></td></tr>
+<tr><td>页面没有标题、没有区域（页头、导航、主内容）</td><td>读屏用户无法跳转</td><td>页面标题标为 h1，小节标题 h2，页头 / 导航 / 主内容标为地标区域</td></tr>
+<tr><td>对比度不足：10px 的灰字、<code>--muted</code> 颜色（4.2–4.4:1）</td><td>弱视者难读</td><td>加深到 4.5:1 以上；禁用按钮标 <code>aria-disabled</code>（按 WCAG 禁用控件本可豁免）</td></tr>
+<tr><td>横向滚动的列表不能用键盘滚动</td><td>键盘用户看不到后面的衣服</td><td>让它可聚焦，用方向键滚动</td></tr>
+<tr><td>组合按钮的 <code>aria-label</code> 与可见文字不一致（衣服卡片、选衣服的列表、标志）</td><td>语音控制（“点击蓝色条纹衬衫”）可能失败</td><td>去掉多余的 <code>aria-label</code>，用可见文字命名</td></tr>
+</tbody>
+</table></div>
+<h2 id="重新设计时2026-12-24定下的几条">重新设计时（2026-12-24）定下的几条</h2>
+<ul>
+<li><strong>颜色只有一套</strong>：界面颜色写在 <code>src/styles/tokens.css</code>，图标和控件用的在 <code>src/styles/palette.ts</code>，<code>tests/design.test.ts</code> 检查两处一致，并计算文字和底色的对比（都不低于 4.5:1）。</li>
+<li><strong>不只靠颜色</strong>：红色表示“喜欢、今天、删除”，同时总有文字、形状或状态：心形是实心还是空心，日期读作“今天”，按钮写着“删除”；选中的有勾，并带 <code>aria-pressed</code> 或 <code>aria-current</code>。</li>
+<li><strong>手势都有按钮代替</strong>：左右滑、长按、双击、往下拉，每一个都能用看得见的按钮或键盘完成，对照表见 <a href="product.html">产品说明</a> 的“手势和撤销”。</li>
+<li><strong>来得及撤销</strong>：删除后出现的“已删除…，撤销”是 <code>role=status</code>，读屏软件会读；鼠标或键盘焦点停在上面时不会消失，也可以直接按 Ctrl+Z。</li>
+<li><strong>日历的每一天</strong>读作“12月，周四，24日，今天，安排了上班”这样的一句，和看到的文字顺序一致，语音控制说得出。</li>
+<li><strong>动作只回应操作</strong>：换一套、窗口打开会有短动画；系统设置了“减少动态效果”时关闭。</li>
+</ul>
+<h2 id="断网与服务不可用">断网与服务不可用</h2>
+<ul>
+<li>页面顶部在<strong>没有网络</strong>时出现提示（<code>role=status</code>）：“没有网络。衣橱、搭配和计划照常用，试穿和云同步要联网”。恢复后自动消失。</li>
+<li>把失败分成清楚的几类：没有网络 / 网络好但服务连不上（提示检查电脑服务和地址）/ 超时 / 服务忙（429）/ 服务暂时不可用（502、504）/ 服务未配置或正忙（503）/ 内容太大（413）。上传和下载结果的 <code>fetch</code> 失败也不再显示英文的 “Failed to fetch”。</li>
+<li>断网时导入照片、编辑、收藏等本地操作不受影响（有端到端测试）；只打开过一次，断网后也能完整打开；电脑的服务报错，或地址一直没有回应时，几秒内打开已存的版本（Service Worker，桌面 Chromium 测过，手机上没有测）。</li>
+<li>云同步在断网时本来就有“离线”状态和自动重试（见云存储部分）。</li>
+</ul>
+<h2 id="怎么复测">怎么复测</h2>
+<pre><code class="language-powershell">cd apps/mobile
+npm run build   # 在项目根目录
+npx vitest run --config vitest.e2e.config.mts e2e/a11y.e2e.ts e2e/offline.e2e.ts
+</code></pre>
+<ul>
+<li><code>a11y.e2e.ts</code>：axe-core（固定版本 4.14.1，仅开发依赖，不会进入发布的应用）扫描 44 个屏幕（空衣橱、示例衣橱的各个页面、菜单、筛选、看一件衣服、编辑、批量修改、保存搭配、选日期、“我的”里的每一项、AI 试穿和调整抠图、手机宽度的各页），以及键盘测试（Tab 顺序、Enter/空格、菜单、对话框焦点、没保存就关闭、确认框误确认、toast 朗读）。想看详细违规：<code>$env:A11Y_REPORT=1</code> 再运行。</li>
+<li><code>offline.e2e.ts</code>：断网横幅、断网时的本地功能、各种失败的提示、只打开过一次后的离线打开、服务出错或不回应时的打开、旧版升级。</li>
+</ul>
+<h2 id="已知限制--没有验证">已知限制 / 没有验证</h2>
+<ul>
+<li>❌ <strong>没有用真实读屏软件和真机测试</strong>（NVDA、VoiceOver、TalkBack、手机浏览器、Switch Control、语音控制）。这几项需要你来试，发现问题告诉我具体页面和现象。</li>
+<li>❌ App（原生）版没有审查。</li>
+<li>⚠️ 这些修复依赖 uni-app 内部的元素和类名（<code>uni-button</code>、<code>.uni-modal__btn</code>、<code>.uni-picker-item</code>）。升级 uni-app 后如果界面行为变了，<code>a11y.e2e.ts</code> 会失败，请先跑它。</li>
+<li>⚠️ uni-app 的选择列表关闭时有一个定时器：关闭后 0.3 秒内立刻离开该页面，会在控制台出现一条无害的错误（<code>Cannot read properties of null (reading &#39;remove&#39;)</code>）。不影响使用，也与键盘无关（用鼠标同样会出现）。</li>
+<li>⚠️ 键盘导航的顺序按页面源码顺序，没有做“跳到主内容”的链接；页面里按钮较多时需要多按几次 Tab。</li>
+<li>⚠️ 人台和衣服照片是视觉内容：每件衣服有名字和类别可读，但“搭配好不好看”的效果无法用文字完整描述。</li>
+<li>⚠️ 颜色是衣服的重要信息；衣服有文字的颜色名，但没有做色盲模拟检查。</li>
+<li>没有做的：高对比度模式适配、放大到 400% 的专项检查（浏览器放大没有被禁用，布局在 375px 宽度下没有横向溢出）。</li>
+</ul>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/accessibility.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

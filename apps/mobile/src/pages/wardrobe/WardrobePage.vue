@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, toRefs, watch } from 'vue'
 import { wardrobe } from '../../stores/wardrobe'
+import { WARDROBE_PART, wardrobeView } from '../../stores/views'
 import { adding, addPhotos } from '../../stores/adding'
 import { CATEGORIES, type Garment } from '../../domain/schema'
 import { collectTags, hasAllTags, tagKey } from '../../domain/tags'
@@ -17,13 +18,13 @@ import PageBar from '../../components/PageBar.vue'
 import ShowMore from '../../components/ShowMore.vue'
 import TagManageSheet from '../../components/TagManageSheet.vue'
 import WardrobeStats from '../../components/WardrobeStats.vue'
-const props = withDefaults(defineProps<{ initialCollection?: 'owned' | 'wishlist' }>(), { initialCollection: 'owned' })
 const emit = defineEmits<{ open: [id: string, list: string[]], added: [id: string], compose: [ids: string[]], studio: [ids: string[]], navigate: [tab: string] }>()
-const collection = ref<Garment['collection']>(props.initialCollection), showStats = ref(false)
-watch(() => props.initialCollection, (value) => { show(value) })
+// Which list, the words searched for, the filters and how far the list had grown outlive the page: the tab brings one back to them.
+const { collection, showStats, query, category, state, tagFilter, limit } = toRefs(wardrobeView)
+// A link elsewhere in the app can change the list (“想买”); nothing chosen in the other one goes along.
+watch(collection, () => { stopSelecting() })
 
 /* ---- finding ---- */
-const query = ref(''), category = ref<Garment['category'] | 'all'>('all'), state = ref<Garment['availability'] | ''>(''), tagFilter = ref<string[]>([])
 const filterOpen = ref(false), tagsOpen = ref(false)
 const STATES = [{ id: 'ready', label: '可穿' }, { id: 'laundry', label: '洗护中' }, { id: 'stored', label: '已收起' }] as const
 const own = computed(() => wardrobe.ui.data.garments.filter((g) => g.collection === collection.value))
@@ -40,8 +41,7 @@ function clearFilters() { state.value = ''; tagFilter.value = [] }
 function clearAll() { clearFilters(); query.value = ''; category.value = 'all' }
 function show(value: Garment['collection']) { collection.value = value; showStats.value = false; clearFilters(); stopSelecting() }
 // A few hundred cards with photos at once keep a phone busy for seconds, so the page starts with one part and grows while scrolling.
-const PART = 24 // Whole rows with two, three or four columns.
-const limit = ref(PART)
+const PART = WARDROBE_PART
 const shown = computed(() => visible.value.slice(0, limit.value))
 watch([collection, category, state, query, tagFilter], async () => { limit.value = PART; await nextTick(); toListStart('.finder') })
 

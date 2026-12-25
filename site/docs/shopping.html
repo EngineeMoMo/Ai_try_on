@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>挑衣服与去商店购买 - 衣序</title>
+  <meta name="description" content="衣序的说明文档：挑衣服与去商店购买">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="挑衣服与去商店购买">挑衣服与去商店购买</h1>
+<p>更新于 2026-12-24。本文说明“挑衣服”页现在能做什么、三家商店当天的实际情况、以后接入在线商品需要准备什么，以及哪些事情没有验证。</p>
+<h2 id="现在能做什么">现在能做什么</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>做什么</th><th>在哪里</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>用 28 件内置款式搭配和试穿</td><td>今天、试衣间、挑衣服</td><td>自制插画，随应用一起安装，断网也能用。没有拍过自己的衣服时，这几页默认就用它们</td></tr>
+<tr><td>找同款</td><td>打开一件内置款式，或“想买”里的一件；也可以直接在“挑衣服”里搜词</td><td>点“京东 / 天猫 / 亚马逊”，在新窗口打开那家商店的搜索结果</td></tr>
+<tr><td>把商店里看中的带回来</td><td>“挑衣服”顶部的搜索框，或“添加衣服 → 粘贴商品链接”</td><td>粘贴商品链接，或商店 App 里复制的整段分享文字；衣序从里面找出链接和名字，加入“想买”，再由你配一张商品图</td></tr>
+<tr><td>去商店看那件商品</td><td>打开“想买”里的那件</td><td>“去京东看看”打开保存的链接</td></tr>
+<tr><td>留下内置款式</td><td>打开一件，点“想买”；用内置款式保存搭配时自动加入</td><td>图片会复制一份到本机，所以加密备份和云存储都带得上它</td></tr>
+</tbody>
+</table></div>
+<p><strong>衣序自己不联系任何商店。</strong> 只有你点了，浏览器（或手机的系统浏览器）才会打开商店；带过去的只有网址里的搜索词或你保存的链接，不带来源页面，对方也拿不到衣序的窗口。链接只接受 <code>http(s)</code>，按真正的域名认商店，<code>jd.com.example.net</code> 这类仿冒域名不会被当成京东。浏览器测试会检查这几点（<code>apps/mobile/e2e/browse.e2e.ts</code>，商店由测试代答，不访问真实网站）。</p>
+<p>商品页的标题、图片和价格<strong>不会自动抓取</strong>：各商店没有开放给普通网页的接口，抓取页面违反它们的规则，也很容易失效。</p>
+<h2 id="三家商店的实际情况2026-12-23在这台电脑的浏览器里打开过">三家商店的实际情况（2026-12-23，在这台电脑的浏览器里打开过）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>商店</th><th>用的网址</th><th>打开后看到什么</th></tr></thead>
+<tbody>
+<tr><td>京东</td><td><code>https://search.jd.com/Search?keyword=…</code></td><td>先要求登录，登录后回到搜索结果</td></tr>
+<tr><td>天猫</td><td><code>https://s.taobao.com/search?q=…&amp;tab=mall</code></td><td>不登录就能看到天猫商品</td></tr>
+<tr><td>亚马逊</td><td><code>https://www.amazon.com/s?k=…</code>（用英文词）</td><td>直接看到结果</td></tr>
+</tbody>
+</table></div>
+<p>亚马逊用的是 <code>amazon.com</code>，不是 <code>amazon.cn</code>：中国站的搜索页当天只显示“海外购改版通知”。公开报道也说，从 2024 年 1 月起，中国站的网页不再能下单，要用 App 或小程序（<a href="https://www.worldfirst.com/sasia/blog/marketplaces-and-platforms/amazon-china/">万里汇</a>、<a href="https://www.shukuajing.com/blog/3751.html">数跨境</a>、<a href="https://www.stcn.com/article/detail/874038.html">证券时报</a>）。</p>
+<h2 id="以后接入在线商品">以后接入在线商品</h2>
+<h3 id="已经留好的位置">已经留好的位置</h3>
+<ul>
+<li><strong>数据</strong>：一件内置款式是一个 <code>CatalogItem</code>（<code>apps/mobile/src/domain/catalog.ts</code>），里面有可选的 <code>offers</code>：哪家商店、商品网址、价格（默认人民币，亚马逊美国站的要注明 <code>currency: &#39;USD&#39;</code>）、标题。在线来源只要给出同样形状的数据，“挑衣服”、试衣间和“找同款”就能直接用。有 <code>offers</code> 时，商店按钮会从“搜同款”变成去那件商品，并显示价格；网址和商店对不上的会被忽略。</li>
+<li><strong>衣橱里的记录</strong>：每件衣服有 <code>productUrl</code>（商品链接）和 <code>catalogId</code>（来自哪一件款式），留下的商品能认回来源，不会重复添加。</li>
+</ul>
+<h3 id="应该放在服务端">应该放在服务端</h3>
+<p>请求商店接口要用密钥，密钥不能放进网页或 App；网页的安全策略也只允许连接自己的服务、显示自己服务上的图片。所以在线来源应该是私有服务上的一个接口：</p>
+<ol>
+<li>前端向自己的服务查询关键词、类别和页码；</li>
+<li>服务端用密钥请求商店联盟接口，把结果转换成 <code>CatalogItem</code>；</li>
+<li>商品图由服务端下载、检查并缓存后再给前端，做法可以照搬试穿结果图的安全下载工具（见 <a href="commercial-api-integration.html">接入商业试穿 API</a>）；</li>
+<li>用户点了购买，才打开带推广标识的商品链接。</li>
+</ol>
+<h3 id="各家联盟的条件来自公开资料没有申请过">各家联盟的条件（来自公开资料，没有申请过）</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>来源</th><th>目前知道的</th><th>你需要准备</th></tr></thead>
+<tbody>
+<tr><td>京东联盟</td><td>关键词查询接口 <code>jd.union.open.goods.query</code> 要单独申请权限；精选商品接口 <code>goods.material.query</code> 是开放的（<a href="https://union.jd.com/helpcenter/13246-13312-108188">帮助中心</a>、<a href="https://news.jd.com/153_1.html">京东的说明</a>）</td><td>联盟账号、应用密钥，并申请查询权限</td></tr>
+<tr><td>亚马逊</td><td>旧的商品接口 PA-API 5 已在 2026 年 5 月停用，由 Creators API 接替；多篇资料说新接口要求 30 天内有 10 笔合格订单（<a href="https://dev.to/th3nate/amazon-pa-api-v5-is-shutting-down-april-30-2026-here-is-what-changes-at-the-auth-layer-22ek">dev.to</a>、<a href="https://affilicraft.com/guides/amazon-product-api/">Affilicraft</a>、<a href="https://easyparser.com/blog/amazon-product-api-options-guide">Easyparser</a>）</td><td>联盟账号；刚开始没有订单时很可能拿不到接口，只能先用搜索链接</td></tr>
+<tr><td>天猫 / 淘宝联盟</td><td><strong>没有查到可靠的现行条件</strong></td><td>注册后以联盟后台显示的为准</td></tr>
+</tbody>
+</table></div>
+<p>规则变得很快，动手前请重新核对官方页面。</p>
+<h3 id="做之前要想清楚的几件事">做之前要想清楚的几件事</h3>
+<ul>
+<li><strong>商品图能不能拿来试穿</strong>：联盟通常只允许用图片做展示。生成试穿图属于改动，要看清条款。</li>
+<li><strong>模特图</strong>：商店的主图大多穿在模特身上，而默认的本机试穿只认平铺或挂拍图。能处理模特图的模式需要那个“仅限研究或评估”的人体解析组件，见 <a href="licenses.html">许可清单</a>。</li>
+<li><strong>价格</strong>：只显示联盟当时返回的价格和时间，不缓存旧价当现价。</li>
+<li><strong>佣金</strong>：带推广标识的链接要告诉使用者。</li>
+<li><strong>隐私</strong>：搜索词会到达联盟；要写进 <a href="privacy.html">隐私说明</a>，并让使用者能关掉。</li>
+</ul>
+<h2 id="没有验证的">没有验证的</h2>
+<ul>
+<li>手机上点商店链接会打开浏览器还是商店 App，取决于手机设置，没有用真机试过。</li>
+<li>App 版用系统浏览器打开链接，只有单元测试，没有在真机上运行。</li>
+<li>三家商店的搜索网址以后可能改变；改动时只需改 <code>apps/mobile/src/domain/shops.ts</code> 里的 <code>SEARCH</code>。</li>
+</ul>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/shopping.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

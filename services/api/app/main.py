@@ -13,7 +13,6 @@ from fastapi import Depends, FastAPI, File, Form, Header, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from . import accounts_api, admin_api, payments_api, vault_api
@@ -30,6 +29,7 @@ from .retention import Retention
 from .schemas import JobInput, JobRequest, JobLookup
 from .security import AuditLog, RateLimiter, client_address
 from .vault import build_vault
+from .webfiles import CompressedFiles
 
 mimetypes.add_type('application/manifest+json', '.webmanifest')
 
@@ -302,9 +302,9 @@ def create_app(settings: Settings | None = None, providers: Providers | None = N
         return {'unreferenced_media_ids': request.app.state.jobs.delete(job_id, current_owner), 'note': '仅删除自建服务任务记录；第三方记录按服务商保留政策处理。'}
 
     # The administrator console: static files only (it holds no data; everything it shows comes from the admin API).
-    app.mount('/admin', StaticFiles(directory=Path(__file__).parent / 'adminui', html=True), name='admin')
+    app.mount('/admin', CompressedFiles(directory=Path(__file__).parent / 'adminui', html=True), name='admin')
     if settings.web_root is not None:
         # Registered last so every /api route wins; the app uses hash routing, so no history fallback is needed.
-        app.mount('/', StaticFiles(directory=settings.web_root, html=True), name='web')
+        app.mount('/', CompressedFiles(directory=settings.web_root, html=True), name='web')
     return app
 

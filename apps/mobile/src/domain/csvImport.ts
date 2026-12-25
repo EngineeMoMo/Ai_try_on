@@ -99,12 +99,13 @@ const ALIASES: Record<Field, string[]> = {
 }
 /** Columns the export writes that cannot be imported (history is not carried over). */
 const KNOWN_IGNORED = ['穿着次数', '最近穿着']
-const normalizeHeader = (h: string) => h.normalize('NFKC').replace(/^﻿/, '').replace(/[\s_\-]/g, '').toLowerCase()
+const normalizeHeader = (h: string) => h.normalize('NFKC').replace(/^\uFEFF/, '').replace(/[\s_-]/g, '').toLowerCase()
 const LOOKUP = new Map<string, Field>(Object.entries(ALIASES).flatMap(([field, names]) => names.map((n): [string, Field] => [normalizeHeader(n), field as Field])))
 
 // ---- values --------------------------------------------------------------------------------------------------------------
 /** Undo the export's guard against spreadsheet formulas: a leading apostrophe before = + - @ was added to the text, not typed by the person. */
 export function unguardCell(value: string): string { return /^'[=+\-@\t\r]/.test(value) ? value.slice(1) : value }
+// eslint-disable-next-line no-control-regex -- control characters are exactly what is taken out here
 const clean = (value: string) => unguardCell(value).normalize('NFC').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim()
 
 const CATEGORY_WORDS: Record<string, Garment['category']> = {

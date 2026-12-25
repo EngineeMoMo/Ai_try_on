@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>衣序：产品与实施说明 - 衣序</title>
+  <meta name="description" content="衣序的说明文档：衣序：产品与实施说明">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="衣序产品与实施说明">衣序：产品与实施说明</h1>
+<h2 id="产品目标">产品目标</h2>
+<p>面向家庭自用，先安卓，后续鸿蒙 NEXT/iOS。让「整理衣服 → 搭配 → 计划 → 记录实际穿着」每天都用得上；试穿提供视觉参考，不模拟真实尺码或布料物理效果。</p>
+<h2 id="已实现的应用主线">已实现的应用主线</h2>
+<ul>
+<li>今天：从已有、可穿的衣服里推荐一套，左右滑着换；衣橱还空着时，用内置款式搭一套。季节跟着日历走，手动选的用到下次换季；气温可以选填，只算当天；不展示虚假的实时天气。同一套重复安排只存一份搭配。</li>
+<li>衣橱：分“已有”“想买”“统计”三个标签。一次添加多张照片、持久保存、编辑、分类/标签/搜索、喜欢、送洗/收起、批量修改；想买的买下以后转进“已有”。</li>
+<li>挑衣服：28 件内置款式，先试穿、先搭配，喜欢再去京东、天猫、亚马逊搜同款；也能把商店里看中的商品链接粘贴回来。以后在线挑选商品的位置已经留好，见 <a href="shopping.html">挑衣服与去商店购买</a>。</li>
+<li>试衣间：两个标签。“搭配”把衣服按部位摆到人台上，保存、修改、再打开，不依赖任何模型；“AI 试穿”用本人照片生成效果图。</li>
+<li>AI 试穿：用自己的衣服或内置款式；自己的照片先抠图，只发送衣服，也可以换回原照片；服务能力来自后端，做不了的方式不出现，“试穿服务”里写明原因；未配置不会生成假结果。用本机模型时可以一次试一件上装和一件下装。上传确认、费用确认、请求编号恢复、任务状态自动更新、取消、结果本地保存及删除。</li>
+<li>计划：周/月日历、同日不同场合、实际穿着记录，未来计划不计为已穿。</li>
+<li>我的：昵称和气温、试穿服务（访问口令仅存内存且绑定来源）、本人照片、含照片的加密备份/恢复、表格导入导出、存储空间、添加到主屏幕；服务器开启后还有账号与云存储。</li>
+</ul>
+<h2 id="清楚区分的未完成能力">清楚区分的未完成能力</h2>
+<p>默认部署没有安装任何试穿模型、没有调用付费接口。开发机上已评估运行过本地照片模型 FASHN VTON v1.5（见 <a href="tryon-options.html">AI 试穿方案调研</a> 的评估结果），衣服试过内置款式、示意插画和 14 张公开的真实手机照片，人像只用过示例照片，尚未用真实的本人照片验证。外套、鞋、帽子和包不能试穿。原视频与图生视频适配器未接入，所以试衣间里不出现，“试穿服务”里显示不可用。衣服的类别和颜色还要手动选；自动抠图已在浏览器版可用（不用模型），App 端没有，所以 App 端的 AI 试穿仍发送原照片。Android原生备份与平台安全存储尚待真机验证；当前访问口令只存运行内存。</p>
+<h2 id="交互和视觉">交互和视觉</h2>
+<p>2026-12-24 重新做过一次。目标是和常用的大公司应用一样：打开就会用，不用读说明。前一天那一版的衣杆、靛蓝和黄色、宋体标题和长句说明都去掉了。改界面时请按下面的规则来。</p>
+<h3 id="样子">样子</h3>
+<ul>
+<li><strong>标志</strong>：一个“衣”字，第一笔是衣架的挂钩。应用图标是红底白字；页面上用黑字，只有挂钩是红色。源文件是 <code>src/static/brand/icon.svg</code> 和 <code>wordmark.svg</code>，各种尺寸由 <code>tools/assets/create-icons.mjs</code> 生成；内置款式上的布标也从 <code>wordmark.svg</code> 读取，改了标志要重新运行 <code>tools/assets/create-catalogue.py</code>。</li>
+<li><strong>颜色</strong>：黑、白、灰。衣服是页面上唯一有颜色的东西，这样才看得准颜色搭不搭。一种红 <code>#D9291C</code>，只表示喜欢、今天和删除。颜色都写在 <code>src/styles/tokens.css</code>。</li>
+<li><strong>深色模式</strong>：跟着手机或电脑的系统设置，没有单独的开关。页面变深，文字变浅，红色换成亮一点的 <code>#FB6558</code>。衣服仍然放在浅色的底上，上面的标签和箭头也按浅色画：黑色的衣服在深色底上看不见，照片的白底也要叠在浅色底上才会消失。每种颜色白天、晚上各有一个值，都在 <code>tokens.css</code>，样式里不再另写颜色；盖在页面上的窗口和菜单比页面浅一点，因为深色里看不出阴影。只在浏览器和主屏幕应用里有，安卓安装包保持浅色。官网和管理后台同样跟随系统，官网上的应用截图也分白天、晚上两套。</li>
+<li><strong>从主屏幕打开时的那一屏</strong>：底色和页面一样，中间是应用图标。iPhone 和 iPad 要一张和屏幕一个像素不差的图，所以每种屏幕白天、晚上各备一张，放在 <code>public/startup/</code>，由 <code>tools/assets/create-icons.mjs</code> 生成并写进 <code>index.html</code>；出了新尺寸的机型，在这个工具的表里加一行。安卓上的 Chrome 自己用 manifest 里的底色和图标拼这一屏，现在只认一个底色，所以晚上也是白的；manifest 里已经按规范写了深色的值（<code>color_scheme_dark</code>），浏览器支持以后自己生效。</li>
+<li><strong>字</strong>：只用系统字体。页面标题 24（手机 18），小节标题 17（手机 16），正文 15，其余 14、13、12，手机底部栏 11。</li>
+<li><strong>形状</strong>：标签圆角 4，图片、按钮、输入框 6 到 8，卡片和窗口 12，手机上从底部升起的窗口 16。不用胶囊形按钮、渐变和装饰用的阴影。</li>
+<li><strong>图标</strong>：腾讯 TDesign 图标，只有衣架、上衣、洗衣盆等几个是自己画的，都在 <code>src/components/icons.ts</code>。选中时换成实心的。图标是镂空的，颜色跟着所在的位置走，深色页面上自己变浅。</li>
+</ul>
+<h3 id="结构">结构</h3>
+<ul>
+<li>电脑：左侧栏六项，内容在右边。手机：底部五项（今天、衣橱、试衣间、挑衣服、我的），“计划”在“今天”右上角。</li>
+<li>一屏只有一个黑色的主要按钮，次要的是灰底，删除是红字。不常用的放进“更多”。</li>
+<li>能选就不让人输入：季节、场合、日期、类别都是点选。</li>
+<li>手指按的地方至少 44 像素高。看着小的按钮（小号按钮、“周/月”、横幅上的按钮）样子不变，周围看不见的一圈也能按，写法是样式里的 <code>.reach</code>。横着滚动的那一排分类标签没有外框，在手机上直接是 44 像素高；每排第一个的可按范围伸到页边的空白里，和后面的一样宽。7 列的日历在 320 像素宽的小屏上每格只有 41 像素宽，这是排不下，不是漏了。</li>
+<li>打开应用时先显示灰色的占位块，位置和“今天”页一样，不写“正在加载”。</li>
+<li>点标签回到一页，那一页还是离开时的样子：衣橱的搜索词、分类、筛选、已有/想买/统计、列表显示到哪、滚到哪；挑衣服的类别和搜索词；AI 试穿里选好的人和衣服。再点一下当前的标签回到页面顶部。应用里的链接（“衣橱”“想买”“试穿这件”）不算回去，那一页从头开始；换成示例衣橱、退出示例、恢复备份后也都从头开始。</li>
+<li>长列表分批显示：衣橱一次 24 件，搭配和试穿结果一次 12 个，快滚到底时自动接着显示，也可以点“再显示 N 件”。</li>
+<li>弹出的窗口在电脑上宽 560 像素；内容本身就宽的（看一件衣服、调整抠图、导入表格、我的搭配）宽 880。</li>
+<li>看一件衣服是一个窗口，左右滑看下一件；手机上窗口从底部升起，往下拉或者按返回键关闭。</li>
+</ul>
+<h3 id="手势和撤销">手势和撤销</h3>
+<p>手势只是快捷方式，每个手势都有看得见的按钮可以代替。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>手势</th><th>作用</th><th>看得见的按钮</th></tr></thead>
+<tbody>
+<tr><td>在“今天”的图上左右滑</td><td>换一套</td><td>“换一套”、箭头</td></tr>
+<tr><td>看衣服时左右滑</td><td>上一件、下一件</td><td>箭头、方向键</td></tr>
+<tr><td>双击照片</td><td>喜欢</td><td>心形</td></tr>
+<tr><td>按住一件衣服</td><td>开始选择多件</td><td>“选择”</td></tr>
+<tr><td>在人台的衣服上左右滑</td><td>换上一件、下一件</td><td>点这件衣服后出现的箭头</td></tr>
+<tr><td>在日历上左右滑</td><td>上一周、下一周</td><td>箭头</td></tr>
+<tr><td>按住试穿结果</td><td>看原照片</td><td>“对比原照片”</td></tr>
+<tr><td>往下拉窗口</td><td>关闭</td><td>叉号、返回键</td></tr>
+<tr><td>看衣服时两指张开</td><td>放大照片，最多 4 倍；放大后一指拖着看</td><td>照片右上角的放大镜，用鼠标时指到哪里看哪里</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>删除衣服、搭配和移除安排不先问，做完后给 6 秒的“撤销”。</li>
+<li>恢复不了的才先问：放弃没保存的修改、合并或删除标签、清理照片、用备份替换、删除云端数据，以及发送照片、付款。按钮写明会发生什么，不写“确定”。</li>
+</ul>
+<h3 id="动画">动画</h3>
+<p>只回应操作：按下 0.15 秒，出现和切换 0.2 到 0.3 秒。系统设置了减少动态效果时关闭。</p>
+<h3 id="文字">文字</h3>
+<ul>
+<li>标题是名词，按钮是动词，说明最多一行。页面上不放口号。</li>
+<li>说法统一：衣服（不说衣物、单品、素材）、场合（不说场景）、搭配、想买、本人照片。</li>
+<li>出错时说清楚发生了什么、接下来怎么办，不出现内部名称。做不到的直接写原因，不显示假结果。</li>
+</ul>
+<h3 id="参考的公开规范">参考的公开规范</h3>
+<ul>
+<li><a href="https://developers.weixin.qq.com/miniprogram/design/">微信小程序设计指南</a>：一页一个重点，字号，底部 2 到 5 项，能选就不输入。</li>
+<li><a href="https://developer.apple.com/design/human-interface-guidelines/">Apple 人机界面指南</a>：标签栏、手势只当快捷方式、撤销、从底部升起的窗口、朴素的文字。</li>
+<li><a href="https://mobile.ant.design/">Ant Design Mobile</a>、<a href="https://vant-ui.github.io/vant/">Vant</a>、<a href="https://github.com/Tencent/weui">WeUI</a>：栏高、圆角、弹窗和列表的尺寸。</li>
+<li><a href="https://m3.material.io/">Material Design</a>：动画时长。</li>
+</ul>
+<p>官网、使用手册和管理后台用同一套样子。</p>
+<h2 id="安全与成本">安全与成本</h2>
+<p>真实人像需获得本人同意。客户端服务只接受HTTPS（loopback开发允许HTTP），密钥只在服务端；不会本地失败自动转云，不自动充值。付费额度默认0。无法确定是否已提交时保留原请求编号，不自动创建第二个收费请求。服务商删除能力有限时明确说明。</p>
+<p>具体运行及验证状态见 <a href="quickstart.html">快速开始</a>、<a href="verification.html">当前验收记录</a>、<a href="privacy.html">隐私说明</a>。</p>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/product.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

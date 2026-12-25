@@ -18,6 +18,7 @@ import OutfitBoard from '../../components/OutfitBoard.vue'
 import PageBar from '../../components/PageBar.vue'
 import PopMenu, { type MenuItem } from '../../components/PopMenu.vue'
 import SaveLookSheet from '../../components/SaveLookSheet.vue'
+import ShowMore from '../../components/ShowMore.vue'
 
 const emit = defineEmits<{ mode: [value: FittingMode], open: [id: string, list: string[]], schedule: [outfitId: string], navigate: [tab: string] }>()
 const data = computed(() => wardrobe.ui.data)
@@ -65,6 +66,8 @@ function setRange(id: string) {
 
 /* ---- saving ---- */
 const saveOpen = ref(false), saving = ref(false), listOpen = ref(false)
+// Every saved look is a board of several photos: a long list is shown in parts.
+const PART = 12, limit = ref(PART)
 function askSave() { if (worn.value.length) saveOpen.value = true; else notify('先选几件衣服') }
 async function save(name: string, occasion: Outfit['occasion'], next: 'stay' | 'plan' | 'copy') {
   if (saving.value) return
@@ -110,8 +113,9 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
 
   <SaveLookSheet v-if="saveOpen" :garment-ids="worn" :name="studio.name" :occasion="studio.occasion" :editing="!!editing" :problems="[...review.problems, ...review.notes.filter((n) => n.includes('内置款式'))]" :busy="saving" @close="saveOpen = false" @save="save" />
   <ModalSheet v-if="listOpen" title="我的搭配" wide @close="listOpen = false">
-    <view v-if="data.outfits.length" class="look-grid"><button v-for="o in data.outfits" :key="o.id" class="look-card" :aria-label="`打开${o.name}`" @click="openSaved(o)"><OutfitBoard :garment-ids="o.garmentIds" compact /><text class="look-name">{{ o.name }}</text><text class="look-about">{{ o.occasion }}，{{ o.garmentIds.length }} 件</text></button></view>
-    <view v-else class="empty"><text class="empty-title">还没有保存的搭配</text><text class="empty-copy">搭好一套，点右上角的“保存”。</text></view>
+    <view v-if="data.outfits.length" class="look-grid"><button v-for="o in data.outfits.slice(0, limit)" :key="o.id" class="look-card" :aria-label="`打开${o.name}`" @click="openSaved(o)"><OutfitBoard :garment-ids="o.garmentIds" compact /><text class="look-name">{{ o.name }}</text><text class="look-about">{{ o.occasion }}，{{ o.garmentIds.length }} 件</text></button></view>
+    <ShowMore v-if="data.outfits.length > limit" :key="limit" :rest="data.outfits.length - limit" unit="套" @more="limit += PART" />
+    <view v-else-if="!data.outfits.length" class="empty"><text class="empty-title">还没有保存的搭配</text><text class="empty-copy">搭好一套，点右上角的“保存”。</text></view>
   </ModalSheet>
 </template>
 <style scoped>

@@ -151,9 +151,100 @@ export async function mediaUrl(asset: MediaAsset): Promise<string> {
   urls.set(asset.id, url)
   return url
 }
+/*
+ * Small copies for lists. A photo is kept up to 1800 dots long so that it can be looked at closely and sent to the try-on model; a card in
+ * a list shows it some 150 points wide, and decoding dozens of full photos for that kept a phone busy. The small copy is made the first
+ * time a list shows the photo and kept in a store of its own. It can be made again at any time, so it is not part of backups or the
+ * cloud, and it goes when the photo goes.
+ */
+/** The longest side of a small copy: enough for a card three to a row on a phone with three dots to a point. */
+export const SMALL_SIDE = 480
+/** How wide and high the small copy of a picture is; null when the picture is that small already. */
+export function smallSize(width: number, height: number, most = SMALL_SIDE): { width: number, height: number } | null {
+  const scale = most / Math.max(width, height)
+  return scale < 1 ? { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) } : null
+}
+/** A photo has no see-through parts and is smallest as JPEG; a cut-out keeps them, as WebP (a browser that cannot write WebP gives PNG instead). */
+export const smallFormat = (mime: string): string => (mime === 'image/jpeg' ? 'image/jpeg' : 'image/webp')
+
+const smallUrls = new Map<string, string>(), smallOnTheWay = new Map<string, Promise<string>>()
+let smallDatabase: Promise<IDBDatabase> | undefined
+function smallStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  smallDatabase ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open('yixu-thumbs-v1', 1)
+    request.onupgradeneeded = () => request.result.createObjectStore('small')
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  return smallDatabase.then((database) => new Promise<T>((resolve, reject) => {
+    const tx = database.transaction('small', mode), request = action(tx.objectStore('small'))
+    tx.oncomplete = () => resolve(request.result)
+    tx.onerror = tx.onabort = () => reject(tx.error)
+  }))
+}
+async function makeSmall(photo: Blob): Promise<Blob | null> {
+  const image = await createImageBitmap(photo)
+  try {
+    const size = smallSize(image.width, image.height)
+    if (!size) return null
+    const canvas = document.createElement('canvas')
+    canvas.width = size.width; canvas.height = size.height
+    const context = canvas.getContext('2d')
+    if (!context) return null
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(image, 0, 0, size.width, size.height)
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, smallFormat(photo.type), 0.85))
+  } finally { image.close() }
+}
+/** Only a few at a time: a list that opens for the first time asks for dozens at once. */
+let busy = 0
+const waiting: (() => void)[] = []
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (busy >= 3) await new Promise<void>((go) => waiting.push(go))
+  busy++
+  try { return await work() } finally { busy--; waiting.shift()?.() }
+}
+async function small(asset: MediaAsset): Promise<string> {
+  let copy: Blob | null | undefined
+  try {
+    copy = await smallStore<Blob | undefined>('readonly', (store) => store.get(asset.id))
+    if (!copy) {
+      copy = await makeSmall(await readBlob(asset))
+      // One that cannot be kept (no room, a private window) is simply made again next time.
+      if (copy) { const made = copy; void smallStore('readwrite', (store) => store.put(made, asset.id)).catch(() => undefined) }
+    }
+  } catch { copy = null } // Whatever goes wrong with the small copy, the photo itself is still there to show.
+  const url = copy ? URL.createObjectURL(copy) : await mediaUrl(asset)
+  smallUrls.set(asset.id, url)
+  return url
+}
+/** The address of a photo for a list: its small copy. Pictures that ship with the app, and files of the App, are used as they are. */
+export async function smallUrl(asset: MediaAsset): Promise<string> {
+  if (asset.storage !== 'indexeddb' || !asset.mime.startsWith('image/') || typeof indexedDB === 'undefined') return mediaUrl(asset)
+  const ready = smallUrls.get(asset.id)
+  if (ready) return ready
+  let coming = smallOnTheWay.get(asset.id)
+  if (!coming) { coming = inTurn(() => small(asset)).finally(() => smallOnTheWay.delete(asset.id)); smallOnTheWay.set(asset.id, coming) }
+  return coming
+}
+async function dropSmall(id: string): Promise<void> {
+  const url = smallUrls.get(id)
+  if (url) { smallUrls.delete(id); if (url !== urls.get(id)) URL.revokeObjectURL(url) }
+  if (isApp() || typeof indexedDB === 'undefined') return
+  await smallStore('readwrite', (store) => store.delete(id)).catch(() => undefined)
+}
+/** Small copies of photos that are no longer in the wardrobe: one was being made while its photo was deleted, or the wardrobe was replaced. */
+export async function dropSmallExcept(keep: Set<string>): Promise<void> {
+  if (isApp() || typeof indexedDB === 'undefined') return
+  try {
+    const stored = await smallStore<IDBValidKey[]>('readonly', (store) => store.getAllKeys())
+    for (const id of stored) if (typeof id === 'string' && !keep.has(id)) await dropSmall(id)
+  } catch { /* Nothing was kept, or it cannot be read: nothing to tidy. */ }
+}
 export async function removeMedia(asset: MediaAsset): Promise<void> {
   const url = urls.get(asset.id)
   if (url) { URL.revokeObjectURL(url); urls.delete(asset.id) }
+  await dropSmall(asset.id)
   if (asset.storage === 'indexeddb') await withStore('readwrite', (store) => store.delete(asset.id))
   if (asset.storage === 'app-file') await new Promise<void>((resolve, reject) => {
     plus.io.resolveLocalFileSystemURL(asset.path, (entry: any) => entry.remove(resolve, reject), reject)
@@ -169,6 +260,7 @@ export async function removeStoredBlob(id: string): Promise<void> {
   if (isApp()) return
   const url = urls.get(id)
   if (url) { URL.revokeObjectURL(url); urls.delete(id) }
+  await dropSmall(id)
   await withStore('readwrite', (store) => store.delete(id))
 }
 export async function storageEstimate(): Promise<{ usage: number, quota: number } | null> {

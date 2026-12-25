@@ -75,7 +75,7 @@ const average = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / Ma
 
 export function suggestOutfit(state: WardrobeState, offset = 0, today = dateKey()): Suggestion {
   const ctx = contextOf(state, today)
-  const { occasion } = state.settings, { temperature, season, wantsOuterwear, cold } = ctx.now
+  const { temperature, season, wantsOuterwear, cold } = ctx.now
   const available = pool(ctx)
   const of = (category: Category, limit = 99) => available.filter((g) => g.category === category).sort(byScore(ctx)).slice(0, limit)
   const score = (g: Garment) => garmentScore(ctx, g)

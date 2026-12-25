@@ -2,7 +2,9 @@
   "name": "yixu-wardrobe",
   "private": true,
   "version": "0.1.0",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "overrides": {
     "@babel/core": "7.29.13",
     "@intlify/core-base": "11.4.23",
@@ -32,7 +34,11 @@
     "build": "npm run build:h5 --workspace @yixu/mobile",
     "build:app": "npm run build:app --workspace @yixu/mobile",
     "typecheck": "npm run typecheck --workspace @yixu/mobile",
+    "lint": "npm run lint --workspace @yixu/mobile",
     "test": "npm run test --workspace @yixu/mobile",
     "test:e2e": "npm run build && npm run test:e2e --workspace @yixu/mobile"
+  },
+  "devDependencies": {
+    "marked": "18.4.2"
   }
 }

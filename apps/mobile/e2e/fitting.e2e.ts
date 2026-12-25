@@ -200,7 +200,8 @@ describe('AI 试穿：自己拍的照片只发送衣服，不带房间里的背�
     await page.locator('.rack-item', { hasText: '地板上的毛衣' }).click()
     await page.locator('.stage .piece.cut').waitFor()
     await mode('AI 试穿')
-    await item('地板上的毛衣').click()
+    // What was picked for the try-on is still picked after a look at the stage.
+    expect((await chosen()).join()).toContain('地板上的毛衣')
     await knit().locator('uni-button', { hasText: '改用抠图' }).click()
     await knit().getByText('只发送衣服，不带背景').waitFor()
     expect((await record()).cutout).toMatchObject({ enabled: true, tryOn: true })

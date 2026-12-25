@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>需要申请与准备的事项 - 衣序</title>
+  <meta name="description" content="衣序的说明文档：需要申请与准备的事项">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="需要申请与准备的事项">需要申请与准备的事项</h1>
+<p>空闲时按优先级逐项准备即可，不需要一次做完。每一项都写了：为什么需要、怎么做、<strong>需要交给我什么、不要交给我什么</strong>。对应的开发项见 <a href="todo.html">待办清单</a>。</p>
+<p><strong>通用原则：访问口令、API Key、签名证书密码、账号密码一律不要发到聊天、仓库、截图或云盘。</strong> 需要我配置时，你把它们放在本机文件或环境变量里，我只会告诉你放在哪里。</p>
+<h2 id="总览">总览</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>优先级</th><th>目标</th><th>你需要准备</th><th>预计投入</th></tr></thead>
+<tbody>
+<tr><td>P0</td><td>手机上用起来（PWA）</td><td>Tailscale 账号、手机、电脑保持开机</td><td>约 30 分钟</td></tr>
+<tr><td>P1</td><td>Android 安装包</td><td>DCloud 账号与 AppID、HBuilderX、签名证书、测试手机</td><td>1 到 2 小时，视下载网络而定</td></tr>
+<tr><td>P2</td><td>本地 AI 照片试穿</td><td>能访问官方模型站的网络、几十 GB 磁盘、已获同意的测试照片</td><td>取决于网络</td></tr>
+<tr><td>P3</td><td>云端照片试穿（可选）</td><td>FASHN 账号、API Key、小额预算</td><td>约 30 分钟 + 费用</td></tr>
+<tr><td>P3</td><td>在应用里直接挑商店的商品（可选）</td><td>京东联盟、淘宝联盟或亚马逊联盟的账号和应用密钥，先选一家</td><td>取决于各家审核</td></tr>
+<tr><td>P4</td><td>公网开放（不建议）</td><td>域名、运维能力</td><td>不建议自用阶段做</td></tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="p0-手机上用起来pwa">P0 手机上用起来（PWA）</h2>
+<p><strong>为什么</strong>：手机只允许把本人素材发到 HTTPS；PWA 安装和相机权限也要求 HTTPS。Tailscale 只让你自己的设备访问，证书自动签发，不需要开路由器端口。</p>
+<p><strong>你需要准备</strong></p>
+<ol>
+<li>一台 Android 手机，Chrome 浏览器是最新版。</li>
+<li>Tailscale 账号（可用已有的 Google、Microsoft、GitHub 账号登录）。</li>
+<li>电脑和手机都安装 Tailscale 并登录同一个账号。</li>
+<li>在 Tailscale 管理后台的 DNS 页面，先启用 <strong>MagicDNS</strong>，再启用 <strong>HTTPS 证书</strong>。</li>
+<li>电脑上能运行本项目：<code>npm ci</code>、<code>npm run build</code>，以及后端环境（见 <a href="quickstart.html">快速开始</a>）。</li>
+</ol>
+<p><strong>之后的步骤</strong>（全部在 <a href="deployment.html">部署指南</a>）：<code>python tools/create-access-token.py</code> → <code>python tools/start-server.py</code> → <code>tailscale serve --bg --https=443 http://127.0.0.1:8000</code> → 手机打开显示的地址 → 在“我的 → 试穿服务”里连接 → 添加到主屏幕。</p>
+<p><strong>注意</strong></p>
+<ul>
+<li>只用 <code>serve</code>，不要用 <code>funnel</code>（会公开到公网）。</li>
+<li>电脑睡眠或关机时，手机上的试穿服务不可用；衣橱本身可离线使用。</li>
+</ul>
+<p><strong>交给我</strong>：跑完部署指南里「验证」一节后，把现象告诉我（哪一步没通过、浏览器提示什么）。不要发口令或带口令的地址截图。</p>
+<p><strong>怎么算完成</strong>：手机浏览器地址栏有正常的锁、能添加到主屏幕，“我的”里试穿服务显示“已连接”。</p>
+<hr>
+<h2 id="p1-android-安装包apk">P1 Android 安装包（APK）</h2>
+<p><strong>为什么</strong>：真正的安装包需要原生工具链、应用标识和签名。这三样只有你能申请。</p>
+<p><strong>你需要准备</strong></p>
+<ol>
+<li><p><strong>DCloud 账号</strong>（只有你能注册）</p>
+<ul>
+<li>到 DCloud 开发者中心注册并登录，在里面创建一个应用，得到 <strong>AppID</strong>。</li>
+<li>交给我：AppID（它不是机密，会写进配置）。</li>
+<li>不要交给我：账号密码。</li>
+</ul>
+</li>
+<li><p><strong>打包工具，二选一</strong></p>
+<ul>
+<li><strong>本地打包</strong>：下载官方 HBuilderX（Windows 为 64 位 ZIP，解压即用，入口 <a href="https://www.dcloud.io/hbuilderx.html）。我这边这个入口返回">https://www.dcloud.io/hbuilderx.html）。我这边这个入口返回</a> 403，请你在自己的浏览器里下载。注意必须是官方来源，不要用第三方重打包版本。本地打包还需要 Android 相关环境，我会在拿到 HBuilderX 后核对具体缺什么。</li>
+<li><strong>云打包</strong>：通过 HBuilderX 提交，<strong>源码会上传到 DCloud 服务器</strong>。只有你明确同意才走这条路。</li>
+</ul>
+</li>
+<li><p><strong>签名证书</strong>（你自己生成；Java 17 本机已有）</p>
+<pre><code class="language-bash">keytool -genkeypair -v -keystore yixu-release.keystore -alias yixu -keyalg RSA -keysize 2048 -validity 10000
+</code></pre>
+<ul>
+<li>保存到项目目录<strong>之外</strong>，例如 <code>D:\secrets\</code>。仓库的打包脚本已经排除 <code>.keystore</code>、<code>.jks</code>，但仍不要放进项目。</li>
+<li><strong>备份这个文件和密码</strong>。丢了就不能再给同一个应用发更新。</li>
+<li>调试签名和正式签名分开。</li>
+<li>交给我：文件放在哪个路径（不是文件内容，也不是密码）。</li>
+</ul>
+</li>
+<li><p><strong>测试手机</strong>：一台 Android 真机，打开开发者选项和 USB 调试。告诉我：手机型号和 Android 版本。</p>
+</li>
+<li><p><strong>包名</strong>：想好一个反向域名格式的包名，例如 <code>com.yourname.yixu</code>。一旦发布不能随意改。</p>
+</li>
+</ol>
+<p><strong>之后我来做</strong>：写入 AppID 和包名 → 构建 → 记录工具版本和 SHA256 → 你在真机上走完 <a href="android-build.html">安卓打包</a> 里的验证清单（相机和相册权限允许与拒绝、视频、重启后照片仍在、离线、前后台、升级安装）。</p>
+<p><strong>怎么算完成</strong>：APK 能安装并启动，核心清单在真机上通过，且 SHA256 已记录。</p>
+<hr>
+<h2 id="p2-本地-ai-照片试穿">P2 本地 AI 照片试穿</h2>
+<p><strong>为什么</strong>：这是产品的核心价值，也是最大的未知。目前卡在网络。</p>
+<p><strong>你需要准备</strong></p>
+<ol>
+<li><strong>能访问 HuggingFace 官方站的网络</strong>。目前这台机器访问 <code>huggingface.co</code> 超时。可以尝试：换网络（手机热点）、使用你信任的网络环境。<strong>不要让我使用来源不明的权重镜像，也不要让我改系统代理、证书或网络配置。</strong> 如果你要自己配置代理，请自行完成。</li>
+<li><strong>磁盘空间</strong>：在 D 盘预留几十 GB 空闲空间（模型、缓存、独立 Python 环境）。具体大小要等能访问后才能核实，我会记录实际大小。</li>
+<li><strong>显卡驱动</strong>：RTX 5070 Ti 的驱动要较新，能支持 CUDA 12.8。你可以运行 <code>nvidia-smi</code> 看一下，把驱动版本和 CUDA 版本告诉我即可。</li>
+<li><strong>测试照片</strong><ul>
+<li>一张你本人的全身正面照（光线均匀、背景简单），<strong>必须是你本人，或有明确同意的人</strong>。</li>
+<li>两三件衣物的平铺照或挂拍照（上装、下装、连衣裙各一件最好）。</li>
+<li>这些照片只在本机和你自己的服务里使用。</li>
+</ul>
+</li>
+<li><strong>许可认知，以及一个需要你决定的问题</strong>：此前核实 CatVTON 为 CC BY-NC-SA 4.0（非商用）。<strong>但 2026-11-22 发现它的官方 GitHub 代码仓库已经不在了</strong>，作者把它收缩成只有论文链接的项目页（详见 <a href="local-ai.html">本地模型说明</a> 顶部）。我已经完成了替代方案调研（<a href="tryon-options.html">AI 试穿方案调研</a>）。请你决定：① 只自用，还是以后会收费（收费就不能自己部署开源模型，要用商用云 API）；② 是否同意我从 ModelScope 下载约 2.5 GB 的 FASHN VTON v1.5 做效果评估；③ 它配套的人体解析模型只许“研究或评估”，长期自用怎么处理。在你决定之前，不要去下载来源不明的复刻。（<strong>进展：</strong> ①② 已决定，只自用并已评估；③ 2026-12-23 已解决，默认模式不再使用那个模型。）</li>
+</ol>
+<p><strong>之后我来做</strong>：按 <a href="local-ai.html">本地模型说明</a> 的&quot;网络恢复后的执行顺序&quot;逐步做，每一步记录来源、版本、大小、校验值。</p>
+<p><strong>怎么算完成</strong>：模型成功加载后 <code>/health</code> 报告 ready，用你的授权样例跑出真实结果，并人工检查过人物、衣物细节和非目标区域；未通过的项目会如实记录。</p>
+<hr>
+<h2 id="p3-云端照片试穿可选">P3 云端照片试穿（可选）</h2>
+<p><strong>为什么</strong>：本地模型不可用时的备选。默认关闭，额度为 0，本地失败<strong>不会</strong>自动转云。</p>
+<p><strong>你需要准备</strong></p>
+<ol>
+<li>FASHN 账号和 API Key。</li>
+<li><strong>先读清楚</strong>：当前价格、失败任务是否计费、数据是否境外处理、保留期限、是否有删除途径。隐私说明里写了：官方声明未主动同意时不用于训练，但请求记录没有通用删除 API。</li>
+<li>一个你能接受的<strong>小额测试预算</strong>，例如几个任务的费用。</li>
+<li>把 API Key 放在服务端环境变量 <code>FASHN_API_KEY</code>，并设置 <code>YIXU_CLOUD_CREDIT_LIMIT</code>。<strong>Key 不要发给我，也不要写进任何文件到仓库。</strong></li>
+</ol>
+<p><strong>交给我</strong>：确认的预算上限（数字）和你同意云处理的范围（哪些人的照片）。</p>
+<p><strong>怎么算完成</strong>：在预算内跑通一次真实任务，对账单与本地台账一致，并确认删除行为符合你的预期。</p>
+<hr>
+<h2 id="p3-在线商品接入商店联盟可选">P3 在线商品：接入商店联盟（可选）</h2>
+<p><strong>为什么</strong>：现在“找同款”只能打开商店的搜索页，商店里的商品不能直接出现在衣序里。要显示商品图、标题和价格，必须用各家联盟的官方接口，抓取网页不行。</p>
+<p><strong>你需要准备</strong></p>
+<ol>
+<li>先选一家。<strong>建议从京东联盟开始</strong>：精选商品接口是开放的，关键词查询要另外申请权限。亚马逊的新接口据公开资料要求 30 天内有 10 笔合格订单，刚开始很可能拿不到。淘宝联盟的现行条件没有查到可靠资料，以注册后看到的为准。</li>
+<li>注册联盟账号，创建应用，拿到应用密钥。</li>
+<li><strong>先读清楚</strong>：商品图能不能用来生成试穿图；价格要多久更新一次；推广链接要怎样标明。</li>
+<li>把密钥放在服务端的环境变量或密钥文件里。<strong>密钥不要发给我，也不要写进仓库。</strong></li>
+</ol>
+<p><strong>交给我</strong>：选了哪一家、已经获批的接口名称，以及你对佣金标识的想法（要不要用带推广标识的链接）。</p>
+<p><strong>怎么算完成</strong>：在“挑衣服”里搜一个词，能看到那家商店的真实商品，点开到达正确的商品页，价格与商店一致。</p>
+<p>接入方式和已经留好的位置见 <a href="shopping.html">挑衣服与去商店购买</a>。</p>
+<hr>
+<h2 id="p4-公网开放目前不建议">P4 公网开放（目前不建议）</h2>
+<p>账号、管理员后台、套餐记账和端到端加密云存储已经实现（默认关闭，见 <a href="storage-design.html">账号与云存储</a>），但<strong>没有经过独立安全审查，也没有在公网环境验证</strong>。如果要面向公众开放，仍需要你准备：</p>
+<ul>
+<li>域名与 HTTPS（Tailscale 或 Caddy），并确认不暴露管理员后台给不必要的人（可以只在内网/Tailscale 访问 <code>/admin/</code>）。</li>
+<li><strong>S3 兼容云存储</strong>（可选）：一个专用的私有存储桶 + 只限该桶的访问密钥。密钥你自己放进 <code>deploy/docker/secrets/</code> 的文件，不要发给我。第一次真实联调要你来做，我没法测。</li>
+<li>在线支付（可选，已实现 Stripe Checkout，但<strong>没有用真实 Stripe 验证过</strong>）：需要你自己的 Stripe 账号和商户资质、一个 Stripe 能访问的公网 https 地址（Webhook 回调）。先用测试模式走通。微信支付、支付宝没有做，需要各自的商户号、证书和备案域名。</li>
+<li>邮件找回密码：没有做（用管理员发的一次性重置码代替）；以后要做需要你提供 SMTP 发信账号。</li>
+<li>用户协议、隐私政策、备案与合规（视所在地区），以及谁来处理用户的投诉和数据请求。</li>
+<li>备份恢复演练、独立安全审查；部署指南里的「上线前检查」清单是最低要求，不是完整审计。</li>
+</ul>
+<hr>
+<h2 id="建议的准备顺序">建议的准备顺序</h2>
+<ol>
+<li><strong>先做 P0</strong>（约 30 分钟）：做完就能在真手机上用，也能暴露真机问题。</li>
+<li><strong>再做 P1 的账号和 AppID</strong>：注册和下载可以在空闲时慢慢做，互不阻塞。</li>
+<li><strong>P2 的网络条件</strong>随时可以试：如果某天网络能打开 HuggingFace，告诉我，我立刻接着做。</li>
+<li><strong>P3 最后考虑</strong>，需要明确的预算决定。</li>
+</ol>
+<h2 id="准备好后怎么告诉我">准备好后怎么告诉我</h2>
+<ul>
+<li>完成了哪一项（例如&quot;P0 做完了，手机能装到主屏幕&quot;）。</li>
+<li>没通过的那一步，以及浏览器或终端里的<strong>错误提示原文</strong>（先去掉口令、Key 等敏感内容）。</li>
+<li>需要我动手改的配置，只告诉我 AppID、包名、文件路径这类<strong>非机密信息</strong>。</li>
+</ul>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/prerequisites.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

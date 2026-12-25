@@ -1,6 +1,6 @@
 # 许可核查清单
 
-更新于 2026-12-24。目的：接入模型或对外发布前，每个组件的来源、许可和限制都有据可查。
+更新于 2026-12-25。目的：接入模型或对外发布前，每个组件的来源、许可和限制都有据可查。
 
 **状态说明**：✅ 已核实（来自包元数据或官方源码页面，注明出处）；❓ 待核实（联网后到官方页面确认，**不要凭印象填写**）；⛔ 有限制。
 
@@ -11,24 +11,26 @@
 ### 前端（`apps/mobile`）
 | 包 | 版本 | 许可 |
 |---|---|---|
-| @dcloudio/uni-app、uni-app-plus、uni-components、uni-h5、vite-plugin-uni | 3.0.0-5030420261029002 | Apache-2.0 |
+| @dcloudio/uni-app、uni-app-plus、uni-components、uni-h5、vite-plugin-uni | 3.0.0-5030920261208003 | Apache-2.0 |
 | vue | 3.5.46 | MIT |
 | zod | 4.6.7 | MIT |
 | @noble/ciphers | 1.3.0 | MIT |
 | @noble/hashes | 1.8.0 | MIT |
 | 开发依赖：typescript（Apache-2.0）、vite、vitest、vue-tsc、@vue/tsconfig、@types/node（MIT）、@dcloudio/types（Apache-2.0） | | |
 | 开发依赖：axe-core（无障碍自动化扫描，**仅用于测试，不进入发布的应用**） | 4.14.1 | MPL-2.0（包元数据；未修改其源码，仅在测试里原样注入页面） |
+| 开发依赖：eslint、@eslint/js、eslint-plugin-vue、typescript-eslint、globals（代码检查，**不进入发布的应用**） | 10.17.0 / 10.0.1 / 10.13.0 / 8.76.0 / 17.15.0 | MIT（包元数据） |
+| 开发依赖（项目根目录）：marked（把 `docs/` 的文档转成官网里的网页，**只在生成时用，官网页面里没有它的代码**） | 18.4.2 | MIT（包元数据） |
 
 ### 后端（`services/api`）
 | 包 | 版本 | 许可 |
 |---|---|---|
-| fastapi | 0.162.0 | MIT |
-| starlette | 1.10.0 | BSD-3-Clause |
-| pydantic | 2.14.2 | MIT |
-| uvicorn | 0.54.0 | BSD-3-Clause |
+| fastapi | 0.168.3 | MIT |
+| starlette | 1.11.1 | BSD-3-Clause |
+| pydantic | 2.14.4 | MIT |
+| uvicorn | 0.58.0 | BSD-3-Clause |
 | pillow | 13.0.0 | MIT-CMU |
-| python-multipart | 0.0.33 | Apache-2.0 |
-| httpx / httpx2 | 0.28.1 / 2.16.2 | BSD-3-Clause |
+| python-multipart | 0.0.37 | Apache-2.0 |
+| httpx / httpx2 | 0.29.0 / 2.18.1 | BSD-3-Clause |
 | 测试：pytest、anyio | 9.2.0 / 4.16.0 | MIT |
 
 这只覆盖直接依赖。传递依赖的许可未逐个核查（❓）；发布前建议用许可扫描工具生成完整清单。

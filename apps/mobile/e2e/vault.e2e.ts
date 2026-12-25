@@ -9,7 +9,7 @@ import { solidPng } from './png'
 const PORT = 8036
 const USER = 'alice', USER_PASSWORD = 'alice login password', STORAGE_PASSWORD = 'alice storage password'
 let server: Server, browser: Browser
-let contexts: BrowserContext[] = []
+const contexts: BrowserContext[] = []
 const problems: string[] = []
 
 const api = (path: string, init: { method?: string, body?: unknown, token?: string, raw?: Uint8Array } = {}) => fetch(server.base + path, { method: init.method ?? 'GET', headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}) }, body: init.raw ? (init.raw as unknown as BodyInit) : init.body ? JSON.stringify(init.body) : undefined })

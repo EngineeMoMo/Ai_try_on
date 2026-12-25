@@ -46,7 +46,7 @@ function endSearch() { searching.value = false; query.value = '' }
     </view>
     <view v-if="visible.length" class="rack-list" role="list" aria-label="可选的衣服">
       <view v-for="g in shown" :key="g.id" role="listitem"><button class="rack-item" :class="{ on: worn.includes(g.id) }" :aria-pressed="worn.includes(g.id)" @click="emit('pick', g)">
-        <view class="rack-photo daylight"><GarmentImage :garment="g" /><text v-if="tag(g)" class="availability-tag">{{ tag(g) }}</text><view v-if="worn.includes(g.id)" class="worn-mark"><AppIcon name="check" :size="14" tone="white" /></view></view>
+        <view class="rack-photo daylight"><GarmentImage :garment="g" small /><text v-if="tag(g)" class="availability-tag">{{ tag(g) }}</text><view v-if="worn.includes(g.id)" class="worn-mark"><AppIcon name="check" :size="14" tone="white" /></view></view>
         <text class="rack-name">{{ g.name }}</text>
       </button></view>
       <view v-if="visible.length > shown.length" class="rack-more" role="listitem"><button class="text-button" @click="limit += PART">再显示 {{ visible.length - shown.length }} 件</button></view>

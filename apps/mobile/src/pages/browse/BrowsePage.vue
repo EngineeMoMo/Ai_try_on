@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, toRefs, watch } from 'vue'
 import { CATALOG } from '../../domain/catalog'
-import { CATEGORIES, type Category } from '../../domain/schema'
+import { CATEGORIES } from '../../domain/schema'
 import { linkInText, linkName, shopLinks, titleInText } from '../../domain/shops'
 import { toListStart } from '../../platform/motion'
 import { addFromLink } from '../../stores/adding'
 import { wardrobe } from '../../stores/wardrobe'
+import { browseView } from '../../stores/views'
 import AppIcon from '../../components/AppIcon.vue'
 import PageBar from '../../components/PageBar.vue'
 import PieceCard from '../../components/PieceCard.vue'
 import ShopLinks from '../../components/ShopLinks.vue'
 
 const emit = defineEmits<{ navigate: [tab: string], open: [id: string, list: string[]], added: [id: string] }>()
-const category = ref<Category | 'all'>('all'), query = ref('')
+// The kind and the words searched for outlive the page: the tab brings one back to them.
+const { category, query } = toRefs(browseView)
 const kinds = CATEGORIES.map((c) => ({ ...c, count: CATALOG.filter((item) => item.category === c.id).length })).filter((c) => c.count)
 /** One field for both: words look through the pieces and lead to the shops, and a link copied in a shop is recognised. */
 const link = computed(() => linkInText(query.value))

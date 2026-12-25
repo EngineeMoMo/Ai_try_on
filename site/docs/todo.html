@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>待办清单 - 衣序</title>
+  <meta name="description" content="衣序的说明文档：待办清单">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="待办清单">待办清单</h1>
+<p>更新于 2026-12-25（界面第二次重做；之后检查项目，修好 5 个小问题，做了界面设计的 5 项和当时留下的 3 项，又做了清单里剩下的速度、官网和升级几项，都见第一节末尾）。状态依据 <a href="verification.html">验收记录</a>；每一项的前置条件见 <a href="prerequisites.html">需要申请与准备的事项</a>。</p>
+<p>图例：✅ 已完成　⛔ 被外部条件阻塞（需要你先准备）　🔧 我可以直接做（不依赖外部条件）　📱 需要真机</p>
+<h2 id="一已完成不涉及模型">一、已完成（不涉及模型）</h2>
+<ul>
+<li><p>✅ 衣橱、搭配、日历、实际穿着记录、购物候选</p>
+</li>
+<li><p>✅ 浏览器图片持久化、AES-GCM 加密备份与恢复</p>
+</li>
+<li><p>✅ 私有任务后端：鉴权、幂等、预算、取消、重启恢复</p>
+</li>
+<li><p>✅ 本机孤立照片识别与清理（浏览器版）</p>
+</li>
+<li><p>✅ 服务端自动过期、存储额度、限速、错误口令锁定、访问审计</p>
+</li>
+<li><p>✅ 单来源部署（服务托管网页应用）与 <code>tools/start-server.py</code></p>
+</li>
+<li><p>✅ PWA 代码（manifest、Service Worker、图标、持久存储申请）</p>
+</li>
+<li><p>✅ 衣橱统计页；每日推荐（颜色、近期穿着、闲置轮换、气温）</p>
+</li>
+<li><p>✅ 批量修改（类别、状态、季节、场合、喜欢、想买转入衣橱，全选/原子应用）与批量删除（受历史引用保护，可撤销）</p>
+</li>
+<li><p>✅ 衣服清单 CSV 导出（含穿着次数、最近穿着，已防公式注入）</p>
+</li>
+<li><p>✅ 浏览器端到端测试（真实 Edge/Chrome + 真实 API，13 步主流程，含备份恢复与错误密码）</p>
+</li>
+<li><p>✅ 大衣橱压测（600 件、2400 条穿着记录，全部在预算内）</p>
+</li>
+<li><p>✅ 消除 Vite CJS 与 Starlette/httpx 弃用提示</p>
+</li>
+<li><p>✅ <a href="licenses.html">许可核查清单</a>、<a href="sync-design.html">多设备同步方案</a>（设计稿）</p>
+</li>
+<li><p>✅ 部署手册里“设计取舍”的可改进项已处理（2026-11-19）：正确口令不被陌生人锁定；本地模型的明文 http 主机白名单；每个进程独立审计文件；镜像依赖逐文件哈希校验；<code>npm audit</code> 逐条评估（见 verification.md）。仍属取舍、未改：磁盘明文（需你开系统盘加密）、限速/锁定在内存且仅单进程、基础镜像按标签。</p>
+</li>
+<li><p>✅ Docker 部署（Dockerfile、compose、<a href="docker-deployment.html">部署手册</a>）：已在本机 Docker Desktop 上实测构建、运行、安全选项、重启与重建后数据保留、两容器共用 SQLite、卷备份恢复、浏览器端到端；练习中发现并修复限速可被转发头绕过、启动时第三方 CDN 请求、数据库繁忙返回匿名 500 等问题</p>
+</li>
+<li><p>✅ 自动抠图（不用模型，带质量评分，结果保存并随备份恢复；2026-12-24 换了更准的方法，见下）</p>
+</li>
+<li><p>✅ 试衣间的“搭配”（人台预览 + 保存/编辑搭配，配饰按类型摆放，可含想买的衣服）</p>
+</li>
+<li><p>✅ 官网与使用手册（<a href="../">site/</a>，静态页面，截图来自真实应用）；截图过程中顺带修复了统计页缩略图空白、手机端按钮换行、窄屏搭配板标签重叠</p>
+</li>
+<li><p>✅ 账号 + 管理员后台（<code>/admin/</code>）+ 套餐/订单/兑换码/额度记账；端到端加密的云存储（照片 + 衣橱数据），后端可选本地磁盘或 S3 兼容；可选 Stripe 在线支付；管理员发一次性重置码找回密码；多设备同步（有冲突对话框，不自动合并）；<code>migrate-storage</code> 迁移命令；默认关闭。见 <a href="storage-design.html">账号与云存储</a>。后端 287 项测试、两设备浏览器端到端（本地与 Docker 容器）通过。</p>
+</li>
+<li><p>✅ 2026-12-23 修复与改进（验证见 <a href="verification.html">验收记录</a>）：</p>
+<ul>
+<li>本机试穿被中断后不再永远卡在“提交结果待核对”，会变成“未完成”，可以删除或重试</li>
+<li>试穿进度自动刷新；可以一次试一件上装和一件下装</li>
+<li>本机试穿默认不再加载许可受限的人体解析组件</li>
+<li>“安排穿这套”不再重复保存同一套；季节跟着日历走，气温只算当天</li>
+<li>只打开过一次也能完整离线打开；“离线打开已就绪”只在文件齐全时显示</li>
+<li>衣橱页分批显示，保存时照片不再全部重新加载</li>
+</ul>
+</li>
+<li><p>✅ 2026-12-23 界面和设计整体升级（样子已被 2026-12-24 的新版代替；验证见 <a href="verification.html">验收记录</a>）：</p>
+<ul>
+<li>28 件自制的内置款式：衣橱空着也能搭配和试穿；留下的会加入“想买”</li>
+<li>新页面“挑衣服”：去京东、天猫、亚马逊搜同款，把商店里的链接或分享文字粘贴回来；以后接在线商品的数据位置已经留好，见 <a href="shopping.html">挑衣服与去商店购买</a></li>
+<li>顺带修好：没有照片的衣服以前没法补照片；从编辑窗口去试穿会丢掉刚改的内容；鞋和外套也显示用不了的“去AI试穿”；裁得很紧的图，试穿时会多出黑色袖子或白条</li>
+</ul>
+</li>
+<li><p>✅ 2026-12-24 AI 试穿改用抠好的图（验证见 <a href="verification.html">验收记录</a>）：</p>
+<ul>
+<li>发给模型的是抠好的衣服，照片里的地板、地毯和床单不再被画到身上；要发送的图片会先显示出来，每件衣服都能换回原照片；自动抠图没有把握时先用原照片，并提醒你看一眼</li>
+<li>自动抠图换成更准的方法，木地板、瓷砖、花床单上的衣服也能抠；成品按原照片的清晰度保存</li>
+<li>“调整抠图”可以点出哪里是背景、哪里是衣服；以前的“点一下背景”在网页版里其实没有反应，一起修好了</li>
+</ul>
+</li>
+<li><p>✅ 2026-12-24 界面第二次重做：参照微信、苹果和常用移动端组件库的公开规范，去掉装饰和长句（设计规则见 <a href="product.html">产品说明</a> 的“交互和视觉”，验证见 <a href="verification.html">验收记录</a>）：</p>
+<ul>
+<li>新标志；黑白灰、系统字体、腾讯 TDesign 图标；全部页面、弹窗、报错文字、管理后台、官网和手册一起换掉</li>
+<li>电脑左侧栏、手机底部栏；看衣服、安排、保存搭配都有自己的窗口</li>
+<li>左右滑换一套、换一件、换一周；长按多选；双击喜欢；往下拉或返回键关闭窗口；删除后可以撤销</li>
+<li>顺带修好两处旧毛病：刚换掉的照片显示能清理、点了却没有清理；选日期用键盘打不开</li>
+</ul>
+</li>
+<li><p>✅ 2026-12-24 检查项目后修好 5 个小问题（验证见 <a href="verification.html">验收记录</a>）：</p>
+<ul>
+<li>两个窗口叠着时，按一次 Esc 只关最上面的一个，Tab 也留在最上面的窗口里</li>
+<li>服务器临时出错或太忙时，不再把“保持登录”清掉</li>
+<li>旧浏览器里取消选照片以后，“添加”按钮不再一直不能点</li>
+<li>一直开着的应用回到前台时会发现新版本，页面顶部提示“有新版本”，点“刷新”就用上</li>
+<li>开发机默认的 Node 换成 24，<code>npm run dev</code> 和构建可以直接运行</li>
+</ul>
+</li>
+<li><p>✅ 2026-12-24 界面设计的 5 项（验证见 <a href="verification.html">验收记录</a>）：</p>
+<ul>
+<li>深色模式：应用、官网和管理后台都跟随系统；衣服照片仍然放在浅色底上</li>
+<li>小按钮的可按范围加到 44 像素，样子不变</li>
+<li>打开应用时显示灰色占位块，不再是一行“正在打开衣橱…”</li>
+<li>看衣服时可以两指放大照片，也可以点放大镜</li>
+<li>搜索框提示文字的对比度从 4.2 提到 4.9</li>
+</ul>
+</li>
+<li><p>✅ 2026-12-25 界面设计留下的 3 项（验证见 <a href="verification.html">验收记录</a>）：</p>
+<ul>
+<li>横着滚动的分类标签在手机上加到 44 像素高，日历的上一周、下一周箭头加到 44 宽；顺带把试衣间里选中一件后的那排按钮、每排第一个“全部”、“周/月”也补到 44</li>
+<li>从主屏幕打开时的那一屏：iPhone 和 iPad 备了白天、晚上的启动图；安卓上的 Chrome 现在只认一个底色，晚上仍是白的，已按规范写好深色的值等它支持</li>
+<li>官网和手册里的应用截图补了深色的一套，跟着访客的系统设置换</li>
+</ul>
+</li>
+<li><p>✅ 2026-12-25 检查项目时列出的其余几项：速度、官网和手册、升级（验证见 <a href="verification.html">验收记录</a>）：</p>
+<ul>
+<li>改一处衣橱，整个衣橱只完整校验一遍（原来 5 遍）；600 件衣服时保存一次从 43.5 毫秒降到 15.2 毫秒</li>
+<li>列表里用照片的小图（最长边 480 像素），看一件衣服、编辑和试穿时仍用原图</li>
+<li>切换底部标签再回来，衣橱的搜索词、筛选、看到哪里都还在；挑衣服和 AI 试穿里选好的也还在</li>
+<li>后端直接提供网页应用时，程序文件压缩后再发：最大的一个从 364 KB 降到 120 KB</li>
+<li>搭配和试穿结果每次显示 12 个，往下滚再显示</li>
+<li>官网截图换成 WebP，34 张从 10.4 MB 降到 1.8 MB；文档转成官网里的网页，单独部署也能打开；加了标题和分享卡片；“开始使用”写明 Node 版本</li>
+<li>uni-app 升到 2026-12-08 的稳定版；后端 16 个依赖升到新的小版本</li>
+<li>加了代码检查（ESLint，<code>npm run lint</code>），查出的 30 处全部改掉，其中一处是真问题：电脑上所有弹窗都比设计的宽；AI 试穿的页面拆成 6 个文件</li>
+<li>没有加自动排版工具，长行还在：加了会把几乎每个文件整个改一遍，等你决定</li>
+</ul>
+</li>
+</ul>
+<h2 id="二先让手机用起来p0最快见效">二、先让手机用起来（P0，最快见效）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>状态</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>⛔</td><td>配好 HTTPS（Tailscale 或 Caddy）</td><td>需要你装 Tailscale 并开启 HTTPS 证书，见 <a href="prerequisites.html#p0-手机上用起来pwa">准备清单</a></td></tr>
+<tr><td>📱</td><td>手机上验证 PWA</td><td>添加到主屏幕、离线打开、持久存储授权、相机/相册，以及左右滑、长按、返回键、两指放大的手感；深色模式下的样子；iPhone 从主屏幕打开时的启动图（白天、晚上各看一次）</td></tr>
+<tr><td>📱</td><td>手机上验证连接与备份</td><td>“我的”里连接试穿服务；导出备份、恢复演练</td></tr>
+</tbody>
+</table></div>
+<h2 id="三android-安装包p1">三、Android 安装包（P1）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>状态</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>⛔</td><td>注册 DCloud 账号并创建应用，拿到 AppID</td><td>只有你能做</td></tr>
+<tr><td>⛔</td><td>取得官方 HBuilderX（本地打包）或同意云打包</td><td>官方下载入口目前返回 403；云打包会上传源码，需你明确同意</td></tr>
+<tr><td>⛔</td><td>生成签名证书</td><td>你自己生成，私钥和密码不要发给我</td></tr>
+<tr><td>🔧</td><td>把 AppID、包名写入配置</td><td>拿到 AppID 后我来改</td></tr>
+<tr><td>📱</td><td>真机验证：相机/相册权限允许与拒绝、视频、重启后照片仍在、离线、前后台、升级安装</td><td></td></tr>
+<tr><td>📱</td><td>原生加密备份导出/恢复</td><td>当前 App 端明确不开放</td></tr>
+<tr><td>📱</td><td>App 端残留照片扫描</td><td>当前只清理衣橱记录里登记的照片</td></tr>
+<tr><td>📱</td><td>访问口令改用平台安全存储</td><td>当前只存运行内存，重启要重新输入</td></tr>
+</tbody>
+</table></div>
+<h2 id="四ai-试穿p2核心价值最大未知">四、AI 试穿（P2，核心价值，最大未知）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>状态</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>✅</td><td>替代方案调研</td><td>已完成，见 <a href="tryon-options.html">AI 试穿方案调研</a>：开源里 FASHN VTON v1.5 最合适；对外收费要用商用云 API</td></tr>
+<tr><td>✅</td><td>AI 试穿：只自用、下载评估（你已选）</td><td>已评估运行 FASHN VTON v1.5：20 步约 15 秒、30 步约 22 秒，显存约 3 GB，Blackwell 无兼容问题；服务和端到端任务已通过。详见 <a href="tryon-options.html">调研文档</a> 的“评估结果”</td></tr>
+<tr><td>⛔</td><td><strong>用你自己的衣物照片和人像评估画质（需要你）</strong></td><td>衣服已经用公开的真实手机照片试过（2026-12-24），人像还只有作者的示例照片。请提供几件你自己的衣物照片，以及<strong>本人或已获明确同意的人</strong>的全身照；放进一个文件夹告诉我，我来跑并逐张看。不满意就再比较别的方案</td></tr>
+<tr><td>✅</td><td>人体解析模型的许可</td><td>已绕开（2026-12-23）：默认的平铺/挂拍模式不安装、不加载它，生成结果不变。只有把“穿在人身上的衣物图”当输入（<code>model</code> 模式）才需要，那时仍“仅限研究或评估”</td></tr>
+<tr><td>🔧</td><td>本地模型服务的开机自启和进程守护；应用里“AI 试穿”入口的体验打磨</td><td>画质验证通过后再做</td></tr>
+<tr><td>✅</td><td>商业 API 接入文档与框架</td><td>已完成，见 <a href="commercial-api-integration.html">接入商业试穿API</a>：服务商注册表（每家厂商独立额度和账本）、安全下载结果图的工具、可复制的适配器模板（有测试）。<strong>除 FASHN 外没有写任何厂商的实际接入</strong>，FASHN 也只有模拟传输的测试</td></tr>
+<tr><td>⛔</td><td>阿里云百炼 AI 试衣适配</td><td>需要你开通账号并给一个小额度的密钥，以及先对着官方文档确认两件事：接口细节，以及“图片必须是公网地址”怎么处理（文档第 5 节）</td></tr>
+<tr><td>⛔</td><td>用真实 FASHN 账号联调并对账</td><td>需要你的账号、API Key 和小额预算；联调清单见文档第 7 节</td></tr>
+<tr><td>⛔</td><td>能访问官方 HuggingFace 权重入口</td><td>目前连接超时；不使用来源不明的镜像。权重是否还在也无法确认</td></tr>
+<tr><td>⛔</td><td>审查并锁定 CatVTON 官方源码提交</td><td><strong>做不了</strong>：官方源码已不在原地址（见上）。其余组件的代码许可已核实，见 <a href="licenses.html">许可清单</a></td></tr>
+<tr><td>✅</td><td>为 5070 Ti 搭独立环境（CUDA 12.8 的新版 PyTorch）</td><td>已做：<code>services/local-models/fashn-vton/.venv</code>，PyTorch 2.9.1+cu128，已确认支持 <code>sm_120</code></td></tr>
+<tr><td>✅</td><td>下载照片所需权重</td><td>已从魔搭下载 FASHN VTON v1.5 的三个组件（约 2.5 GB），大小和 SHA256 已核对魔搭清单；<strong>与作者在 HuggingFace 上的哈希对照还没做</strong>（连不上）</td></tr>
+<tr><td>✅</td><td>接入本项目 <code>/health</code> <code>/photo</code> 接口</td><td>FASHN VTON 无需 mask；服务和端到端任务已通过（<code>services/local-models/fashn-vton/</code>）</td></tr>
+<tr><td>📱</td><td>人工检查输出</td><td>人物、衣物颜色/图案/轮廓、肢体、非目标区域；你需要提供获得同意的测试照片</td></tr>
+<tr><td>⛔</td><td>云照片（FASHN）真实验收</td><td>需要账号、API Key、小额预算；先确认价格、境外处理与数据保留政策</td></tr>
+<tr><td>✅</td><td>AI 试穿改用抠好的图</td><td>2026-12-24 已做，真实手机照片的前后对比见 <a href="tryon-options.html">调研文档</a></td></tr>
+<tr><td>🔧</td><td>App 版也能抠图</td><td>现在 App 版的 AI 试穿发送原照片，请用背景干净的照片；要等有真机环境再做</td></tr>
+<tr><td>🔧</td><td>浅色衣服放在浅色背景上，抠得更准</td><td>现在会提示“边缘可能不准”，要手动点一两下。想再进一步，需要引入抠图模型</td></tr>
+<tr><td>🔧</td><td>外套也能 AI 试穿</td><td>现在的模型没有外套类别，会把里面的衣服换掉（见 <a href="tryon-options.html">调研文档</a>）；要等更合适的模型，或把外套当成最后一层单独处理</td></tr>
+<tr><td>🔧</td><td>原视频换装、图生动态适配器</td><td>模型选型未定，照片模型稳定后再做</td></tr>
+<tr><td>🔧</td><td>自动识别衣物类别和颜色</td><td>依赖模型，放在照片试穿之后。抠图不用模型，已完成</td></tr>
+</tbody>
+</table></div>
+<h2 id="五我可以随时继续做的不依赖外部条件">五、我可以随时继续做的（不依赖外部条件）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>状态</th><th>事项</th><th>价值</th></tr></thead>
+<tbody>
+<tr><td>✅</td><td>无障碍与键盘操作审查；断网和后端离线时的提示</td><td>已做，见 <a href="accessibility.html">无障碍与断网提示</a>；<strong>没有用真实读屏软件和真机测试</strong></td></tr>
+<tr><td>📱</td><td>用 NVDA / VoiceOver / TalkBack 实际走一遍主要流程</td><td>自动化测试发现不了所有问题，需要你来试并反馈</td></tr>
+<tr><td>🔧</td><td>把 <code>platform/media.ts</code> 拆成接口 + H5/App-Plus 两个实现</td><td>为鸿蒙、iOS 留口子</td></tr>
+<tr><td>✅</td><td>评估 <code>npm audit</code> 报告的告警</td><td>已逐条评估（2026-11-19），见 <a href="verification.html">验收记录</a>；不要直接 <code>audit fix --force</code></td></tr>
+<tr><td>✅</td><td>多设备同步</td><td>已随云存储实现，两边都改过时由你选一份；自动合并没有做，见下一节</td></tr>
+<tr><td>✅</td><td>标签（编辑、批量加/移除、筛选）与 CSV 导入（预览、逐行校验、去重、撤销、GBK）</td><td>已实现并有测试；见 <a href="verification.html">验收记录</a></td></tr>
+<tr><td>✅</td><td>按标签管理（重命名/合并/删除）</td><td>已实现并有测试（2026-11-22）：“筛选 → 管理标签”，作用于已有的和想买的衣服，原子保存。标签现在显示在衣服的详情里，不再占卡片的位置</td></tr>
+<tr><td>🔧</td><td>搭配图导出分享</td><td>日常使用体验</td></tr>
+<tr><td>✅</td><td>备份分块与进度条、可取消、上限提到 1GB</td><td>已实现并有测试；<strong>没有在真实浏览器里测过接近 1GB 的备份</strong>（Node 里测过 300MB：导出约 5 秒、恢复约 5 秒）</td></tr>
+<tr><td>✅</td><td>端到端测试覆盖 AI 试穿、离线打开、长列表</td><td>2026-12-23 已补；安装到手机主屏幕仍需要真机</td></tr>
+<tr><td>🔧</td><td>补全许可清单里剩下的 ❓ 项</td><td>2026-11-22 已核实 SCHP、detectron2/DensePose、diffusers、torchvision 的代码许可；剩下的都在 HuggingFace 上（基座、VAE、安全检查器、各权重），这台机器连不上</td></tr>
+</tbody>
+</table></div>
+<h2 id="五〇挑衣服与购物">五·〇、挑衣服与购物</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>状态</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>✅</td><td>内置款式、找同款、粘贴商品链接</td><td>见 <a href="shopping.html">挑衣服与去商店购买</a>；三家商店的搜索网址 2026-12-23 在浏览器里实际打开过</td></tr>
+<tr><td>⛔</td><td>京东的在线商品</td><td>需要你的京东联盟账号和应用密钥，并申请商品查询权限</td></tr>
+<tr><td>⛔</td><td>亚马逊的在线商品</td><td>新接口要求先有合格订单，刚开始很可能拿不到；先用搜索链接</td></tr>
+<tr><td>⛔</td><td>天猫 / 淘宝的在线商品</td><td>需要你的淘宝联盟账号；现行条件没有查到可靠资料，以联盟后台为准</td></tr>
+<tr><td>📱</td><td>手机和 App 里打开商店</td><td>会打开浏览器还是商店 App 取决于手机，没有用真机试过</td></tr>
+<tr><td>⛔</td><td>内置款式换成真实的商品照片</td><td>现在的 28 件由脚本画出来，看得出是画的，是页面上最不像成熟应用的地方。需要有授权的平铺照片（自己拍，或商家、图库授权），换图不用改程序</td></tr>
+<tr><td>🔧</td><td>更多内置款式</td><td>已发布的编号不能改</td></tr>
+</tbody>
+</table></div>
+<h2 id="五一账号与云存储的遗留">五·一、账号与云存储的遗留</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>状态</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>⛔</td><td>对真实云厂商或 MinIO 联调</td><td>需要你提供专用存储桶和受限密钥；目前只有官方签名向量、botocore 交叉核对和假服务测试</td></tr>
+<tr><td>✅</td><td>Stripe 在线支付（Checkout + 验签 Webhook）</td><td>已实现并有测试，默认关闭；见 <a href="storage-design.html">账号与云存储</a></td></tr>
+<tr><td>⛔</td><td><strong>用真实 Stripe 测试模式验证</strong></td><td>需要你的 Stripe 账号和公网 https 地址；目前只测过我们自己写的假 Stripe</td></tr>
+<tr><td>⛔</td><td>微信支付 / 支付宝</td><td>需要商户号、证书和备案域名；按需另做</td></tr>
+<tr><td>✅</td><td>退款联动、手动标记退款、收回套餐、云端一致性检查命令</td><td>已实现并有测试（假 Stripe / 假 S3）；未对真实服务验证</td></tr>
+<tr><td>🔧</td><td>发票、对账报表、争议/拒付处理</td><td>目前以 Stripe 后台为准</td></tr>
+<tr><td>✅</td><td>找回密码：管理员发一次性重置码</td><td>已实现</td></tr>
+<tr><td>🔧</td><td>邮件找回密码（SMTP）</td><td>需要你准备发信账号；之后再做</td></tr>
+<tr><td>🔧</td><td>多设备自动合并</td><td>现在冲突时让用户二选一；自动合并按 <a href="sync-design.html">sync-design.md</a> 的方案 C，工作量大</td></tr>
+<tr><td>🔧</td><td>“到期后自动清理”功能</td><td>曾计划过但没有实现，已从后台移除；现在只能由管理员手动删除某用户的服务器数据</td></tr>
+<tr><td>📱</td><td>手机浏览器、Linux 主机上验证云存储</td><td>只在桌面浏览器和 Docker Desktop 上验证过</td></tr>
+<tr><td>🔧</td><td>原生 App 版云存储</td><td>目前只支持网页版</td></tr>
+<tr><td>🔧</td><td>多进程限速、锁定、更大规模</td><td>当前为单进程内存实现，用户很多时要换数据库和共享限速</td></tr>
+</tbody>
+</table></div>
+<h2 id="五二docker-相关遗留">五·二、Docker 相关遗留</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>状态</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>⛔</td><td>容器内 Node 构建阶段实测</td><td>这台机器连不上 Docker Hub，拉不到 <code>node</code> 镜像；目前只实测了“本机预构建网页 + 容器装后端”的路径</td></tr>
+<tr><td>📱</td><td>Tailscale Serve / Caddy 覆盖文件实测</td><td>需要安装 Tailscale、能拉取 Caddy 镜像，并用真机访问</td></tr>
+<tr><td>🔧</td><td>Linux 主机实测</td><td>只在 Docker Desktop 上练习过，口令文件权限等细节要在 Linux 上确认</td></tr>
+<tr><td>✅</td><td>本地模型接入的 HTTP 白名单设计</td><td>已做（2026-11-19），见 <a href="docker-deployment.html">Docker 部署手册</a></td></tr>
+<tr><td>✅</td><td>错误口令锁定的取舍</td><td>已处理（2026-11-19）：正确口令不被陌生人锁定</td></tr>
+<tr><td>✅ / 取舍</td><td>依赖哈希校验、基础镜像按摘要固定</td><td>依赖已逐文件哈希校验；基础镜像仍按标签，没有按摘要固定（取舍，未改）</td></tr>
+</tbody>
+</table></div>
+<h2 id="六长期--暂不建议">六、长期 / 暂不建议</h2>
+<ul>
+<li>面向公众开放：账号、用户隔离、配额、云存储已有，但没有独立安全审查，也没有在公网验证；还需要 HTTPS 部署、用户协议与隐私政策、合规与备案、线上支付，见 <a href="prerequisites.html">准备清单</a>。</li>
+<li>鸿蒙 NEXT、iOS：需要各自的平台适配与构建环境，不能由 H5 推断。</li>
+<li>多设备自动合并：现有云存储同步冲突时只让用户二选一。</li>
+</ul>
+<h2 id="已知限制不是遗漏是当前边界">已知限制（不是遗漏，是当前边界）</h2>
+<ul>
+<li>推荐是透明的规则（季节、场景、当天手填的气温、穿着记录、颜色名），不是风格模型，也不读真实天气。</li>
+<li>试穿只作视觉参考，不保证尺码、松紧或面料效果。</li>
+<li>清理不是安全擦除：系统备份、浏览器之外的副本不受影响。</li>
+</ul>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/todo.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

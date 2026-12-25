@@ -1,11 +1,12 @@
-import { computed, reactive } from 'vue'
-import { defaultState, garmentSchema, outfitSchema, planSchema, stateSchema, validateRelations, type CutoutRecord, type Garment, type MediaAsset, type Outfit, type Settings, type WardrobeState } from '../domain/schema'
-import { createRepository, platformStorage } from '../repositories/state'
+import { computed, reactive, toRaw } from 'vue'
+import { defaultState, garmentSchema, outfitSchema, planSchema, type CutoutRecord, type Garment, type MediaAsset, type Outfit, type Settings, type WardrobeState } from '../domain/schema'
+import { checked, createRepository, platformStorage } from '../repositories/state'
 import { demoState } from '../domain/demo'
+import { forgetViews } from './views'
 import { dateKey, outfitWarnings } from '../domain/outfits'
 import { conditions } from '../domain/conditions'
 import { makeId, messageOf } from '../platform/utils'
-import { isMediaProtectedFromCleanup, listStoredIds, removeMedia, removeStoredBlob } from '../platform/media'
+import { dropSmallExcept, isMediaProtectedFromCleanup, listStoredIds, removeMedia, removeStoredBlob } from '../platform/media'
 import { auditMedia, type MediaAudit } from '../domain/mediaAudit'
 import { applyBatch, isEmptyPatch, type BatchPatch } from '../domain/batch'
 import { checkTagName, replaceTag, tagKey } from '../domain/tags'
@@ -48,12 +49,12 @@ function notifyChanged(): void { for (const listener of changeListeners) { try {
 function commit(change: (next: WardrobeState) => void): void {
   requireWrite()
   if (ui.loadingError) throw new Error('衣橱数据读取不了，暂时不能改。')
-  const next = clone(ui.data)
+  // The page's own copy is read as it is, not through the wrapper that watches it for the screen: that is several times slower.
+  const shown = toRaw(ui.data), next = clone(shown)
   change(next)
-  const parsed = stateSchema.parse(next)
-  validateRelations(parsed)
+  const parsed = checked(next)
   ensureNoDeletingMedia(parsed)
-  if (!ui.demo) repository.save(parsed, ui.data)
+  if (!ui.demo) repository.write(parsed, shown)
   ui.data = parsed
   if (!ui.demo) notifyChanged()
 }
@@ -101,15 +102,16 @@ export const wardrobe = {
       await acquireWriteLock()
       const loaded = repository.load()
       ui.data = loaded.state
+      void dropSmallExcept(new Set(loaded.state.media.map((asset) => asset.id)))
       if (loaded.recovered) ui.notice = '已从上一次完整保存恢复。建议现在导出一份备份。'
     } catch (error) { ui.loadingError = messageOf(error) }
     finally { ui.initialized = true }
   },
   beginDemo(): void {
     if (ui.demo || ui.loadingError) return
-    realData = clone(ui.data); ui.data = demoState(); ui.demo = true; exchanged++
+    realData = clone(ui.data); ui.data = demoState(); ui.demo = true; exchanged++; forgetViews()
   },
-  endDemo(): void { if (!ui.demo) return; ui.data = realData ?? defaultState(); realData = null; ui.demo = false; exchanged++ },
+  endDemo(): void { if (!ui.demo) return; ui.data = realData ?? defaultState(); realData = null; ui.demo = false; exchanged++; forgetViews() },
   /**
    * Make a change that only takes records away and get the way back: what disappeared returns to its old place. The photos are still there,
    * because deleting a garment leaves its photo to the clean-up.
@@ -367,17 +369,17 @@ export const wardrobe = {
   },
   restore(state: WardrobeState): void {
     requireWrite()
-    requireReal(); const parsed = stateSchema.parse(state); validateRelations(parsed)
+    requireReal(); const parsed = checked(state)
     ensureNoDeletingMedia(parsed)
-    repository.save(parsed, ui.loadingError ? undefined : ui.data); ui.data = parsed; ui.loadingError = ''; exchanged++
+    repository.write(parsed, ui.loadingError ? undefined : toRaw(ui.data)); ui.data = parsed; ui.loadingError = ''; exchanged++; forgetViews()
     notifyChanged()
   },
   /** Replace the wardrobe with the version downloaded from the cloud. Saved like any change, but not reported as a local edit. */
   applyRemote(state: WardrobeState): void {
     requireWrite()
-    requireReal(); const parsed = stateSchema.parse(state); validateRelations(parsed)
+    requireReal(); const parsed = checked(state)
     ensureNoDeletingMedia(parsed)
-    repository.save(parsed, ui.data); ui.data = parsed; ui.loadingError = ''; exchanged++
+    repository.write(parsed, toRaw(ui.data)); ui.data = parsed; ui.loadingError = ''; exchanged++
   },
   snapshot(): WardrobeState { return clone(ui.data) },
   assertReal: requireReal,

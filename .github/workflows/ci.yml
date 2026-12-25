@@ -30,6 +30,7 @@ jobs:
       - run: services/api/.venv/bin/python -m pip install -r services/api/requirements.lock
       - run: npx playwright-core install --with-deps chromium
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       - run: npm run build
       - run: npm run build:app

@@ -33,7 +33,7 @@ const numbers = computed(() => [
         <view class="section-heading"><text class="section-title">穿得最多</text></view>
         <button v-for="(u, i) in top" :key="u.garment.id" class="usage-row" @click="emit('open', u.garment.id, top.map((t) => t.garment.id))">
           <text class="rank">{{ i + 1 }}</text>
-          <view class="thumb daylight"><GarmentImage :garment="u.garment" fill /></view>
+          <view class="thumb daylight"><GarmentImage :garment="u.garment" fill small /></view>
           <view class="usage-text"><text class="usage-name">{{ u.garment.name }}</text><text class="small muted">穿过 {{ u.wears }} 次{{ u.costPerWear !== null ? `，每次 ${formatMoney(u.costPerWear)}` : '' }}</text></view>
           <AppIcon name="right" :size="18" tone="faint" />
         </button>
@@ -42,7 +42,7 @@ const numbers = computed(() => [
       <view>
         <view class="section-heading"><text class="section-title">很久没穿</text></view>
         <button v-for="u in idle" :key="u.garment.id" class="usage-row" @click="emit('open', u.garment.id, idle.map((t) => t.garment.id))">
-          <view class="thumb daylight"><GarmentImage :garment="u.garment" fill /></view>
+          <view class="thumb daylight"><GarmentImage :garment="u.garment" fill small /></view>
           <view class="usage-text"><text class="usage-name">{{ u.garment.name }}</text><text class="small muted">{{ idleLabel(u) }}</text></view>
           <AppIcon name="right" :size="18" tone="faint" />
         </button>
