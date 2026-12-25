@@ -26,6 +26,8 @@ GARMENT_TYPES = ('flat-lay', 'model')
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
 os.environ.setdefault('TRANSFORMERS_OFFLINE', '1')
 os.environ.setdefault('HF_HUB_DISABLE_TELEMETRY', '1')
+# Since transformers 5.25 the `kernels` package is always installed with it, and models then default to swapping layers for code fetched from the Hub.
+os.environ.setdefault('USE_HUB_KERNELS', 'NO')
 
 
 class UnreadBodyMap:

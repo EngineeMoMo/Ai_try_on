@@ -106,7 +106,7 @@ def main() -> None:
         time.sleep(1)
         providers = httpx.get(f'{api}/api/capabilities', headers=HEADERS, timeout=15).json()['providers']
         photo = next(m for p in providers if p['id'] == 'local-catvton' for m in p['modes'] if m['mode'] == 'photo_tryon')
-        check(photo['available'] is False and '未连接' in (photo['reason'] or ''), f'model service stopped: API says unavailable ({photo["reason"]})')
+        check(photo['available'] is False and '没有启动' in (photo['reason'] or ''), f'model service stopped: API says unavailable ({photo["reason"]})')
         refused = httpx.post(f'{api}/api/jobs', headers=HEADERS, json={**body, 'idempotency_key': 'e2e-tryon-0002', 'consent': {'subject_authorized': True}}, timeout=30)
         check(refused.status_code == 503, 'a new job is refused with 503 while the model is down')
         print('\nALL CHECKS PASSED')

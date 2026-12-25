@@ -65,6 +65,17 @@
 </tbody>
 </table></div>
 <p>这只覆盖直接依赖。传递依赖的许可未逐个核查（❓）；发布前建议用许可扫描工具生成完整清单。</p>
+<h3 id="本机模型服务serviceslocal-modelsfashn-vton">本机模型服务（<code>services/local-models/fashn-vton</code>）</h3>
+<p>只列 2026-12-25 升级时动到的四个包（装好以后读的包元数据）。PyTorch、torchvision 和各个模型见第二节；这个环境里其余的包没有逐个核查（❓）。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>包</th><th>版本</th><th>许可</th></tr></thead>
+<tbody>
+<tr><td>filelock</td><td>4.3.0</td><td>MIT</td></tr>
+<tr><td>transformers（只有 <code>model</code> 模式才装）</td><td>5.25.0</td><td>Apache-2.0</td></tr>
+<tr><td>kernels（transformers 从 5.25.0 起必须带，2026-12-25 新增）</td><td>0.19.3</td><td>Apache-2.0</td></tr>
+<tr><td>tomlkit（kernels 需要，2026-12-25 新增）</td><td>0.15.3</td><td>MIT</td></tr>
+</tbody>
+</table></div>
 <h3 id="项目自带素材">项目自带素材</h3>
 <ul>
 <li><strong>28 件内置款式</strong>（<code>apps/mobile/src/static/catalog/*.webp</code>）：由 <code>tools/assets/create-catalogue.py</code> 用几何图形、布纹和光影计算画出来，没有用任何照片、商品图、品牌图案或 AI 生成图。衣领、毛线帽和两个包上的标志是衣序自己的。官网 <code>site/assets/garments/*.webp</code> 是同一批图的副本。</li>

@@ -35,6 +35,16 @@
 
 这只覆盖直接依赖。传递依赖的许可未逐个核查（❓）；发布前建议用许可扫描工具生成完整清单。
 
+### 本机模型服务（`services/local-models/fashn-vton`）
+只列 2026-12-25 升级时动到的四个包（装好以后读的包元数据）。PyTorch、torchvision 和各个模型见第二节；这个环境里其余的包没有逐个核查（❓）。
+
+| 包 | 版本 | 许可 |
+|---|---|---|
+| filelock | 4.3.0 | MIT |
+| transformers（只有 `model` 模式才装） | 5.25.0 | Apache-2.0 |
+| kernels（transformers 从 5.25.0 起必须带，2026-12-25 新增） | 0.19.3 | Apache-2.0 |
+| tomlkit（kernels 需要，2026-12-25 新增） | 0.15.3 | MIT |
+
 ### 项目自带素材
 - **28 件内置款式**（`apps/mobile/src/static/catalog/*.webp`）：由 `tools/assets/create-catalogue.py` 用几何图形、布纹和光影计算画出来，没有用任何照片、商品图、品牌图案或 AI 生成图。衣领、毛线帽和两个包上的标志是衣序自己的。官网 `site/assets/garments/*.webp` 是同一批图的副本。
 - **标志**（`apps/mobile/src/static/brand/*.svg`）：本项目自己画的，没有用任何字体的字形。各种尺寸的应用图标由 `tools/assets/create-icons.mjs` 从同一张图生成。早先的 `tools/assets/create-pwa-icons.py` 已经不用。

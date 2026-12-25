@@ -7,7 +7,7 @@ contourpy==1.4.0
 cycler==0.12.1
 einops==0.8.2
 fastapi==0.165.0
-filelock==4.2.4
+filelock==4.3.0
 flatbuffers==25.12.19
 fonttools==4.68.0
 fsspec==2026.9.0
