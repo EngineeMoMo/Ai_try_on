@@ -49,7 +49,7 @@
 <div class="table-wrap"><table>
 <thead><tr><th>需要的东西</th><th>现状</th></tr></thead>
 <tbody>
-<tr><td>代码</td><td>分支 <code>redesign-and-cutout-tryon</code>，没有未提交的改动，已推送。比 <code>master</code> 多 7 个提交，还没有合并</td></tr>
+<tr><td>代码</td><td>没有未提交的改动，已推送。检查时在分支 <code>redesign-and-cutout-tryon</code> 上，当天已经合并到 <code>master</code></td></tr>
 <tr><td>Node.js、npm</td><td>24.24.0、11.21.3，依赖已装好</td></tr>
 <tr><td>Python</td><td>3.12.10，后端环境 <code>services/api/.venv</code> 已装好</td></tr>
 <tr><td>试穿模型</td><td>环境和权重都在 <code>services/local-models/fashn-vton/</code>，显卡是 RTX 5070 Ti（16 GB）</td></tr>
@@ -122,7 +122,6 @@
 <li><strong>pillow 13.0.0 有一条安全公告</strong>（GHSA-rr9w-vmjp-9cg9：用 <code>ImageMath</code> 做除法时可能让进程崩溃）。上游还没有发布修好的版本，项目的代码里没有用到 <code>ImageMath</code>。GitHub 上自动检查里的“依赖”一步会因为它报错，直到上游发布新版本。</li>
 <li><strong>没有开机自启。</strong> 方式一和模型服务都要手动启动。方式二的两个容器会自己恢复，模型服务仍然要手动启动。</li>
 <li><strong>限速和错误口令锁定按来源地址算。</strong> 经过 Tailscale 以后，服务看到的来源都是本机，全家共用一个计数。带着正确口令的请求不受锁定影响。</li>
-<li><strong>代码还在分支上。</strong> 从这个文件夹直接部署没有问题。以后在别的电脑上拉代码，要拉这个分支，或者先把它合并到 <code>master</code>。</li>
 </ul>
 <h2 id="为什么现在不能放到公网">为什么现在不能放到公网</h2>
 <p>账号、管理后台、云存储和在线支付的代码都有，默认关着。下面这些还没有做，开放给不认识的人之前都要补上：</p>
