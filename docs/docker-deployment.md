@@ -2,9 +2,11 @@
 
 用 Docker 把衣序的接口、网页应用和任务进程跑起来，只在本机回环地址对外提供，再由 Tailscale 或 Caddy 给手机提供 HTTPS。
 
+第一次部署，先看 [部署前的准备](deploy-prep.md)，再照着 [部署步骤](deploy-steps.md) 做。本文是细节：配置、运维、安全设计和排障。
+
 > **先看这三点**
 > 1. **默认情况下衣服照片不在服务器上。** 衣橱、搭配、计划和每件衣服的照片都保存在使用者**自己浏览器的本地存储**里，换设备靠“我的 → 备份与导出”。**只有管理员在后台开启“服务器存储”后**，用户才可以选择把照片和衣橱数据**端到端加密**后存到服务器（本地磁盘或 S3 兼容云存储），此时数据卷里还会有账号、密文和订单记录，详见 [账号与云存储](storage-design.md)。不开启时，卷里只有试穿素材、任务、审计日志和数据库。
-> 2. 目前**没有可用的试穿模型**，所以部署后试衣间会显示“不可用”，这是预期的。容器里只是跑通了服务、网页应用、鉴权、存储、清理和任务框架。
+> 2. **试穿模型不在容器里。** 不另外启动模型服务，部署后试穿入口会显示“不可用”，这是预期的。要用本机模型，在电脑上启动模型服务，再按第 7 节设置 `YIXU_LOCAL_MODEL_URL` 和 `YIXU_LOCAL_MODEL_HTTP_HOSTS`（2026-12-26 在 Docker Desktop 上实测过一次真实试穿）。
 > 3. 这是面向家庭/小范围的私有服务。多用户账号和云存储是**可选**功能（默认关闭），没有经过独立安全审计，也没有在公网环境验证，不要直接开放到公网。
 
 ## 实测状态（2026-11-18，Windows 11 + Docker Desktop 29.8.0 / Compose v5.5.1）
@@ -22,6 +24,8 @@
 | 浏览器端到端对着容器跑：主流程 13 步 + 搭配台 8 步 + 自动抠图 6 步（含 CSP 下的 blob 图片、备份恢复后抠图对应） | ✅ 已实测，27 步全部通过（用 `YIXU_E2E_BASE=http://127.0.0.1:8000`） |
 | **（2026-11-19）** 账号 + 管理员后台 + 云存储：对着容器跑两设备端到端 9 步（注册、加密同步、错误存储密码、恢复码、改密码、冲突、清空云端），`/admin/` 返回 200 且带 CSP、X-Frame-Options: DENY；重启后云端数据仍在；`compose.s3.yml` 的密钥文件进入容器、不出现在接口响应和日志 | ✅ 已实测 |
 | **（2026-11-19）** 在线支付与重置码：`compose.stripe.yml` 的密钥文件进入容器；Webhook 错误签名返回 400、正确签名返回 200；重置码单次可用；密钥和重置码不出现在日志里 | ✅ 已实测（用假密钥，**没有联系 Stripe**） |
+| **（2026-12-26）** 用当前的代码和 2026-12-25 更新过的依赖重新构建镜像（“预构建网页”路径），镜像里的 19 个包和 `requirements.docker.txt` 逐个一致；api 与 worker healthy；非 root、只读、端口只在回环；口令不在环境变量和日志里；`down` 再 `up` 后数据仍在 | ✅ 已实测（单独的项目名和临时数据卷，测完已删除） |
+| **（2026-12-26）** 容器经 `host.docker.internal` 连接宿主机上的模型服务（模型只监听 `127.0.0.1:9000`），完成一次真实照片试穿，22 秒出图 | ✅ 已实测（Docker Desktop；Linux 主机未测） |
 | 对真实 Stripe（含测试模式）下单、付款、收 Webhook | ❌ **未实测**：需要你的 Stripe 账号和公网 https 地址 |
 | 对真实 S3 兼容服务（云厂商或 MinIO）读写 | ❌ **未实测**：拉不到 MinIO 镜像；只有 AWS 官方签名向量、botocore 交叉核对、和会校验签名的假服务测试 |
 | 构建里的 Node 阶段（在容器里构建网页应用） | ❌ **未实测**：这台机器连不上 Docker Hub，拉不到 `node` 镜像 |
@@ -192,7 +196,7 @@ Stripe 密钥通过 `compose.stripe.yml` 叠加文件提供（`secrets/stripe-se
 
 S3 访问密钥通过 `compose.s3.yml` 叠加文件以 Docker secret 提供（`secrets/s3-access-key-id.txt`、`secrets/s3-secret-access-key.txt`，容器内对应 `YIXU_S3_ACCESS_KEY_ID_FILE` / `YIXU_S3_SECRET_ACCESS_KEY_FILE`），后台和数据库里都不存密钥。
 
-云端密钥（`FASHN_API_KEY`）、本地模型口令也支持 `*_FILE` 形式（例如 `FASHN_API_KEY_FILE`），可以用 Docker secret 提供，不要写成明文环境变量，否则 `docker inspect` 能看到。目前没有模型，不需要配置。
+云端密钥（`FASHN_API_KEY`）、本地模型口令也支持 `*_FILE` 形式（例如 `FASHN_API_KEY_FILE`），可以用 Docker secret 提供，不要写成明文环境变量，否则 `docker inspect` 能看到。本机模型只监听回环地址时不需要口令。
 
 ## 8. 日常运维
 
@@ -288,7 +292,7 @@ docker compose -f deploy/docker/compose.yml start
 | 账号登录锁定与限速同样在内存里 | 同一来源对同一用户名 5 次失败锁 15 分钟（别的地址不受影响），同一用户名跨所有来源累计 30 次失败也会暂时锁住（防分散猜密码，代价是被人刻意攻击时本人也会被短暂锁住）；已登录用户按用户 id 限速 | 单进程部署，用户很多时需重新设计 |
 | 限速和锁定在进程内存里 | 重启即清零，也**不支持多进程** | 保持 api 单进程，不要加 `--workers` |
 | 数据库繁忙时返回 503 | api 和 worker 共用一个 SQLite 文件。人为的高强度并发写入压测中出现过一次等待超时，现在会返回 `503 database_busy`（带 `Retry-After`，这次请求没有生效），不再是匿名的 500。正常使用的写入量远低于压测 | 收到 503 稍后重试 |
-| 本地模型地址必须是 HTTPS 或回环 | 默认 `YIXU_LOCAL_MODEL_URL` 对非回环的 `http://` 一律拒绝。**已提供显式白名单（2026-11-19）**：模型跑在 Docker 宿主机上时，设 `YIXU_LOCAL_MODEL_URL=http://host.docker.internal:9000` 和 `YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal`。白名单只认精确主机名，不接受 `*`、`0.0.0.0` 和网段；模型口令会明文走这一跳，所以只用于同一台机器。目前没有模型，没有实测过真实模型连接，只测了配置校验 | 能用 HTTPS 就用 HTTPS |
+| 本地模型地址必须是 HTTPS 或回环 | 默认 `YIXU_LOCAL_MODEL_URL` 对非回环的 `http://` 一律拒绝。**已提供显式白名单（2026-11-19）**：模型跑在 Docker 宿主机上时，设 `YIXU_LOCAL_MODEL_URL=http://host.docker.internal:9000` 和 `YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal`。白名单只认精确主机名，不接受 `*`、`0.0.0.0` 和网段；模型口令会明文走这一跳，所以只用于同一台机器。2026-12-26 在 Docker Desktop 上实测：模型服务在宿主机上只监听 `127.0.0.1:9000`，容器照这两项设置连上了它，并完成一次真实试穿；Linux 主机上没有测过 | 能用 HTTPS 就用 HTTPS |
 | 审计日志由 api 和 worker 两个进程追加 | 轮换瞬间极小概率丢一行 | 影响很小，可接受 |
 | 依赖哈希、基础镜像摘要 | **依赖已改为逐文件校验哈希（2026-11-19）**：镜像用 `services/api/requirements.docker.txt`（19 个包，由 `tools/lock-hashes.py` 从 PyPI 生成，`--require-hashes --only-binary=:all:`）。实测：给 `h11` 写一个错误的哈希，安装会报 “THESE PACKAGES DO NOT MATCH THE HASHES” 并失败。基础镜像仍默认按标签；想固定到摘要：`ghcr.io/astral-sh/uv@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58`（本次练习用的） | 改了依赖版本后用 `lock-hashes.py` 重新生成 |
 | 没有 HSTS、没有 TLS | 这些由前面的 Tailscale/Caddy 负责（Caddy 覆盖文件里加了 HSTS 头） | |

@@ -1,0 +1,259 @@
+# 部署步骤
+
+把衣序跑在自己的电脑上，给自己的手机用。动手前先看 [部署前的准备](deploy-prep.md)，里面有现在能不能部署的结论和要准备的东西。
+
+- 命令都在 PowerShell 里运行，位置是项目根目录 `D:\ccfile\AI_try_on`。
+- 第 2 步有两种方式，选一种，区别见 [部署前的准备](deploy-prep.md#先决定三件事)。
+- 第 1、2 步在这台电脑上实际跑过（2026-12-26）。第 3、4 步需要 Tailscale 和手机，**没有跑过**，命令来自 Tailscale 的官方文档。哪些跑过、哪些没有，见[最后一节](#哪些步骤实际跑过)。
+
+## 1. 构建网页应用
+
+```powershell
+npm run build
+```
+
+看到 `DONE  Build complete.` 就好了，结果在 `apps/mobile/dist/build/h5`。换了电脑，或者更新代码后 `package-lock.json` 有变化，先运行一次 `npm ci`。
+
+## 2. 启动服务
+
+### 方式一：直接运行
+
+**2.1 生成访问口令**
+
+```powershell
+python tools/create-access-token.py
+```
+
+口令写在 `services/api/.data/access-token.txt` 里，不会显示在屏幕上。提示文件已经存在、没有覆盖，说明以前生成过，接着用就行。
+
+**2.2 启动模型服务**（不要 AI 试穿就跳过）
+
+另开一个终端窗口：
+
+```powershell
+cd services\local-models\fashn-vton
+```
+
+```powershell
+.venv\Scripts\python.exe server.py
+```
+
+出现 `model ready` 就好了，这台电脑上大约 7 秒。它只监听 `127.0.0.1:9000`。这个窗口要一直开着。
+
+**2.3 启动衣序**
+
+回到项目根目录的那个窗口。要 AI 试穿，先告诉它模型在哪（不要就跳过这一条）：
+
+```powershell
+$env:YIXU_LOCAL_MODEL_URL = "http://127.0.0.1:9000"
+```
+
+然后启动：
+
+```powershell
+python tools/start-server.py
+```
+
+出现 `Yixu private server: API http://127.0.0.1:8000, serving app from ...` 就好了。这个窗口也要一直开着，按 Ctrl+C 停止。
+
+**2.4 在电脑上确认**
+
+```powershell
+curl.exe http://127.0.0.1:8000/api/health
+```
+
+应该看到 `"status":"ok"` 和 `"authentication_configured":true`。再用浏览器打开 <http://127.0.0.1:8000/>，能看到衣序。
+
+### 方式二：Docker
+
+**2.1 打开 Docker Desktop**，等它显示正在运行。
+
+**2.2 访问口令**
+
+这台电脑上 2026-11-18 已经生成过一个，在 `deploy/docker/secrets/access-token.txt`，可以接着用。想换新的，先删掉这个文件，再运行：
+
+```powershell
+python tools/create-access-token.py --path deploy/docker/secrets/access-token.txt
+```
+
+**2.3 写配置文件**
+
+这台电脑连不上 Docker Hub，要换一个能连上的基础镜像，并让它直接用第 1 步构建好的网页应用。
+
+```powershell
+notepad deploy\docker\.env
+```
+
+记事本问要不要新建文件，选“是”，写进下面两行后保存：
+
+```
+YIXU_PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+YIXU_WEB_STAGE=web-prebuilt
+```
+
+要 AI 试穿，再加两行。模型服务跑在电脑上，不在容器里，这两行让容器找到它：
+
+```
+YIXU_LOCAL_MODEL_URL=http://host.docker.internal:9000
+YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal
+```
+
+**2.4 更新基础镜像**（建议做，这一条没有跑过）
+
+本机已有的基础镜像是 10 个月前下载的。
+
+```powershell
+docker pull ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+```
+
+下载不动也可以先跳过，用本机已有的那一份。
+
+**2.5 构建并启动**
+
+```powershell
+docker compose -f deploy/docker/compose.yml up -d --build
+```
+
+**2.6 在电脑上确认**
+
+```powershell
+docker compose -f deploy/docker/compose.yml ps
+```
+
+`api` 和 `worker` 都应该是 `healthy`，端口一栏只有 `127.0.0.1:8000`，没有 `0.0.0.0`。
+
+```powershell
+curl.exe http://127.0.0.1:8000/api/health
+```
+
+应该看到 `"status":"ok"` 和 `"authentication_configured":true`。再用浏览器打开 <http://127.0.0.1:8000/>，能看到衣序。
+
+**2.7 启动模型服务**（不要 AI 试穿就跳过）
+
+和方式一的 2.2 一样，另开一个终端窗口运行。容器不用重启，模型好了它自己会发现。
+
+## 3. 让手机通过 HTTPS 访问
+
+手机只能通过受信任的 HTTPS 使用。下面用 Tailscale：只有登录了你账号的设备能打开，证书自动签发，不用开路由器的端口。准备工作见 [部署前的准备](deploy-prep.md#必须有要在手机上用)。
+
+在电脑上运行：
+
+```powershell
+tailscale serve --bg --https=443 http://127.0.0.1:8000
+```
+
+看它给的地址，样子是 `https://电脑名.你的网络名.ts.net`：
+
+```powershell
+tailscale serve status
+```
+
+注意三点：
+
+- **只用 `serve`，不要用 `funnel`。** `funnel` 会把服务公开到公网。
+- 用 Tailscale 时，启动衣序**不要**加 `--trust-proxy`，Docker 的配置文件里也不要写 `YIXU_TRUST_PROXY`。
+- 不再给手机用时关掉它：
+
+```powershell
+tailscale serve --https=443 off
+```
+
+## 4. 手机上第一次使用
+
+1. 手机打开 Tailscale 并连上，用浏览器打开第 3 步的地址。地址栏应该有正常的锁，没有证书警告。
+2. 进“我的 → 试穿服务”。服务地址填浏览器地址栏里的那个地址，不带后面的路径。
+3. 填访问口令，点“保存并连接”，应该显示“已连接”。口令在电脑上的这个文件里：方式一是 `services/api/.data/access-token.txt`，方式二是 `deploy/docker/secrets/access-token.txt`。
+4. “我的 → 添加到主屏幕”。等那一页出现“离线打开已经准备好”再离开，之后断网或电脑关机时衣橱也能打开。
+5. “我的 → 存储空间”里打开“防止浏览器自动清除”。
+
+手机上的衣橱和电脑浏览器里的衣橱是各自独立的两份，手机第一次打开是空的。要把一边的搬到另一边，用“我的 → 备份与导出”。
+
+## 5. 验收清单
+
+- [ ] 电脑上 `/api/health` 返回 `"status":"ok"`
+- [ ] 手机地址栏有正常的锁
+- [ ] “我的 → 试穿服务”显示“已连接”
+- [ ] 开了模型服务：照片试穿写着可用，用一张本人或已经同意的人的照片试一件上装，能出图
+- [ ] 没开模型服务：几种试穿都写着“不可用”和原因。这是对的，不是出错
+- [ ] 添加到主屏幕以后，打开飞行模式，衣橱还能打开
+- [ ] 故意填错口令十次，之后提示错误次数过多；等 10 分钟或重启服务后恢复
+- [ ] 导出一次加密备份，再恢复一次，确认能恢复
+
+## 日常使用
+
+**每次开机后**
+
+- 方式一：先启动模型服务（2.2），再启动衣序（2.3）。
+- 方式二：打开 Docker Desktop，两个容器会自己恢复；要 AI 试穿再启动模型服务（2.2）。
+- Tailscale 的 `serve` 带了 `--bg`，设置应该会一直保留，这一点没有在这台电脑上试过。重启后手机打不开时，运行 `tailscale serve status` 看一下，没有了就把第 3 步的命令再运行一次。
+
+**停止**
+
+- 方式一：在两个窗口里各按一次 Ctrl+C。
+- 方式二，停下来但保留数据：
+
+```powershell
+docker compose -f deploy/docker/compose.yml stop
+```
+
+不要用 `down -v`，它会把数据卷一起删掉，恢复不了。
+
+**备份**
+
+- 衣橱在手机的浏览器里。定期在“我的 → 备份与导出”里导出，存到手机以外的地方。这一份最重要。
+- 服务端只有试穿用的照片、生成的图和任务记录。方式一：停掉服务，把 `services/api/.data/` 整个复制走，不要带上里面的 `access-token.txt`。方式二：见 [Docker 部署手册](docker-deployment.md#备份与恢复数据卷)。
+
+**更新到新版本**
+
+先停掉服务并备份，数据库只会向前升级，退不回旧版本。然后：
+
+```powershell
+git pull
+```
+
+```powershell
+npm run build
+```
+
+方式一重新启动衣序；方式二重新运行 2.5 的命令。手机上的应用会在页面顶部提示“有新版本”，点“刷新”。
+
+如果这次更新改了 `package-lock.json`，在构建前先运行 `npm ci`；改了 `services/api/requirements.lock`，方式一还要更新后端环境，做法见 [快速开始](quickstart.md)。
+
+**换口令**
+
+删掉口令文件，重新生成，再重启服务（方式二用 `docker compose -f deploy/docker/compose.yml up -d --force-recreate`）。旧口令马上失效，手机上要填新的。
+
+## 出问题时
+
+| 现象 | 多半是 |
+|---|---|
+| 启动时提示 `No access token found` | 还没有生成访问口令，做 2.1 |
+| 浏览器打开是空白页或 404 | 没有先运行 `npm run build` |
+| 启动时提示端口被占用 | 8000 被别的程序用了。方式一加 `--port 8001`，方式二在 `.env` 里写 `YIXU_PORT=8001`，第 3 步的地址也跟着改 |
+| Docker 构建报 `auth.docker.io` | `deploy/docker/.env` 没有写，或者文件名不对（要正好是 `.env`，不是 `.env.txt`） |
+| 试穿写着“试穿模型没有启动” | 模型服务的窗口关了，重新做 2.2 |
+| 试穿写着“电脑上还没有安装试穿模型” | 启动衣序前没有设 `YIXU_LOCAL_MODEL_URL`（方式一的 2.3），或者 `.env` 里少了那两行（方式二的 2.3） |
+| 手机打不开地址 | 电脑睡眠了，衣序没有启动，手机上的 Tailscale 没有连上，或者 `tailscale serve` 被关掉了 |
+| 手机提示证书不受信任 | Tailscale 后台没有打开 HTTPS 证书，或者用了 IP 地址而不是 `ts.net` 的地址 |
+| 页面能打开，但提示连不上服务 | “试穿服务”里填的地址和浏览器地址栏里的不一样 |
+| 提示错误次数过多、请求过于频繁 | 触发了锁定或限速。等 10 分钟，或者重启服务 |
+
+更多情况见 [HTTPS 部署与手机访问](deployment.md#8-排障) 和 [Docker 部署手册](docker-deployment.md#10-故障排查)。
+
+## 哪些步骤实际跑过
+
+2026-12-26 在这台电脑上（Windows 11，Node 24.24.0，Python 3.12.10，Docker Desktop 29.8.0）。
+
+| 步骤 | 状态 |
+|---|---|
+| 1 构建 | 跑过 |
+| 2 方式一：生成口令、启动、健康检查、口令校验 | 跑过，用的是临时的口令和数据目录，端口 8011 |
+| 2 方式一，加模型：一次真实试穿 | 跑过，23 秒出图 |
+| 2 方式二：构建镜像、启动、健康检查、口令校验、删掉容器再建后数据还在 | 跑过，用的是单独的项目名、临时数据卷和端口 8012 |
+| 2 方式二，加模型：容器连电脑上的模型，一次真实试穿 | 跑过，22 秒出图 |
+| 2 方式二的 2.4：更新基础镜像 | **没有跑**。只确认了这台电脑能连上 ghcr.io |
+| 3 Tailscale | **没有跑**，这台电脑没有装 Tailscale |
+| 4 手机上使用、添加到主屏幕 | **没有跑**，需要真机 |
+| 更新到新版本、换口令 | 这次没有跑。Docker 的升级和回滚 2026-11-18 练习过，见 [Docker 部署手册](docker-deployment.md#升级) |
+
+没有跑过的几步，第一次做时请按第 5 节的验收清单逐项确认，哪一步不对，把提示的原文告诉我。口令不要发出来。

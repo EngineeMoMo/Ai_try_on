@@ -32,7 +32,7 @@
   <main id="doc" class="doc paper">
 <h1 id="衣序开发版验收记录">衣序开发版验收记录</h1>
 <blockquote>
-<p>最新一次改动与验证见下文“2026-12-25 检查项目时列出的其余几项”一节，再往前是“2026-12-24 界面第二次重做”及其后的几节；此前的见 全链路修复记录（仓库里的 <code>docs/reviews/2026-11-23/full-chain/FIXES.md</code>）。照片试穿已验证真实 API、worker、GPU 与浏览器保存流程；其他视频模式、APK 及外部服务验收边界另列。下文保留各阶段原始验收日期与结果，不把早期未完成状态当作当前结论，也不把模拟支付、S3 测试当作真实服务验收。</p>
+<p>最新一次验证见下文“2026-12-26 部署前检查”一节；最新一次改动见“2026-12-25 检查项目时列出的其余几项”一节，再往前是“2026-12-24 界面第二次重做”及其后的几节；此前的见 全链路修复记录（仓库里的 <code>docs/reviews/2026-11-23/full-chain/FIXES.md</code>）。照片试穿已验证真实 API、worker、GPU 与浏览器保存流程；其他视频模式、APK 及外部服务验收边界另列。下文保留各阶段原始验收日期与结果，不把早期未完成状态当作当前结论，也不把模拟支付、S3 测试当作真实服务验收。</p>
 </blockquote>
 <p>验证日期：2026-11-04。此记录区分应用功能、模拟协议测试和真实AI效果，不将它们混为一谈。</p>
 <h2 id="总体状态">总体状态</h2>
@@ -521,6 +521,35 @@
 <li>“没有联网”只测了加载和运行人体解析模型这一段。系统层面是约每秒看一次连接，不是抓包。kernels 包的其他功能没有试。</li>
 <li>后端测试没有重跑，后端的依赖这次没有动。</li>
 <li>没有在另一台机器上按 README 从零装一遍。</li>
+</ul>
+<h2 id="2026-12-26-部署前检查">2026-12-26 部署前检查</h2>
+<p><strong>做了什么</strong></p>
+<ul>
+<li>程序没有改，改了一项测试（见下面“测试”里浏览器端到端的两条）。把当前的代码（分支 <code>redesign-and-cutout-tryon</code>，提交 <code>3b4be64</code>，工作区干净）完整查了一遍，按文档里的命令把两种部署方式各启动了一次，写了两份文档：<a href="deploy-prep.html">部署前的准备</a> 和 <a href="deploy-steps.html">部署步骤</a>。</li>
+<li>顺带改了旧文档里过时的几句：<a href="docker-deployment.html">Docker 部署手册</a> 开头还写着“目前没有可用的试穿模型”，“实测状态”和“已知限制”里写着模型连接只检查过配置；<a href="deployment.html">HTTPS 部署</a>、<a href="prerequisites.html">准备清单</a>、README 和待办清单加了指向新文档的链接。</li>
+</ul>
+<p><strong>测试</strong></p>
+<ul>
+<li>前端类型检查通过；<code>npm run lint</code> 0 条；前端单元 506 项通过；后端 462 项通过；<code>npm run build</code> 成功。</li>
+<li><code>npm audit</code> 0 条。Python 依赖检查查了 78 个包，只剩 pillow 13.0.0 一条（GHSA-rr9w-vmjp-9cg9），和昨天一样。</li>
+<li>浏览器端到端 178 步，第一遍：170 步通过，7 步需要显卡的没有运行，1 步失败。失败的是 <code>gestures.e2e.ts</code> 的“删掉几件衣服、移除安排、删除搭配，都能马上撤销”，单独重跑仍然失败。原因在测试：示例衣橱把“周末出门”安排在后天，日历一周从周一开始；检查这天是周六，后天落在下一周，测试在本周里“最后一个有搭配的日子”上点到了今天的“上班”，没有移除“周末出门”的安排，所以应用按规矩拒绝删除这一套。用一份临时的测试副本把浏览器的日期设成 2026-12-23（周三）重跑，这一步通过；副本跑完已删除。这一步在周六和周日都会失败。</li>
+<li>当天把这一步改好：按日历上每一天自带的标签找“安排了周末出门”的那一天，本周里没有就先点“下一周”，再移除这一套自己的那条安排，不再靠“最后一个有搭配的日子”和“第一个移除按钮”。改完以后：<code>gestures.e2e.ts</code> 的 17 步在当天（周六）全部通过；用临时副本把浏览器的日期分别设成 2026-12-23（周三）、12-26（周六）、12-27（周日）、12-31（周四，后天是下一年）各跑这一步，都通过，副本已删除；整套 178 步重跑，171 步通过，7 步需要显卡的没有运行；<code>npm run lint</code> 0 条，类型检查通过。其余用到日历的测试（<code>flow</code>、<code>studio</code>、<code>a11y</code>、<code>gestures</code> 的另外几步）读过一遍，没有按位置选日子的写法。</li>
+<li>方式一，直接运行：用 <code>tools/create-access-token.py</code> 生成一个临时口令，<code>tools/start-server.py</code> 启动（临时数据目录，端口 8011）。<code>/api/health</code> 正常；没有口令、口令不对都是 401，口令正确是 200；只监听 <code>127.0.0.1</code>；首页、<code>/admin/</code>、<code>sw.js</code>、<code>manifest.webmanifest</code> 都是 200；首页带 CSP 和 <code>X-Frame-Options: DENY</code>；主脚本 gzip 后 120,463 字节；<code>app.maintenance status</code> 能读到同一个数据目录。</li>
+<li>方式一加本机模型：模型服务 6.9 秒加载好；设了 <code>YIXU_LOCAL_MODEL_URL</code> 再启动，照片试穿显示可用；从上传、估算、提交、长驻的任务进程生成到取回结果走了一遍，23 秒，得到 576×864 的 PNG，图看过，是换上了针织衫的示例模特。</li>
+<li>方式二，Docker（Docker Desktop 29.8.0）：用现在的代码和 2026-12-25 更新过的依赖重新构建镜像（GHCR 的基础镜像、预构建网页），镜像里装的 19 个包和 <code>requirements.docker.txt</code> 逐个一致。用单独的项目名、临时数据卷和端口 8012 启动：api 和 worker 都是 healthy；uid 10001，根文件系统只读，丢弃全部能力，禁止提权；端口只发布在 <code>127.0.0.1</code>；口令不在容器的环境变量里，日志里也没有；容器给出的首页和本机构建的逐字节相同；<code>down</code> 再 <code>up</code> 以后素材数和占用不变；用记事本那样的换行（CRLF）写的 <code>.env</code> 能被 compose 读对。</li>
+<li>方式二加本机模型：容器按 <code>YIXU_LOCAL_MODEL_URL=http://host.docker.internal:9000</code> 和 <code>YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal</code> 连上了宿主机上只监听 <code>127.0.0.1:9000</code> 的模型服务，同样的一次真实试穿 22 秒出图。这条路以前只检查过配置。</li>
+<li>测完以后：测试用的容器、数据卷和镜像都已删除，原有的 <code>yixu:local</code> 镜像没有动；模型服务和临时启动的后端都已停止；Docker Desktop 是为这次检查打开的，已经关掉。</li>
+<li>文档里的命令在 PowerShell 里核对过能找到：<code>python</code>、<code>npm</code>、<code>docker</code>、<code>curl.exe</code>，以及模型服务的相对路径写法。</li>
+</ul>
+<p><strong>没有验证</strong></p>
+<ul>
+<li>HTTPS 和手机：这台电脑没有装 Tailscale 和 Caddy，<code>tailscale serve</code>、证书、手机上打开、添加到主屏幕、离线打开都没有跑。只确认了这台电脑能连上 Tailscale 的安装包地址和登录地址，连不上 tailscale.com 的首页。</li>
+<li>真实试穿只跑了上衣一种，用的是作者自带的示例照片和项目的示意图，方式一和方式二各一次。两次的结果图大小不同（584,740 和 581,134 字节），没有查原因。下装、连衣裙、上下装一起、真人照片和长时间运行这次没有跑。</li>
+<li>更新基础镜像（<code>docker pull</code>）没有跑，本机缓存的那一份是 10 个月前的；只确认了能连上 ghcr.io，Docker Hub 仍然连不上。</li>
+<li>更新到新版本、换口令、备份恢复这次没有重做，Docker 的那部分是 2026-11-18 练习的。</li>
+<li>本机模型服务的 44 项测试和 <code>e2e_through_api.py</code> 这次没有重跑，昨天跑过。</li>
+<li>整套浏览器测试只在当天（周六）的日期下跑过。别的日期只跑了改的那一步，周日没有整套跑。</li>
+<li>电脑的睡眠设置没有读出来。GitHub 上自动检查的结果没有看，这台电脑没有装 <code>gh</code>。</li>
 </ul>
 <h2 id="浏览器验收方式">浏览器验收方式</h2>
 <p>使用实际uni-app页面和文件输入，不直接调用业务方法替代UI。测试图片由本项目示例SVG在浏览器转PNG，无用户本人照片或第三方个人信息。部分预览工具鼠标点击对uni-button没有触发，使用原生DOM点击/触摸事件驱动同一界面后校验结果，没有临时实现UI功能。</p>

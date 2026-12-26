@@ -276,7 +276,10 @@ describe('撤销', () => {
     await remove()
     await page.getByText('先移除那天的安排').waitFor() // It says what stands in the way, and nothing is gone.
     expect(await looks.count()).toBe(2)
-    await page.locator('.day', { has: page.locator('.outfit-board') }).last().tap(); await button(page, '移除').first().tap()
+    // The sample plans this one for the day after tomorrow: on a Saturday or a Sunday that day is in the next week.
+    const itsDay = page.locator('.day[aria-label*="周末出门"]')
+    if (!await itsDay.count()) await page.locator('uni-button[aria-label="下一周"]').tap()
+    await itsDay.tap(); await page.locator('.plan', { hasText: '周末出门' }).locator('uni-button', { hasText: '移除' }).tap()
     await remove()
     await expect.poll(() => looks.count()).toBe(1)
     await undo('已删除「周末出门」')

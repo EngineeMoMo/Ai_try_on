@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>部署步骤 - 衣序</title>
+  <meta name="description" content="衣序的说明文档：部署步骤">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="部署步骤">部署步骤</h1>
+<p>把衣序跑在自己的电脑上，给自己的手机用。动手前先看 <a href="deploy-prep.html">部署前的准备</a>，里面有现在能不能部署的结论和要准备的东西。</p>
+<ul>
+<li>命令都在 PowerShell 里运行，位置是项目根目录 <code>D:\ccfile\AI_try_on</code>。</li>
+<li>第 2 步有两种方式，选一种，区别见 <a href="deploy-prep.html#先决定三件事">部署前的准备</a>。</li>
+<li>第 1、2 步在这台电脑上实际跑过（2026-12-26）。第 3、4 步需要 Tailscale 和手机，<strong>没有跑过</strong>，命令来自 Tailscale 的官方文档。哪些跑过、哪些没有，见<a href="#哪些步骤实际跑过">最后一节</a>。</li>
+</ul>
+<h2 id="1-构建网页应用">1. 构建网页应用</h2>
+<pre><code class="language-powershell">npm run build
+</code></pre>
+<p>看到 <code>DONE  Build complete.</code> 就好了，结果在 <code>apps/mobile/dist/build/h5</code>。换了电脑，或者更新代码后 <code>package-lock.json</code> 有变化，先运行一次 <code>npm ci</code>。</p>
+<h2 id="2-启动服务">2. 启动服务</h2>
+<h3 id="方式一直接运行">方式一：直接运行</h3>
+<p><strong>2.1 生成访问口令</strong></p>
+<pre><code class="language-powershell">python tools/create-access-token.py
+</code></pre>
+<p>口令写在 <code>services/api/.data/access-token.txt</code> 里，不会显示在屏幕上。提示文件已经存在、没有覆盖，说明以前生成过，接着用就行。</p>
+<p><strong>2.2 启动模型服务</strong>（不要 AI 试穿就跳过）</p>
+<p>另开一个终端窗口：</p>
+<pre><code class="language-powershell">cd services\local-models\fashn-vton
+</code></pre>
+<pre><code class="language-powershell">.venv\Scripts\python.exe server.py
+</code></pre>
+<p>出现 <code>model ready</code> 就好了，这台电脑上大约 7 秒。它只监听 <code>127.0.0.1:9000</code>。这个窗口要一直开着。</p>
+<p><strong>2.3 启动衣序</strong></p>
+<p>回到项目根目录的那个窗口。要 AI 试穿，先告诉它模型在哪（不要就跳过这一条）：</p>
+<pre><code class="language-powershell">$env:YIXU_LOCAL_MODEL_URL = &quot;http://127.0.0.1:9000&quot;
+</code></pre>
+<p>然后启动：</p>
+<pre><code class="language-powershell">python tools/start-server.py
+</code></pre>
+<p>出现 <code>Yixu private server: API http://127.0.0.1:8000, serving app from ...</code> 就好了。这个窗口也要一直开着，按 Ctrl+C 停止。</p>
+<p><strong>2.4 在电脑上确认</strong></p>
+<pre><code class="language-powershell">curl.exe http://127.0.0.1:8000/api/health
+</code></pre>
+<p>应该看到 <code>&quot;status&quot;:&quot;ok&quot;</code> 和 <code>&quot;authentication_configured&quot;:true</code>。再用浏览器打开 <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a>，能看到衣序。</p>
+<h3 id="方式二docker">方式二：Docker</h3>
+<p><strong>2.1 打开 Docker Desktop</strong>，等它显示正在运行。</p>
+<p><strong>2.2 访问口令</strong></p>
+<p>这台电脑上 2026-11-18 已经生成过一个，在 <code>deploy/docker/secrets/access-token.txt</code>，可以接着用。想换新的，先删掉这个文件，再运行：</p>
+<pre><code class="language-powershell">python tools/create-access-token.py --path deploy/docker/secrets/access-token.txt
+</code></pre>
+<p><strong>2.3 写配置文件</strong></p>
+<p>这台电脑连不上 Docker Hub，要换一个能连上的基础镜像，并让它直接用第 1 步构建好的网页应用。</p>
+<pre><code class="language-powershell">notepad deploy\docker\.env
+</code></pre>
+<p>记事本问要不要新建文件，选“是”，写进下面两行后保存：</p>
+<pre><code>YIXU_PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+YIXU_WEB_STAGE=web-prebuilt
+</code></pre>
+<p>要 AI 试穿，再加两行。模型服务跑在电脑上，不在容器里，这两行让容器找到它：</p>
+<pre><code>YIXU_LOCAL_MODEL_URL=http://host.docker.internal:9000
+YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal
+</code></pre>
+<p><strong>2.4 更新基础镜像</strong>（建议做，这一条没有跑过）</p>
+<p>本机已有的基础镜像是 10 个月前下载的。</p>
+<pre><code class="language-powershell">docker pull ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+</code></pre>
+<p>下载不动也可以先跳过，用本机已有的那一份。</p>
+<p><strong>2.5 构建并启动</strong></p>
+<pre><code class="language-powershell">docker compose -f deploy/docker/compose.yml up -d --build
+</code></pre>
+<p><strong>2.6 在电脑上确认</strong></p>
+<pre><code class="language-powershell">docker compose -f deploy/docker/compose.yml ps
+</code></pre>
+<p><code>api</code> 和 <code>worker</code> 都应该是 <code>healthy</code>，端口一栏只有 <code>127.0.0.1:8000</code>，没有 <code>0.0.0.0</code>。</p>
+<pre><code class="language-powershell">curl.exe http://127.0.0.1:8000/api/health
+</code></pre>
+<p>应该看到 <code>&quot;status&quot;:&quot;ok&quot;</code> 和 <code>&quot;authentication_configured&quot;:true</code>。再用浏览器打开 <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a>，能看到衣序。</p>
+<p><strong>2.7 启动模型服务</strong>（不要 AI 试穿就跳过）</p>
+<p>和方式一的 2.2 一样，另开一个终端窗口运行。容器不用重启，模型好了它自己会发现。</p>
+<h2 id="3-让手机通过-https-访问">3. 让手机通过 HTTPS 访问</h2>
+<p>手机只能通过受信任的 HTTPS 使用。下面用 Tailscale：只有登录了你账号的设备能打开，证书自动签发，不用开路由器的端口。准备工作见 <a href="deploy-prep.html#必须有要在手机上用">部署前的准备</a>。</p>
+<p>在电脑上运行：</p>
+<pre><code class="language-powershell">tailscale serve --bg --https=443 http://127.0.0.1:8000
+</code></pre>
+<p>看它给的地址，样子是 <code>https://电脑名.你的网络名.ts.net</code>：</p>
+<pre><code class="language-powershell">tailscale serve status
+</code></pre>
+<p>注意三点：</p>
+<ul>
+<li><strong>只用 <code>serve</code>，不要用 <code>funnel</code>。</strong> <code>funnel</code> 会把服务公开到公网。</li>
+<li>用 Tailscale 时，启动衣序<strong>不要</strong>加 <code>--trust-proxy</code>，Docker 的配置文件里也不要写 <code>YIXU_TRUST_PROXY</code>。</li>
+<li>不再给手机用时关掉它：</li>
+</ul>
+<pre><code class="language-powershell">tailscale serve --https=443 off
+</code></pre>
+<h2 id="4-手机上第一次使用">4. 手机上第一次使用</h2>
+<ol>
+<li>手机打开 Tailscale 并连上，用浏览器打开第 3 步的地址。地址栏应该有正常的锁，没有证书警告。</li>
+<li>进“我的 → 试穿服务”。服务地址填浏览器地址栏里的那个地址，不带后面的路径。</li>
+<li>填访问口令，点“保存并连接”，应该显示“已连接”。口令在电脑上的这个文件里：方式一是 <code>services/api/.data/access-token.txt</code>，方式二是 <code>deploy/docker/secrets/access-token.txt</code>。</li>
+<li>“我的 → 添加到主屏幕”。等那一页出现“离线打开已经准备好”再离开，之后断网或电脑关机时衣橱也能打开。</li>
+<li>“我的 → 存储空间”里打开“防止浏览器自动清除”。</li>
+</ol>
+<p>手机上的衣橱和电脑浏览器里的衣橱是各自独立的两份，手机第一次打开是空的。要把一边的搬到另一边，用“我的 → 备份与导出”。</p>
+<h2 id="5-验收清单">5. 验收清单</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 电脑上 <code>/api/health</code> 返回 <code>&quot;status&quot;:&quot;ok&quot;</code></li>
+<li><input disabled="" type="checkbox"> 手机地址栏有正常的锁</li>
+<li><input disabled="" type="checkbox"> “我的 → 试穿服务”显示“已连接”</li>
+<li><input disabled="" type="checkbox"> 开了模型服务：照片试穿写着可用，用一张本人或已经同意的人的照片试一件上装，能出图</li>
+<li><input disabled="" type="checkbox"> 没开模型服务：几种试穿都写着“不可用”和原因。这是对的，不是出错</li>
+<li><input disabled="" type="checkbox"> 添加到主屏幕以后，打开飞行模式，衣橱还能打开</li>
+<li><input disabled="" type="checkbox"> 故意填错口令十次，之后提示错误次数过多；等 10 分钟或重启服务后恢复</li>
+<li><input disabled="" type="checkbox"> 导出一次加密备份，再恢复一次，确认能恢复</li>
+</ul>
+<h2 id="日常使用">日常使用</h2>
+<p><strong>每次开机后</strong></p>
+<ul>
+<li>方式一：先启动模型服务（2.2），再启动衣序（2.3）。</li>
+<li>方式二：打开 Docker Desktop，两个容器会自己恢复；要 AI 试穿再启动模型服务（2.2）。</li>
+<li>Tailscale 的 <code>serve</code> 带了 <code>--bg</code>，设置应该会一直保留，这一点没有在这台电脑上试过。重启后手机打不开时，运行 <code>tailscale serve status</code> 看一下，没有了就把第 3 步的命令再运行一次。</li>
+</ul>
+<p><strong>停止</strong></p>
+<ul>
+<li>方式一：在两个窗口里各按一次 Ctrl+C。</li>
+<li>方式二，停下来但保留数据：</li>
+</ul>
+<pre><code class="language-powershell">docker compose -f deploy/docker/compose.yml stop
+</code></pre>
+<p>不要用 <code>down -v</code>，它会把数据卷一起删掉，恢复不了。</p>
+<p><strong>备份</strong></p>
+<ul>
+<li>衣橱在手机的浏览器里。定期在“我的 → 备份与导出”里导出，存到手机以外的地方。这一份最重要。</li>
+<li>服务端只有试穿用的照片、生成的图和任务记录。方式一：停掉服务，把 <code>services/api/.data/</code> 整个复制走，不要带上里面的 <code>access-token.txt</code>。方式二：见 <a href="docker-deployment.html#备份与恢复数据卷">Docker 部署手册</a>。</li>
+</ul>
+<p><strong>更新到新版本</strong></p>
+<p>先停掉服务并备份，数据库只会向前升级，退不回旧版本。然后：</p>
+<pre><code class="language-powershell">git pull
+</code></pre>
+<pre><code class="language-powershell">npm run build
+</code></pre>
+<p>方式一重新启动衣序；方式二重新运行 2.5 的命令。手机上的应用会在页面顶部提示“有新版本”，点“刷新”。</p>
+<p>如果这次更新改了 <code>package-lock.json</code>，在构建前先运行 <code>npm ci</code>；改了 <code>services/api/requirements.lock</code>，方式一还要更新后端环境，做法见 <a href="quickstart.html">快速开始</a>。</p>
+<p><strong>换口令</strong></p>
+<p>删掉口令文件，重新生成，再重启服务（方式二用 <code>docker compose -f deploy/docker/compose.yml up -d --force-recreate</code>）。旧口令马上失效，手机上要填新的。</p>
+<h2 id="出问题时">出问题时</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>现象</th><th>多半是</th></tr></thead>
+<tbody>
+<tr><td>启动时提示 <code>No access token found</code></td><td>还没有生成访问口令，做 2.1</td></tr>
+<tr><td>浏览器打开是空白页或 404</td><td>没有先运行 <code>npm run build</code></td></tr>
+<tr><td>启动时提示端口被占用</td><td>8000 被别的程序用了。方式一加 <code>--port 8001</code>，方式二在 <code>.env</code> 里写 <code>YIXU_PORT=8001</code>，第 3 步的地址也跟着改</td></tr>
+<tr><td>Docker 构建报 <code>auth.docker.io</code></td><td><code>deploy/docker/.env</code> 没有写，或者文件名不对（要正好是 <code>.env</code>，不是 <code>.env.txt</code>）</td></tr>
+<tr><td>试穿写着“试穿模型没有启动”</td><td>模型服务的窗口关了，重新做 2.2</td></tr>
+<tr><td>试穿写着“电脑上还没有安装试穿模型”</td><td>启动衣序前没有设 <code>YIXU_LOCAL_MODEL_URL</code>（方式一的 2.3），或者 <code>.env</code> 里少了那两行（方式二的 2.3）</td></tr>
+<tr><td>手机打不开地址</td><td>电脑睡眠了，衣序没有启动，手机上的 Tailscale 没有连上，或者 <code>tailscale serve</code> 被关掉了</td></tr>
+<tr><td>手机提示证书不受信任</td><td>Tailscale 后台没有打开 HTTPS 证书，或者用了 IP 地址而不是 <code>ts.net</code> 的地址</td></tr>
+<tr><td>页面能打开，但提示连不上服务</td><td>“试穿服务”里填的地址和浏览器地址栏里的不一样</td></tr>
+<tr><td>提示错误次数过多、请求过于频繁</td><td>触发了锁定或限速。等 10 分钟，或者重启服务</td></tr>
+</tbody>
+</table></div>
+<p>更多情况见 <a href="deployment.html#8-排障">HTTPS 部署与手机访问</a> 和 <a href="docker-deployment.html#10-故障排查">Docker 部署手册</a>。</p>
+<h2 id="哪些步骤实际跑过">哪些步骤实际跑过</h2>
+<p>2026-12-26 在这台电脑上（Windows 11，Node 24.24.0，Python 3.12.10，Docker Desktop 29.8.0）。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>步骤</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>1 构建</td><td>跑过</td></tr>
+<tr><td>2 方式一：生成口令、启动、健康检查、口令校验</td><td>跑过，用的是临时的口令和数据目录，端口 8011</td></tr>
+<tr><td>2 方式一，加模型：一次真实试穿</td><td>跑过，23 秒出图</td></tr>
+<tr><td>2 方式二：构建镜像、启动、健康检查、口令校验、删掉容器再建后数据还在</td><td>跑过，用的是单独的项目名、临时数据卷和端口 8012</td></tr>
+<tr><td>2 方式二，加模型：容器连电脑上的模型，一次真实试穿</td><td>跑过，22 秒出图</td></tr>
+<tr><td>2 方式二的 2.4：更新基础镜像</td><td><strong>没有跑</strong>。只确认了这台电脑能连上 ghcr.io</td></tr>
+<tr><td>3 Tailscale</td><td><strong>没有跑</strong>，这台电脑没有装 Tailscale</td></tr>
+<tr><td>4 手机上使用、添加到主屏幕</td><td><strong>没有跑</strong>，需要真机</td></tr>
+<tr><td>更新到新版本、换口令</td><td>这次没有跑。Docker 的升级和回滚 2026-11-18 练习过，见 <a href="docker-deployment.html#升级">Docker 部署手册</a></td></tr>
+</tbody>
+</table></div>
+<p>没有跑过的几步，第一次做时请按第 5 节的验收清单逐项确认，哪一步不对，把提示的原文告诉我。口令不要发出来。</p>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/deploy-steps.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

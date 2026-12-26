@@ -31,7 +31,7 @@
 <div class="wrap">
   <main id="doc" class="doc paper">
 <h1 id="待办清单">待办清单</h1>
-<p>更新于 2026-12-25（界面第二次重做；之后检查项目，修好 5 个小问题，做了界面设计的 5 项和当时留下的 3 项，又做了清单里剩下的速度、官网和升级几项，都见第一节末尾）。状态依据 <a href="verification.html">验收记录</a>；每一项的前置条件见 <a href="prerequisites.html">需要申请与准备的事项</a>。</p>
+<p>更新于 2026-12-25（界面第二次重做；之后检查项目，修好 5 个小问题，做了界面设计的 5 项和当时留下的 3 项，又做了清单里剩下的速度、官网和升级几项，都见第一节末尾；2026-12-26 做了一次部署前检查，结论和步骤见 <a href="deploy-prep.html">部署前的准备</a>、<a href="deploy-steps.html">部署步骤</a>）。状态依据 <a href="verification.html">验收记录</a>；每一项的前置条件见 <a href="prerequisites.html">需要申请与准备的事项</a>。</p>
 <p>图例：✅ 已完成　⛔ 被外部条件阻塞（需要你先准备）　🔧 我可以直接做（不依赖外部条件）　📱 需要真机</p>
 <h2 id="一已完成不涉及模型">一、已完成（不涉及模型）</h2>
 <ul>
@@ -150,7 +150,7 @@
 <div class="table-wrap"><table>
 <thead><tr><th>状态</th><th>事项</th><th>说明</th></tr></thead>
 <tbody>
-<tr><td>⛔</td><td>配好 HTTPS（Tailscale 或 Caddy）</td><td>需要你装 Tailscale 并开启 HTTPS 证书，见 <a href="prerequisites.html#p0-手机上用起来pwa">准备清单</a></td></tr>
+<tr><td>⛔</td><td>配好 HTTPS（Tailscale 或 Caddy）</td><td>需要你装 Tailscale 并开启 HTTPS 证书，见 <a href="deploy-prep.html">部署前的准备</a>；服务这一头 2026-12-26 已经按 <a href="deploy-steps.html">部署步骤</a> 实际跑通</td></tr>
 <tr><td>📱</td><td>手机上验证 PWA</td><td>添加到主屏幕、离线打开、持久存储授权、相机/相册，以及左右滑、长按、返回键、两指放大的手感；深色模式下的样子；iPhone 从主屏幕打开时的启动图（白天、晚上各看一次）</td></tr>
 <tr><td>📱</td><td>手机上验证连接与备份</td><td>“我的”里连接试穿服务；导出备份、恢复演练</td></tr>
 </tbody>
@@ -208,6 +208,7 @@
 <tr><td>✅</td><td>标签（编辑、批量加/移除、筛选）与 CSV 导入（预览、逐行校验、去重、撤销、GBK）</td><td>已实现并有测试；见 <a href="verification.html">验收记录</a></td></tr>
 <tr><td>✅</td><td>按标签管理（重命名/合并/删除）</td><td>已实现并有测试（2026-11-22）：“筛选 → 管理标签”，作用于已有的和想买的衣服，原子保存。标签现在显示在衣服的详情里，不再占卡片的位置</td></tr>
 <tr><td>🔧</td><td>搭配图导出分享</td><td>日常使用体验</td></tr>
+<tr><td>✅</td><td>浏览器测试里“删除搭配后撤销”一步在周六、周日会失败</td><td>2026-12-26 发现并改好：测试在日历上找“后天”的安排时没有考虑它会落到下一周，应用本身没有问题。现在按搭配的名字找那一天，不在本周就先翻到下一周</td></tr>
 <tr><td>✅</td><td>备份分块与进度条、可取消、上限提到 1GB</td><td>已实现并有测试；<strong>没有在真实浏览器里测过接近 1GB 的备份</strong>（Node 里测过 300MB：导出约 5 秒、恢复约 5 秒）</td></tr>
 <tr><td>✅</td><td>端到端测试覆盖 AI 试穿、离线打开、长列表</td><td>2026-12-23 已补；安装到手机主屏幕仍需要真机</td></tr>
 <tr><td>🔧</td><td>补全许可清单里剩下的 ❓ 项</td><td>2026-11-22 已核实 SCHP、detectron2/DensePose、diffusers、torchvision 的代码许可；剩下的都在 HuggingFace 上（基座、VAE、安全检查器、各权重），这台机器连不上</td></tr>
@@ -252,7 +253,9 @@
 <tr><td>⛔</td><td>容器内 Node 构建阶段实测</td><td>这台机器连不上 Docker Hub，拉不到 <code>node</code> 镜像；目前只实测了“本机预构建网页 + 容器装后端”的路径</td></tr>
 <tr><td>📱</td><td>Tailscale Serve / Caddy 覆盖文件实测</td><td>需要安装 Tailscale、能拉取 Caddy 镜像，并用真机访问</td></tr>
 <tr><td>🔧</td><td>Linux 主机实测</td><td>只在 Docker Desktop 上练习过，口令文件权限等细节要在 Linux 上确认</td></tr>
-<tr><td>✅</td><td>本地模型接入的 HTTP 白名单设计</td><td>已做（2026-11-19），见 <a href="docker-deployment.html">Docker 部署手册</a></td></tr>
+<tr><td>✅</td><td>本地模型接入的 HTTP 白名单设计</td><td>已做（2026-11-19），见 <a href="docker-deployment.html">Docker 部署手册</a>；2026-12-26 用真的模型实测过容器连电脑上的模型服务</td></tr>
+<tr><td>✅</td><td>用更新后的依赖重新构建镜像</td><td>2026-12-26 已做，镜像里的包和锁文件一致</td></tr>
+<tr><td>🔧</td><td>更新基础镜像</td><td>本机缓存的那一份是 10 个月前下载的，<code>docker pull</code> 还没有跑</td></tr>
 <tr><td>✅</td><td>错误口令锁定的取舍</td><td>已处理（2026-11-19）：正确口令不被陌生人锁定</td></tr>
 <tr><td>✅ / 取舍</td><td>依赖哈希校验、基础镜像按摘要固定</td><td>依赖已逐文件哈希校验；基础镜像仍按标签，没有按摘要固定（取舍，未改）</td></tr>
 </tbody>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>部署前的准备 - 衣序</title>
+  <meta name="description" content="衣序的说明文档：部署前的准备">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="alternate icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#doc">跳到正文</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="../"><picture><source srcset="../assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="../assets/wordmark.svg" alt="衣序，回到首页" width="406" height="212"></picture></a>
+    <nav aria-label="主导航">
+      <a href="../#features">功能</a>
+      <a href="../#privacy">隐私</a>
+      <a href="../#status">开发进度</a>
+      <a href="../#start">开始使用</a>
+      <a href="../manual/">使用手册</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="doc" class="doc paper">
+<h1 id="部署前的准备">部署前的准备</h1>
+<p>这份文档回答两件事：现在能不能部署，动手之前要准备什么。准备好以后按 <a href="deploy-steps.html">部署步骤</a> 做。</p>
+<p>它只讲“把衣序跑在自己的电脑上，给自己的手机用”。安卓安装包、云端试穿、商店联盟这些别的目标，见 <a href="prerequisites.html">需要申请与准备的事项</a>。</p>
+<h2 id="结论2026-12-26-检查">结论（2026-12-26 检查）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>目标</th><th>能不能</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>在这台电脑上运行，用电脑的浏览器打开</td><td>可以</td><td>两种启动方式都实际跑过</td></tr>
+<tr><td>本机 AI 试穿（用这台电脑的显卡）</td><td>可以</td><td>实际生成过，一张约 22 秒；只能试上装、下装和连衣裙</td></tr>
+<tr><td>手机通过 HTTPS 使用，装到主屏幕</td><td>差 Tailscale</td><td>要你先装 Tailscale。这一段没有在这台电脑上跑过，第一次做时按部署步骤里的验收清单逐项确认</td></tr>
+<tr><td>放到公网，给不认识的人注册使用</td><td>不可以</td><td>没有做过独立的安全审查，也没有在公网环境里验证，见<a href="#为什么现在不能放到公网">最后一节</a></td></tr>
+</tbody>
+</table></div>
+<p><strong>家里自用可以部署。</strong></p>
+<h2 id="这台电脑上已经有的">这台电脑上已经有的</h2>
+<p>2026-12-26 逐项看过，不用再装。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>需要的东西</th><th>现状</th></tr></thead>
+<tbody>
+<tr><td>代码</td><td>分支 <code>redesign-and-cutout-tryon</code>，没有未提交的改动，已推送。比 <code>master</code> 多 7 个提交，还没有合并</td></tr>
+<tr><td>Node.js、npm</td><td>24.24.0、11.21.3，依赖已装好</td></tr>
+<tr><td>Python</td><td>3.12.10，后端环境 <code>services/api/.venv</code> 已装好</td></tr>
+<tr><td>试穿模型</td><td>环境和权重都在 <code>services/local-models/fashn-vton/</code>，显卡是 RTX 5070 Ti（16 GB）</td></tr>
+<tr><td>Docker Desktop</td><td>29.8.0（Compose v5.5.1）已安装。平时没有运行，也没有设成登录时启动</td></tr>
+<tr><td>磁盘</td><td>D 盘剩 373 GB</td></tr>
+<tr><td>Tailscale、Caddy</td><td><strong>都没有安装</strong></td></tr>
+</tbody>
+</table></div>
+<h2 id="检查结果">检查结果</h2>
+<p>都是在当前这份代码上跑的，用的是模型作者自带的示例照片和项目里的示意图，没有用到你的照片。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>类型检查、代码检查</td><td>通过</td></tr>
+<tr><td>前端测试</td><td>506 项通过</td></tr>
+<tr><td>后端测试</td><td>462 项通过</td></tr>
+<tr><td>生产构建（<code>npm run build</code>）</td><td>通过</td></tr>
+<tr><td>浏览器端到端测试</td><td>171 步通过，另有 7 步要显卡和模型的没有跑。第一遍有 1 步没过（“删除搭配后撤销”），原因在测试自己：它在周六和周日会点错日历上的那一天，检查这天正好是周六。应用的功能没有问题，测试当天改好，整套重跑全部通过</td></tr>
+<tr><td>方式一：直接运行</td><td>按部署步骤里的命令启动。健康检查正常，没有口令或口令不对都返回 401，只监听本机，网页应用和管理后台都能打开</td></tr>
+<tr><td>方式一，加本机模型</td><td>模型 7 秒加载好，一次真实试穿 23 秒出图（576×864）</td></tr>
+<tr><td>方式二：Docker</td><td>用现在的代码和依赖重新构建了镜像。两个容器都是 healthy；非 root、只读文件系统、端口只在本机；口令不在环境变量和日志里；删掉容器再建，数据还在</td></tr>
+<tr><td>方式二，加本机模型</td><td>容器连上了电脑上的模型，一次真实试穿 22 秒出图。<strong>这条路以前只检查过配置，这次是第一次真的跑通</strong></td></tr>
+<tr><td>依赖的安全公告</td><td>npm 0 条；Python 78 个包里只有 pillow 有一条，见<a href="#已知的问题和限制">已知的问题和限制</a></td></tr>
+</tbody>
+</table></div>
+<p>测试用的容器、数据和镜像都已经删掉，原有的镜像没有动。</p>
+<h2 id="需要你准备的">需要你准备的</h2>
+<h3 id="必须有要在手机上用">必须有（要在手机上用）</h3>
+<ol>
+<li><strong>Tailscale 账号。</strong> 用已有的 Google、Microsoft 或 GitHub 账号登录就行，不用另外注册。</li>
+<li><strong>电脑和手机都装上 Tailscale，登录同一个账号。</strong>
+这台电脑打不开 tailscale.com 的首页（超时），安装包的地址能打开：<a href="https://pkgs.tailscale.com/stable/">https://pkgs.tailscale.com/stable/</a>。那一页有 Windows 的安装程序，也有安卓的安装包；手机也可以直接在应用商店里搜 Tailscale。</li>
+<li><strong>在 Tailscale 管理后台的 DNS 页面，先打开 MagicDNS，再打开 HTTPS 证书。</strong> 后台地址是 <a href="https://login.tailscale.com/admin/dns">https://login.tailscale.com/admin/dns</a>，这台电脑能打开。</li>
+<li><strong>一台手机。</strong> 安卓用 Chrome，苹果用 Safari，都更新到最新版。</li>
+<li><strong>电脑开着，不睡眠。</strong> 服务跑在电脑上，电脑睡眠或关机时手机上不能试穿，衣橱本身离线也能打开。到 Windows 的“设置 → 系统 → 电源”里，把接通电源时的睡眠设成“从不”。</li>
+<li><strong>想好怎么把访问口令放到手机上。</strong> 口令是 43 个字符的随机串，部署时生成在电脑的一个文件里。应用不保存它，手机上每次关掉应用再打开都要重新填，所以建议存进手机自带的密码管理器，用的时候粘贴。<strong>不要通过聊天软件、网盘或截图传。</strong></li>
+</ol>
+<h3 id="建议有">建议有</h3>
+<ul>
+<li><strong>磁盘加密。</strong> 服务端的数据（试穿用的照片、生成的图、数据库）在磁盘上是明文。给系统盘和项目所在的盘打开 BitLocker，Windows 11 专业版自带。</li>
+<li><strong>一组试穿用的照片。</strong> 本人或者已经明确同意的人的全身正面照，再加几件衣服的平铺照或挂拍照。到现在为止，人像只用过模型作者自带的示例照片，画质行不行要用你自己的照片看过才知道。</li>
+<li><strong>放备份的地方。</strong> 衣橱保存在手机的浏览器里，不在电脑上，换手机或清浏览器数据都会丢。定期在“我的 → 备份与导出”里导出加密备份，存到手机以外的地方。</li>
+</ul>
+<h3 id="只有用-docker-运行才需要">只有用 Docker 运行才需要</h3>
+<ul>
+<li>打开 Docker Desktop，在它的设置里勾上登录 Windows 时启动。不勾的话，电脑重启以后服务不会自己起来。</li>
+<li>这台电脑连不上 Docker Hub，要在 <code>deploy/docker/.env</code> 里换一个能连上的基础镜像，写法在部署步骤里。本机已有的那个基础镜像是 10 个月前下载的，部署前先更新一次，命令也在部署步骤里。</li>
+</ul>
+<h2 id="先决定三件事">先决定三件事</h2>
+<p><strong>1. 用哪种方式运行。</strong> 两种都实际跑过，选一种。</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>方式一：直接运行</th><th>方式二：Docker</th></tr></thead>
+<tbody>
+<tr><td>怎么启动</td><td>开一个终端窗口，一条命令</td><td>Docker Desktop 里的两个容器</td></tr>
+<tr><td>电脑重启以后</td><td>要手动再启动</td><td>Docker Desktop 启动后自己恢复</td></tr>
+<tr><td>关掉终端窗口</td><td>服务就停了</td><td>不受影响</td></tr>
+<tr><td>隔离</td><td>用你的 Windows 账号直接运行</td><td>非 root、只读文件系统，限制内存和 CPU</td></tr>
+<tr><td>额外占用</td><td>没有</td><td>Docker Desktop 自己要占内存</td></tr>
+<tr><td>服务端数据在哪</td><td><code>services/api/.data/</code></td><td>Docker 的数据卷 <code>yixu_yixu-data</code></td></tr>
+</tbody>
+</table></div>
+<p>第一次部署建议用方式一，步骤少，出了问题容易看。想让它长期开着、重启后自己恢复，再换方式二。两种方式的数据不通用，换的时候服务端的试穿记录不会跟过去；衣橱在手机里，不受影响。</p>
+<p><strong>2. 要不要本机 AI 试穿。</strong> 要的话多开一个终端窗口跑模型服务，加载后占大约 4 GB 显存，打游戏或跑别的模型时可以先关掉。不开也能部署，试穿入口会写明“不可用”，衣橱、搭配和日历照常用。</p>
+<p><strong>3. 谁来用。</strong> 只有加入你的 Tailscale 网络的设备能打开。家人要用，让他们的手机登录同一个 Tailscale 账号，或者在 Tailscale 后台邀请他们。所有人共用一个访问口令，服务端不区分谁是谁。</p>
+<h2 id="已知的问题和限制">已知的问题和限制</h2>
+<p>部署前知道就行，都不妨碍家里自用。</p>
+<ul>
+<li><strong>访问口令关掉页面就要重填。</strong> 应用只把它放在内存里。</li>
+<li><strong>AI 试穿的范围。</strong> 只能试上装、下装和连衣裙，外套、鞋、帽子和包不行。模型权重来自魔搭上的副本，和作者在 HuggingFace 上公布的校验值还没有对过，因为这台电脑连不上 HuggingFace。</li>
+<li><strong>pillow 13.0.0 有一条安全公告</strong>（GHSA-rr9w-vmjp-9cg9：用 <code>ImageMath</code> 做除法时可能让进程崩溃）。上游还没有发布修好的版本，项目的代码里没有用到 <code>ImageMath</code>。GitHub 上自动检查里的“依赖”一步会因为它报错，直到上游发布新版本。</li>
+<li><strong>没有开机自启。</strong> 方式一和模型服务都要手动启动。方式二的两个容器会自己恢复，模型服务仍然要手动启动。</li>
+<li><strong>限速和错误口令锁定按来源地址算。</strong> 经过 Tailscale 以后，服务看到的来源都是本机，全家共用一个计数。带着正确口令的请求不受锁定影响。</li>
+<li><strong>代码还在分支上。</strong> 从这个文件夹直接部署没有问题。以后在别的电脑上拉代码，要拉这个分支，或者先把它合并到 <code>master</code>。</li>
+</ul>
+<h2 id="为什么现在不能放到公网">为什么现在不能放到公网</h2>
+<p>账号、管理后台、云存储和在线支付的代码都有，默认关着。下面这些还没有做，开放给不认识的人之前都要补上：</p>
+<ul>
+<li>没有独立的安全审查，也没有在公网环境里跑过。</li>
+<li>在线支付只对着项目自己写的假 Stripe 测过，云存储只对着假的 S3 服务测过。</li>
+<li>没有邮件找回密码，只有管理员发的一次性重置码。</li>
+<li>限速和锁定记在单个进程的内存里，用的人多了要重做。</li>
+<li>用户协议、隐私政策和备案这些合规的事要你自己办。</li>
+</ul>
+<p>细节见 <a href="prerequisites.html#p4-公网开放目前不建议">需要申请与准备的事项</a> 的“公网开放”一节。</p>
+<h2 id="准备好以后">准备好以后</h2>
+<p>按 <a href="deploy-steps.html">部署步骤</a> 做。更细的参数、运维命令和排障，见 <a href="deployment.html">HTTPS 部署与手机访问</a> 和 <a href="docker-deployment.html">Docker 部署手册</a>。</p>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>这一页由仓库里的 <code>docs/deploy-prep.md</code> 生成。</p>
+    <ul class="links"><li><a href="../">回到首页</a></li><li><a href="./">全部文档</a></li><li><a href="#doc">回到顶部</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

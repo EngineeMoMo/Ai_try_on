@@ -56,7 +56,7 @@
 <li>在 Tailscale 管理后台的 DNS 页面，先启用 <strong>MagicDNS</strong>，再启用 <strong>HTTPS 证书</strong>。</li>
 <li>电脑上能运行本项目：<code>npm ci</code>、<code>npm run build</code>，以及后端环境（见 <a href="quickstart.html">快速开始</a>）。</li>
 </ol>
-<p><strong>之后的步骤</strong>（全部在 <a href="deployment.html">部署指南</a>）：<code>python tools/create-access-token.py</code> → <code>python tools/start-server.py</code> → <code>tailscale serve --bg --https=443 http://127.0.0.1:8000</code> → 手机打开显示的地址 → 在“我的 → 试穿服务”里连接 → 添加到主屏幕。</p>
+<p><strong>之后的步骤</strong>（一步一步的做法在 <a href="deploy-steps.html">部署步骤</a>，细节在 <a href="deployment.html">部署指南</a>）：<code>python tools/create-access-token.py</code> → <code>python tools/start-server.py</code> → <code>tailscale serve --bg --https=443 http://127.0.0.1:8000</code> → 手机打开显示的地址 → 在“我的 → 试穿服务”里连接 → 添加到主屏幕。</p>
 <p><strong>注意</strong></p>
 <ul>
 <li>只用 <code>serve</code>，不要用 <code>funnel</code>（会公开到公网）。</li>

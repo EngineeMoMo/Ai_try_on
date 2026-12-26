@@ -1,5 +1,7 @@
 # HTTPS 部署与手机访问
 
+> 第一次部署，先看 [部署前的准备](deploy-prep.md)，再照着 [部署步骤](deploy-steps.md) 做。本文是细节：参数、运维命令和排障。
+>
 > 用 Docker 部署（接口、网页应用、任务进程、数据卷、安全选项）见 [Docker 部署手册](docker-deployment.md)。本文讲不用 Docker、直接在本机运行时的做法，HTTPS 部分两者通用。
 
 手机要用到私有服务时，必须通过**受信任的 HTTPS**：
