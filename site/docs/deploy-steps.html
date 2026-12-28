@@ -36,6 +36,7 @@
 <li>命令都在 PowerShell 里运行，位置是项目根目录 <code>D:\ccfile\AI_try_on</code>。</li>
 <li>第 2 步有两种方式，选一种，区别见 <a href="deploy-prep.html#先决定三件事">部署前的准备</a>。</li>
 <li>第 1、2 步在这台电脑上实际跑过（2026-12-26）。第 3、4 步需要 Tailscale 和手机，<strong>没有跑过</strong>，命令来自 Tailscale 的官方文档。哪些跑过、哪些没有，见<a href="#哪些步骤实际跑过">最后一节</a>。</li>
+<li>第 6 步是可选的：开通按张收费的云端试穿（FASHN）。不做也能用。</li>
 </ul>
 <h2 id="1-构建网页应用">1. 构建网页应用</h2>
 <pre><code class="language-powershell">npm run build
@@ -137,6 +138,55 @@ YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal
 <li><input disabled="" type="checkbox"> 故意填错口令十次，之后提示错误次数过多；等 10 分钟或重启服务后恢复</li>
 <li><input disabled="" type="checkbox"> 导出一次加密备份，再恢复一次，确认能恢复</li>
 </ul>
+<h2 id="6-开通云端试穿fashn可选">6. 开通云端试穿（FASHN，可选）</h2>
+<p>不做这一节也能用。本机模型已经能试穿，云端是备选，默认关着，开了才会花钱。先知道四件事：</p>
+<ul>
+<li><strong>从来没有用真实的账号和付费请求跑过。</strong> 代码只用模拟的请求测过。这次验证到“密钥和额度生效、能估价”为止，用的是假密钥，见<a href="#哪些步骤实际跑过">最后一节</a>。第一次真的用，照 6.5 做，额度设小。</li>
+<li><strong>图片会发给境外的第三方。</strong> FASHN 怎么保存你的照片、保存多久、用不用来训练、能不能删，要你自己到它的网站读过条款再决定，这几页我没有读到。</li>
+<li><strong>每张 1 credit，额度是所有人合计的。</strong> 额度用完就不能再提交，不会自动充值。</li>
+<li><strong>本机模型失败不会自动换成云端。</strong> 用哪个由你在页面上选。云端一次只能试一件。</li>
+</ul>
+<h3 id="61-准备密钥和额度">6.1 准备密钥和额度</h3>
+<ol>
+<li>在 FASHN 注册，买少量 credit，在它的后台生成 API Key。</li>
+<li>把 Key 存成一个文件，两种方式都用它：</li>
+</ol>
+<pre><code class="language-powershell">notepad deploy\docker\secrets\fashn-api-key.txt
+</code></pre>
+<p>记事本问要不要新建文件，选“是”，把 Key 粘贴进去，只有这一行，保存。这个文件夹不进版本库。换了电脑、还没有这个文件夹时，先新建它。<strong>Key 不要发到聊天里，不要截图。</strong></p>
+<ol start="3">
+<li>定一个额度，是个整数，比如 5，意思是最多生成 5 张。</li>
+</ol>
+<h3 id="62-方式一直接运行">6.2 方式一：直接运行</h3>
+<p>在启动衣序的那个窗口里，运行 2.3 的启动命令之前，多设两项：</p>
+<pre><code class="language-powershell">$env:FASHN_API_KEY_FILE = (Resolve-Path deploy\docker\secrets\fashn-api-key.txt).Path
+</code></pre>
+<pre><code class="language-powershell">$env:YIXU_CLOUD_CREDIT_LIMIT = &quot;5&quot;
+</code></pre>
+<p>然后照 2.3 启动。这两项只在当前窗口里有效，每次新开窗口启动都要再设一遍。</p>
+<h3 id="63-方式二docker">6.3 方式二：Docker</h3>
+<p>在 <code>deploy/docker/.env</code> 里加一行额度：</p>
+<pre><code>YIXU_CLOUD_CREDIT_LIMIT=5
+</code></pre>
+<p>启动时多带一个文件：</p>
+<pre><code class="language-powershell">docker compose -f deploy/docker/compose.yml -f deploy/docker/compose.fashn.yml up -d --build
+</code></pre>
+<p>以后每次运行 <code>up</code>（更新、换口令）都要带上这两个 <code>-f</code>。少带了后面那个，容器会被重建成没有 FASHN 的样子，数据不受影响，带上再运行一次就回来了。</p>
+<h3 id="64-确认生效">6.4 确认生效</h3>
+<p>打开衣序，连上试穿服务，进“AI 试穿”，在“试穿服务”里选“FASHN 照片试穿（可选）”。下面出现价格说明“每张 1 credit，实际价格以服务商的账单为准。”和第二个勾选框“同意把这次的图片发送给 FASHN 照片试穿（可选），并了解它的保留政策”，“生成试穿照片”可以按，就是生效了。</p>
+<p>提示“还没有填写 FASHN 的密钥，或者额度是 0。”，“生成试穿照片”按不了，说明没有生效：密钥文件是空的或者位置不对，或者额度没有设、设成了 0。</p>
+<p>这里只能看出密钥文件读到了、额度大于 0，<strong>看不出密钥对不对</strong>。密钥填错了，要到 6.5 真的提交一次才会知道。</p>
+<h3 id="65-第一次真的使用">6.5 第一次真的使用</h3>
+<p>这一步要花钱，只能你来做。</p>
+<ol>
+<li>额度先设成 2 或 3。</li>
+<li>选一张本人或已经同意的人的照片，选一件上装，“试穿服务”选 FASHN，两个勾选框都勾上，点“生成试穿照片”。</li>
+<li>出图以后，到 FASHN 的后台看这一次扣了多少，应该正好是 1 credit。</li>
+<li>任务如果停在“提交结果待核对”，<strong>不要再点一次生成</strong>。这表示不确定对方收没收到，先到 FASHN 的后台看有没有这一次的记录和扣费。</li>
+</ol>
+<p>完整的联调清单（故意失败一次看扣不扣费、断网一次看会不会重复扣费）见 <a href="commercial-api-integration.html#7-测试">接入商业试穿 API</a>。做完把结果告诉我，哪一步和上面写的不一样，就说明代码或文档要改。</p>
+<h3 id="66-关掉">6.6 关掉</h3>
+<p>方式一：不设 6.2 的两项，重新启动。方式二：把 <code>.env</code> 里的额度改成 0 或者删掉那一行，启动命令不带 <code>compose.fashn.yml</code>。不再用的话，把密钥文件删掉，并在 FASHN 的后台作废这个 Key。</p>
 <h2 id="日常使用">日常使用</h2>
 <p><strong>每次开机后</strong></p>
 <ul>
@@ -185,7 +235,7 @@ YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal
 </table></div>
 <p>更多情况见 <a href="deployment.html#8-排障">HTTPS 部署与手机访问</a> 和 <a href="docker-deployment.html#10-故障排查">Docker 部署手册</a>。</p>
 <h2 id="哪些步骤实际跑过">哪些步骤实际跑过</h2>
-<p>2026-12-26 在这台电脑上（Windows 11，Node 24.24.0，Python 3.12.10，Docker Desktop 29.8.0）。</p>
+<p>在这台电脑上（Windows 11，Node 24.24.0，Python 3.12.10，Docker Desktop 29.8.0）。没有写日期的是 2026-12-26 跑的。</p>
 <div class="table-wrap"><table>
 <thead><tr><th>步骤</th><th>状态</th></tr></thead>
 <tbody>
@@ -197,6 +247,9 @@ YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal
 <tr><td>2 方式二的 2.4：更新基础镜像</td><td><strong>没有跑</strong>。只确认了这台电脑能连上 ghcr.io</td></tr>
 <tr><td>3 Tailscale</td><td><strong>没有跑</strong>，这台电脑没有装 Tailscale</td></tr>
 <tr><td>4 手机上使用、添加到主屏幕</td><td><strong>没有跑</strong>，需要真机</td></tr>
+<tr><td>6 开通 FASHN：密钥文件和额度生效，照片试穿变成可用，估价 1 credit，没有同意云处理的提交被拒绝，额度是 0 时不可用</td><td>2026-12-28 跑过，两种方式各一次，用的是<strong>假密钥</strong>，没有向 FASHN 发任何请求。密钥文件故意存成带 BOM 的格式，也能读对</td></tr>
+<tr><td>6.4 页面上选 FASHN 以后的样子</td><td>2026-12-28 在浏览器里看过，额度 5 和额度 0 各一次，用的是假密钥，页面没有向衣序以外的地址发请求。页面是把“试穿服务”预先设成 FASHN 打开的，<strong>没有用手在选择器里点选</strong></td></tr>
+<tr><td>6.5 真实的 FASHN 请求、扣费、对账</td><td><strong>没有跑</strong>，要真实的账号和付费</td></tr>
 <tr><td>更新到新版本、换口令</td><td>这次没有跑。Docker 的升级和回滚 2026-11-18 练习过，见 <a href="docker-deployment.html#升级">Docker 部署手册</a></td></tr>
 </tbody>
 </table></div>

@@ -31,7 +31,7 @@
 <div class="wrap">
   <main id="doc" class="doc paper">
 <h1 id="待办清单">待办清单</h1>
-<p>更新于 2026-12-25（界面第二次重做；之后检查项目，修好 5 个小问题，做了界面设计的 5 项和当时留下的 3 项，又做了清单里剩下的速度、官网和升级几项，都见第一节末尾；2026-12-26 做了一次部署前检查，结论和步骤见 <a href="deploy-prep.html">部署前的准备</a>、<a href="deploy-steps.html">部署步骤</a>）。状态依据 <a href="verification.html">验收记录</a>；每一项的前置条件见 <a href="prerequisites.html">需要申请与准备的事项</a>。</p>
+<p>更新于 2026-12-25（界面第二次重做；之后检查项目，修好 5 个小问题，做了界面设计的 5 项和当时留下的 3 项，又做了清单里剩下的速度、官网和升级几项，都见第一节末尾；2026-12-26 做了一次部署前检查，结论和步骤见 <a href="deploy-prep.html">部署前的准备</a>、<a href="deploy-steps.html">部署步骤</a>；2026-12-28 在部署步骤里补了开通云端试穿（FASHN）的一节）。状态依据 <a href="verification.html">验收记录</a>；每一项的前置条件见 <a href="prerequisites.html">需要申请与准备的事项</a>。</p>
 <p>图例：✅ 已完成　⛔ 被外部条件阻塞（需要你先准备）　🔧 我可以直接做（不依赖外部条件）　📱 需要真机</p>
 <h2 id="一已完成不涉及模型">一、已完成（不涉及模型）</h2>
 <ul>
@@ -180,14 +180,14 @@
 <tr><td>🔧</td><td>本地模型服务的开机自启和进程守护；应用里“AI 试穿”入口的体验打磨</td><td>画质验证通过后再做</td></tr>
 <tr><td>✅</td><td>商业 API 接入文档与框架</td><td>已完成，见 <a href="commercial-api-integration.html">接入商业试穿API</a>：服务商注册表（每家厂商独立额度和账本）、安全下载结果图的工具、可复制的适配器模板（有测试）。<strong>除 FASHN 外没有写任何厂商的实际接入</strong>，FASHN 也只有模拟传输的测试</td></tr>
 <tr><td>⛔</td><td>阿里云百炼 AI 试衣适配</td><td>需要你开通账号并给一个小额度的密钥，以及先对着官方文档确认两件事：接口细节，以及“图片必须是公网地址”怎么处理（文档第 5 节）</td></tr>
-<tr><td>⛔</td><td>用真实 FASHN 账号联调并对账</td><td>需要你的账号、API Key 和小额预算；联调清单见文档第 7 节</td></tr>
+<tr><td>⛔</td><td>用真实 FASHN 账号联调并对账</td><td>需要你的账号、API Key 和小额预算。开通的做法见 <a href="deploy-steps.html#6-开通云端试穿fashn可选">部署步骤</a>（2026-12-28 用假密钥验证过密钥文件和额度生效，两种部署方式各一次）；联调清单见文档第 7 节</td></tr>
 <tr><td>⛔</td><td>能访问官方 HuggingFace 权重入口</td><td>目前连接超时；不使用来源不明的镜像。权重是否还在也无法确认</td></tr>
 <tr><td>⛔</td><td>审查并锁定 CatVTON 官方源码提交</td><td><strong>做不了</strong>：官方源码已不在原地址（见上）。其余组件的代码许可已核实，见 <a href="licenses.html">许可清单</a></td></tr>
 <tr><td>✅</td><td>为 5070 Ti 搭独立环境（CUDA 12.8 的新版 PyTorch）</td><td>已做：<code>services/local-models/fashn-vton/.venv</code>，PyTorch 2.9.1+cu128，已确认支持 <code>sm_120</code></td></tr>
 <tr><td>✅</td><td>下载照片所需权重</td><td>已从魔搭下载 FASHN VTON v1.5 的三个组件（约 2.5 GB），大小和 SHA256 已核对魔搭清单；<strong>与作者在 HuggingFace 上的哈希对照还没做</strong>（连不上）</td></tr>
 <tr><td>✅</td><td>接入本项目 <code>/health</code> <code>/photo</code> 接口</td><td>FASHN VTON 无需 mask；服务和端到端任务已通过（<code>services/local-models/fashn-vton/</code>）</td></tr>
 <tr><td>📱</td><td>人工检查输出</td><td>人物、衣物颜色/图案/轮廓、肢体、非目标区域；你需要提供获得同意的测试照片</td></tr>
-<tr><td>⛔</td><td>云照片（FASHN）真实验收</td><td>需要账号、API Key、小额预算；先确认价格、境外处理与数据保留政策</td></tr>
+<tr><td>⛔</td><td>云照片（FASHN）真实验收</td><td>需要账号、API Key、小额预算；先确认价格、境外处理与数据保留政策。做法见 <a href="deploy-steps.html#6-开通云端试穿fashn可选">部署步骤</a> 的 6.5</td></tr>
 <tr><td>✅</td><td>AI 试穿改用抠好的图</td><td>2026-12-24 已做，真实手机照片的前后对比见 <a href="tryon-options.html">调研文档</a></td></tr>
 <tr><td>🔧</td><td>App 版也能抠图</td><td>现在 App 版的 AI 试穿发送原照片，请用背景干净的照片；要等有真机环境再做</td></tr>
 <tr><td>🔧</td><td>浅色衣服放在浅色背景上，抠得更准</td><td>现在会提示“边缘可能不准”，要手动点一两下。想再进一步，需要引入抠图模型</td></tr>

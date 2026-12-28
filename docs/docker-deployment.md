@@ -26,6 +26,8 @@
 | **（2026-11-19）** 在线支付与重置码：`compose.stripe.yml` 的密钥文件进入容器；Webhook 错误签名返回 400、正确签名返回 200；重置码单次可用；密钥和重置码不出现在日志里 | ✅ 已实测（用假密钥，**没有联系 Stripe**） |
 | **（2026-12-26）** 用当前的代码和 2026-12-25 更新过的依赖重新构建镜像（“预构建网页”路径），镜像里的 19 个包和 `requirements.docker.txt` 逐个一致；api 与 worker healthy；非 root、只读、端口只在回环；口令不在环境变量和日志里；`down` 再 `up` 后数据仍在 | ✅ 已实测（单独的项目名和临时数据卷，测完已删除） |
 | **（2026-12-26）** 容器经 `host.docker.internal` 连接宿主机上的模型服务（模型只监听 `127.0.0.1:9000`），完成一次真实照片试穿，22 秒出图 | ✅ 已实测（Docker Desktop；Linux 主机未测） |
+| **（2026-12-28）** 云端试穿的密钥：`compose.fashn.yml` 的密钥文件进入 api 和 worker 两个容器，环境变量里只有文件的路径；额度大于 0 时照片试穿显示可用、能估价，额度是 0 时不可用；没有同意云处理的提交被拒绝；密钥不在 `docker inspect`、日志和镜像层里 | ✅ 已实测（用假密钥，**没有联系 FASHN**） |
+| 对真实 FASHN 提交、扣费、对账 | ❌ **未实测**：需要你的 FASHN 账号和小额预算 |
 | 对真实 Stripe（含测试模式）下单、付款、收 Webhook | ❌ **未实测**：需要你的 Stripe 账号和公网 https 地址 |
 | 对真实 S3 兼容服务（云厂商或 MinIO）读写 | ❌ **未实测**：拉不到 MinIO 镜像；只有 AWS 官方签名向量、botocore 交叉核对、和会校验签名的假服务测试 |
 | 构建里的 Node 阶段（在容器里构建网页应用） | ❌ **未实测**：这台机器连不上 Docker Hub，拉不到 `node` 镜像 |
@@ -59,6 +61,7 @@
 | `deploy/docker/Dockerfile` | 多阶段构建：网页应用 → 后端依赖 → 运行镜像 |
 | `deploy/docker/compose.yml` | api 与 worker、数据卷、口令 secret、安全选项、环境变量 |
 | `deploy/docker/compose.caddy.yml`、`Caddyfile.compose` | 可选：Caddy 反向代理（未实测） |
+| `deploy/docker/compose.fashn.yml` | 可选：把 FASHN 云端试穿的密钥文件交给两个容器，用法见 [部署步骤](deploy-steps.md#6-开通云端试穿fashn可选) |
 | `.dockerignore` | 不把口令、测试、数据库、`node_modules` 等放进构建上下文 |
 | `deploy/docker/secrets/access-token.txt` | 访问口令（自己创建，已被 `.gitignore` 排除，**不要提交、不要发给别人**） |
 | `deploy/docker/.env` | 可选：覆盖默认配置（同样被 `.gitignore` 排除） |
@@ -182,7 +185,7 @@ YIXU_SITE_ADDRESS=https://192.168.1.50 docker compose -f deploy/docker/compose.y
 | `YIXU_LOCKOUT_EXEMPTS_VALID_TOKEN` | `1` | 设为 `0`：锁定期间连正确口令也拒绝（旧行为） |
 | `YIXU_LOCAL_MODEL_URL` / `YIXU_LOCAL_MODEL_HTTP_HOSTS` | 空 | 本地模型地址，及允许明文 http 的精确主机名（如 `host.docker.internal`） |
 | `YIXU_TRUST_PROXY` | `0` | 只在前面有你自己的反向代理（Caddy）时设为 `1`，见 9 |
-| `YIXU_CLOUD_CREDIT_LIMIT` | `0` | FASHN 云端试穿额度（credit）；默认关闭 |
+| `YIXU_CLOUD_CREDIT_LIMIT` | `0` | FASHN 云端试穿额度（credit）；默认关闭。开通见 [部署步骤](deploy-steps.md#6-开通云端试穿fashn可选) |
 | `YIXU_BUDGET_<服务商编号>` | 未设置即 `0` | 其他付费服务商的额度，用它自己的计费单位；编号大写、`-` 换成 `_`。见 [接入商业试穿API](commercial-api-integration.md) |
 | `YIXU_KEY_<服务商编号>` / `YIXU_KEY_<服务商编号>_FILE` | — | 其他付费服务商的密钥，优先用 `_FILE`（Docker secret），不要写成明文环境变量 |
 | `YIXU_MEM_LIMIT` / `YIXU_CPUS` | `1g` / `2` | 每个容器的资源上限 |
@@ -196,7 +199,9 @@ Stripe 密钥通过 `compose.stripe.yml` 叠加文件提供（`secrets/stripe-se
 
 S3 访问密钥通过 `compose.s3.yml` 叠加文件以 Docker secret 提供（`secrets/s3-access-key-id.txt`、`secrets/s3-secret-access-key.txt`，容器内对应 `YIXU_S3_ACCESS_KEY_ID_FILE` / `YIXU_S3_SECRET_ACCESS_KEY_FILE`），后台和数据库里都不存密钥。
 
-云端密钥（`FASHN_API_KEY`）、本地模型口令也支持 `*_FILE` 形式（例如 `FASHN_API_KEY_FILE`），可以用 Docker secret 提供，不要写成明文环境变量，否则 `docker inspect` 能看到。本机模型只监听回环地址时不需要口令。
+FASHN 云端试穿的密钥通过 `compose.fashn.yml` 叠加文件以 Docker secret 提供（`secrets/fashn-api-key.txt`，容器内对应 `FASHN_API_KEY_FILE`），api 和 worker 都要有：api 用它判断云端试穿可不可用，worker 用它提交。额度写在 `.env` 的 `YIXU_CLOUD_CREDIT_LIMIT`。一步一步的做法见 [部署步骤](deploy-steps.md#6-开通云端试穿fashn可选)。
+
+本地模型口令也支持 `*_FILE` 形式。这些密钥都不要写成明文环境变量，否则 `docker inspect` 能看到。本机模型只监听回环地址时不需要口令。
 
 ## 8. 日常运维
 

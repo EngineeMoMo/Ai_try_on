@@ -279,6 +279,19 @@ def test_secrets_can_come_from_files(monkeypatch, tmp_path):
         Settings.from_env()
 
 
+def test_a_secret_file_saved_with_a_byte_order_mark_gives_the_same_secret(monkeypatch, tmp_path):
+    # Notepad's "UTF-8 with BOM" and Windows PowerShell's Set-Content -Encoding UTF8 both write the mark.
+    key_file = tmp_path / 'fashn'
+    key_file.write_bytes(b'\xef\xbb\xbf' + b'fashn-secret-from-notepad\r\n')
+    monkeypatch.setenv('YIXU_DATA_DIR', str(tmp_path / 'data'))
+    monkeypatch.setenv('YIXU_ACCESS_TOKEN', 'token-for-this-test-0123456789abcdef')
+    monkeypatch.delenv('FASHN_API_KEY', raising=False)
+    monkeypatch.setenv('FASHN_API_KEY_FILE', str(key_file))
+    key = Settings.from_env().fashn_key
+    assert key == 'fashn-secret-from-notepad'
+    ('Bearer ' + key).encode('ascii')  # It can go into a request header.
+
+
 def test_database_contention_returns_503_not_an_anonymous_500(tmp_path, monkeypatch):
     import sqlite3
     from app.database import Database

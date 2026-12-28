@@ -27,7 +27,9 @@ def _secret(name: str, file_name: str | None = None) -> str:
         path = Path(path_value).resolve()
         if path.stat().st_size > 4096:
             raise ValueError(f'The file for {name} is too large.')
-        value = path.read_text(encoding='utf-8').strip()
+        # utf-8-sig: Windows editors may save "UTF-8 with BOM". The mark is not white space, so strip() leaves it, and a key that
+        # starts with it cannot go into a request header: the first paid job would end as "result unknown" with nothing sent.
+        value = path.read_text(encoding='utf-8-sig').strip()
     return value
 
 

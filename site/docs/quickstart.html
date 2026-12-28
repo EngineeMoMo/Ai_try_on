@@ -67,7 +67,7 @@
 <h2 id="4-真实ai接入">4. 真实AI接入</h2>
 <ul>
 <li>本地：完成 <a href="local-ai.html">本地模型说明</a> 中的实际部署与样本验证，再设 <code>YIXU_LOCAL_MODEL_URL</code>；模型服务使用本项目已定义协议。</li>
-<li>可选云照片：服务端设置 <code>FASHN_API_KEY</code> 和 <code>YIXU_CLOUD_CREDIT_LIMIT</code>。默认额度0；启用前确认真实价格、境外处理与数据保留政策。当前只是适配代码与协议测试通过，未做付费验收。</li>
+<li>可选云照片：把 FASHN 的密钥存成服务端的一个文件，设置 <code>FASHN_API_KEY_FILE</code> 和 <code>YIXU_CLOUD_CREDIT_LIMIT</code>，一步一步的做法见 <a href="deploy-steps.html#6-开通云端试穿fashn可选">部署步骤</a>。默认额度0；启用前确认真实价格、境外处理与数据保留政策。当前只是适配代码与协议测试通过，未做付费验收。</li>
 <li>原视频/动态视频：当前未接入，“试穿服务”里写明不可用。</li>
 </ul>
 <p>本地失败不会自动发送到云端。付费任务必须在App中确认图片和费用后才提交。</p>
