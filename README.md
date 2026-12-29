@@ -79,7 +79,7 @@ npm run build:app
 
 - **官网与使用手册**：[site/index.html](site/index.html) · [site/manual/index.html](site/manual/index.html)（静态页面，预览方法见 [site/README.md](site/README.md)）
 
-- **要部署**：[本机部署](docs/deploy-local.md)（启动、手机访问、安装到手机，写得最细） · [部署前的准备](docs/deploy-prep.md) · [部署步骤](docs/deploy-steps.md) · [部署到服务器](docs/deploy-server.md)
+- **要部署**：[本机部署](docs/deploy-local.md)（启动、手机访问、安装到手机，写得最细；Windows 上双击 `start-local.bat` 就能启动） · [部署前的准备](docs/deploy-prep.md) · [部署步骤](docs/deploy-steps.md) · [部署到服务器](docs/deploy-server.md)
 - [待办清单](docs/todo.md) · [需要申请与准备的事项](docs/prerequisites.md)
 - [许可核查清单](docs/licenses.md) · [多设备同步方案（设计稿）](docs/sync-design.md)
 - [验收记录与剩余阻塞](docs/verification.md)

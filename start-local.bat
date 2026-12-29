@@ -1,0 +1,143 @@
+@echo off
+chcp 65001 >nul
+setlocal EnableExtensions
+title 衣序 - 启动
+
+rem Starts the try-on model and the Yixu server, each in a window of its own, waits until both answer,
+rem and opens the app in the browser. Whatever is already running is left as it is, so it is safe to
+rem run twice. What each step does, and how to do it by hand: docs\deploy-local.md
+rem
+rem These may be set before running it; otherwise the usual values are used:
+rem   YIXU_PORT, YIXU_MODEL_PORT, YIXU_ACCESS_TOKEN_FILE, YIXU_DATA_DIR
+rem   YIXU_START_QUIET=1   no browser, no question, no waiting for a key (for testing this file)
+
+set "ROOT=%~dp0"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
+cd /d "%ROOT%"
+
+set "API_PY=%ROOT%\services\api\.venv\Scripts\python.exe"
+set "MODEL_DIR=%ROOT%\services\local-models\fashn-vton"
+set "MODEL_PY=%MODEL_DIR%\.venv\Scripts\python.exe"
+set "WEB=%ROOT%\apps\mobile\dist\build\h5\index.html"
+if not defined YIXU_PORT set "YIXU_PORT=8000"
+if not defined YIXU_MODEL_PORT set "YIXU_MODEL_PORT=9000"
+if not defined YIXU_ACCESS_TOKEN_FILE set "YIXU_ACCESS_TOKEN_FILE=%ROOT%\services\api\.data\access-token.txt"
+set "APP=http://127.0.0.1:%YIXU_PORT%"
+set "MODEL=http://127.0.0.1:%YIXU_MODEL_PORT%"
+set "CURL=%SystemRoot%\System32\curl.exe"
+if not exist "%CURL%" set "CURL=curl.exe"
+
+if not exist "%API_PY%" goto no_backend
+if not exist "%WEB%" goto no_build
+
+rem The access token is made once and never shown.
+if exist "%YIXU_ACCESS_TOKEN_FILE%" goto token_ready
+echo 第一次启动，先生成访问口令。
+"%API_PY%" "%ROOT%\tools\create-access-token.py" --path "%YIXU_ACCESS_TOKEN_FILE%" >nul
+if errorlevel 1 goto token_failed
+echo 访问口令在这个文件里，不要发给别人：
+echo   %YIXU_ACCESS_TOKEN_FILE%
+:token_ready
+
+rem The model. Without it the server still starts, and the app says that photo try-on is not available.
+set "YIXU_LOCAL_MODEL_URL="
+if not exist "%MODEL_PY%" goto model_missing
+set "YIXU_LOCAL_MODEL_URL=%MODEL%"
+"%CURL%" -s -m 3 "%MODEL%/health" 2>nul | findstr /c:"\"ready\"" >nul
+if not errorlevel 1 goto model_running
+echo 启动试穿模型。
+start "衣序 - 试穿模型" /min /d "%MODEL_DIR%" cmd /k ""%MODEL_PY%" server.py"
+goto server
+:model_running
+echo 试穿模型已经在运行。
+goto server
+:model_missing
+echo 这台电脑上没有装试穿模型，只启动衣序，试穿会写着不可用。
+
+:server
+"%CURL%" -s -m 3 "%APP%/api/health" 2>nul | findstr /c:"\"status\":\"ok\"" >nul
+if not errorlevel 1 goto server_running
+netstat -ano -p TCP | findstr /r /c:":%YIXU_PORT% .*LISTENING" >nul
+if not errorlevel 1 goto port_busy
+echo 启动衣序。
+start "衣序 - 服务" /min /d "%ROOT%" cmd /k ""%API_PY%" tools\start-server.py --port %YIXU_PORT%"
+goto wait_server
+:server_running
+echo 衣序已经在运行。
+
+:wait_server
+set /a TRIES=0
+:wait_server_again
+"%CURL%" -s -m 2 "%APP%/api/health" 2>nul | findstr /c:"\"status\":\"ok\"" >nul
+if not errorlevel 1 goto wait_model
+set /a TRIES+=1
+if %TRIES% geq 60 goto server_failed
+ping -n 2 127.0.0.1 >nul
+goto wait_server_again
+
+:wait_model
+if not defined YIXU_LOCAL_MODEL_URL goto ready
+"%CURL%" -s -m 2 "%MODEL%/health" 2>nul | findstr /r /c:"\"ready\": *true" >nul
+if not errorlevel 1 goto ready
+echo 等试穿模型加载好，一般十秒左右。
+set /a TRIES=0
+:wait_model_again
+"%CURL%" -s -m 2 "%MODEL%/health" 2>nul | findstr /r /c:"\"ready\": *true" >nul
+if not errorlevel 1 goto ready
+set /a TRIES+=1
+if %TRIES% geq 120 goto model_slow
+ping -n 2 127.0.0.1 >nul
+goto wait_model_again
+:model_slow
+echo 试穿模型两分钟还没有加载好。看一下标题是“衣序 - 试穿模型”的窗口里写了什么。
+echo 衣序本身已经启动，模型好了以后试穿自己会变成可用。
+
+:ready
+echo.
+echo 好了，衣序的地址是 %APP%/
+echo.
+echo 任务栏上有两个最小化的窗口：“衣序 - 试穿模型”和“衣序 - 服务”。
+echo 用的时候它们要一直开着，把这两个窗口关掉就是停止。
+echo.
+echo 在衣序里点“我的”，再点“试穿服务”，把访问口令粘贴进去，点“保存并连接”。
+if defined YIXU_START_QUIET goto end
+start "" "%APP%/"
+echo.
+choice /c YN /n /m "要把访问口令复制到剪贴板吗？按 Y 复制，按 N 不复制："
+if errorlevel 2 goto finished
+powershell -NoProfile -Command "Set-Clipboard -Value ((Get-Content -Raw -LiteralPath $env:YIXU_ACCESS_TOKEN_FILE).Trim())"
+if errorlevel 1 goto copy_failed
+echo 已经复制。粘贴以后再复制点别的东西，口令就不在剪贴板里了。
+goto finished
+:copy_failed
+echo 没有复制成功。用记事本打开这个文件，自己复制：
+echo   %YIXU_ACCESS_TOKEN_FILE%
+:finished
+echo.
+echo 这个窗口可以关掉了，按任意键关闭。
+pause >nul
+:end
+endlocal
+exit /b 0
+
+:no_backend
+echo 没有找到后端环境：
+echo   %API_PY%
+echo 按 docs\quickstart.md 的第 2 步装好以后再来。
+goto failed
+:no_build
+echo 网页应用还没有构建，做法在 docs\deploy-local.md 的 1.1。
+goto failed
+:token_failed
+echo 访问口令没有生成成功，衣序没有启动。
+goto failed
+:port_busy
+echo %YIXU_PORT% 端口被别的程序占着，衣序没有启动。
+goto failed
+:server_failed
+echo 等了一分钟，衣序没有准备好。看一下标题是“衣序 - 服务”的窗口里写了什么。
+:failed
+echo.
+if not defined YIXU_START_QUIET pause
+endlocal
+exit /b 1
