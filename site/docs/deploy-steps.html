@@ -32,6 +32,7 @@
   <main id="doc" class="doc paper">
 <h1 id="部署步骤">部署步骤</h1>
 <p>把衣序跑在自己的电脑上，给自己的手机用。动手前先看 <a href="deploy-prep.html">部署前的准备</a>，里面有现在能不能部署的结论和要准备的东西。要跑在租来的服务器上，看 <a href="deploy-server.html">部署到服务器</a>。</p>
+<p>只打算用“直接运行，加本机模型”这一种做法的话，看 <a href="deploy-local.html">本机部署</a> 就够了：它把启动、装 Tailscale、手机上打开和添加到主屏幕一步一步写开了。这一份是简版，另外多了 Docker 和云端试穿。</p>
 <ul>
 <li>命令都在 PowerShell 里运行，位置是项目根目录 <code>D:\ccfile\AI_try_on</code>。</li>
 <li>第 2 步有两种方式，选一种，区别见 <a href="deploy-prep.html#先决定三件事">部署前的准备</a>。</li>
@@ -42,6 +43,7 @@
 <pre><code class="language-powershell">npm run build
 </code></pre>
 <p>看到 <code>DONE  Build complete.</code> 就好了，结果在 <code>apps/mobile/dist/build/h5</code>。换了电脑，或者更新代码后 <code>package-lock.json</code> 有变化，先运行一次 <code>npm ci</code>。</p>
+<p>构建要 Node.js 22.12 或更新的版本。2026-12-29 这台电脑默认的是 22.9.0，直接构建会失败，提示 <code>require() of ES Module ... not supported</code>；先换成 24.24.0，做法见 <a href="deploy-local.html#11-构建网页应用">本机部署</a>。已有的构建和现在的代码一致，代码没有更新时可以跳过这一步。</p>
 <h2 id="2-启动服务">2. 启动服务</h2>
 <h3 id="方式一直接运行">方式一：直接运行</h3>
 <p><strong>2.1 生成访问口令</strong></p>
