@@ -1,7 +1,8 @@
 name: Image
 
 # Builds the service image and publishes it to GitHub's container registry, so a server can pull it
-# instead of building it (docs/deploy-server.md). The package is private, like this repository.
+# instead of building it (docs/deploy-server.md). GitHub makes a package private when it is first published;
+# its visibility is changed on the package's own page, not here.
 
 on:
   push:
@@ -57,10 +58,22 @@ jobs:
         run: |
           set -eu
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/yixu"
-          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # Reading a job's log needs a signed-in account. When a command fails, its last lines are also
+          # put on the run's page as an error annotation, so the registry's answer is there to read.
+          attempt() {
+            if "$@" > "$RUNNER_TEMP/publish.log" 2>&1; then
+              cat "$RUNNER_TEMP/publish.log"
+            else
+              status=$?
+              cat "$RUNNER_TEMP/publish.log"
+              echo "::error title=Publishing failed at: $1 $2::$(tail -n 12 "$RUNNER_TEMP/publish.log" | sed -e 's/%/%25/g' | tr '\r\n' '  ' | cut -c1-900)"
+              exit "$status"
+            fi
+          }
+          echo "$REGISTRY_TOKEN" | attempt docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for tag in latest "${GITHUB_SHA::12}"; do
             docker tag yixu:build "$image:$tag"
-            docker push "$image:$tag"
+            attempt docker push "$image:$tag"
           done
           docker logout ghcr.io
           echo "Published $image:latest and $image:${GITHUB_SHA::12}" >> "$GITHUB_STEP_SUMMARY"
