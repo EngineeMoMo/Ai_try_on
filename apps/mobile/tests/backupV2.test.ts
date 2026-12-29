@@ -31,7 +31,10 @@ function world(sizes: number[]) {
 const bytesFromBlob = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer())
 const equal = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i])
 
-describe('加密备份 v2：分块', () => {
+// Every backup and every restore derives a key with PBKDF2 at the real 600,000 rounds, in plain JavaScript,
+// and some tests here do that eight times. The slowest takes about 4 s on a developer machine and went past
+// the default 5 s on GitHub's runners, so the whole group gets a longer limit.
+describe('加密备份 v2：分块', { timeout: 60_000 }, () => {
   it('往返：衣橱数据和每张照片都原样回来，文件里没有明文，且大小接近照片本身', async () => {
     const sizes = [5000, 1_300_000, 2_500_000], w = world(sizes)
     const file = await buildBackup(w.state, password, {}, { read: w.read })

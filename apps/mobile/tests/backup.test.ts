@@ -4,7 +4,8 @@ import { defaultState } from '../src/domain/schema'
 
 const password='test-backup-password-2026'
 const payload=JSON.stringify({state:defaultState(),media:[]})
-describe('加密备份',()=>{
+// Key derivation is slow on purpose (see backupV2.test.ts); give slower machines room.
+describe('加密备份',{ timeout: 30_000 },()=>{
   it('加密解密完整往返，文件中没有明文衣橱内容',async()=>{
     const raw=await encryptBackup(payload,password)
     expect(raw).not.toContain('garments')
