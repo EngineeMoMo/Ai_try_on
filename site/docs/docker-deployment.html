@@ -66,7 +66,7 @@
 <tr><td>对真实 Stripe（含测试模式）下单、付款、收 Webhook</td><td>❌ <strong>未实测</strong>：需要你的 Stripe 账号和公网 https 地址</td></tr>
 <tr><td>对真实 S3 兼容服务（云厂商或 MinIO）读写</td><td>❌ <strong>未实测</strong>：拉不到 MinIO 镜像；只有 AWS 官方签名向量、botocore 交叉核对、和会校验签名的假服务测试</td></tr>
 <tr><td>构建里的 Node 阶段（在容器里构建网页应用）</td><td>✅ <strong>2026-12-28 已实测</strong>：这台机器连不上 Docker Hub，用的是 Docker 官方镜像放在 Amazon ECR Public 上的那一份（<code>public.ecr.aws/docker/library/node:22-slim</code> 和 <code>python:3.12-slim</code>）。从一份只有会提交的文件的干净副本构建成功，容器里构建出的首页和本机构建的逐字节相同</td></tr>
-<tr><td><strong>（2026-12-28）</strong> 从镜像仓库拉取来部署和更新：<code>YIXU_IMAGE</code> 指向仓库里的镜像，从镜像里取出 compose 文件，<code>pull</code> 加 <code>up -d --no-build</code> 更新后容器换成新镜像、数据还在</td><td>✅ 已实测（用本机临时搭的镜像仓库）。GitHub 上的自动打包和登录<strong>没有实测</strong></td></tr>
+<tr><td><strong>（2026-12-28）</strong> 从镜像仓库拉取来部署和更新：<code>YIXU_IMAGE</code> 指向仓库里的镜像，从镜像里取出 compose 文件，<code>pull</code> 加 <code>up -d --no-build</code> 更新后容器换成新镜像、数据还在</td><td>✅ 已实测（用本机临时搭的镜像仓库）。<strong>2026-12-29</strong> 仓库改成公开以后，GitHub 上的自动打包跑通了，镜像是公开的，不登录就能拉取；从 GitHub 拉下来的镜像在本机启动正常。用令牌登录（镜像是私有的时才要）<strong>没有实测</strong></td></tr>
 <tr><td>Tailscale Serve 给手机提供 HTTPS</td><td>❌ 未实测（没有安装 Tailscale）</td></tr>
 <tr><td>Caddy 覆盖文件</td><td>❌ 未实测（拉不到 <code>caddy</code> 镜像）；只校验了 compose 语法</td></tr>
 <tr><td>真机访问、PWA 安装</td><td>❌ 未实测</td></tr>
@@ -97,7 +97,7 @@
 <tr><td><code>deploy/docker/compose.yml</code></td><td>api 与 worker、数据卷、口令 secret、安全选项、环境变量</td></tr>
 <tr><td><code>deploy/docker/compose.caddy.yml</code>、<code>Caddyfile.compose</code></td><td>可选：Caddy 反向代理（未实测）</td></tr>
 <tr><td><code>deploy/docker/compose.fashn.yml</code></td><td>可选：把 FASHN 云端试穿的密钥文件交给两个容器，用法见 <a href="deploy-steps.html#6-开通云端试穿fashn可选">部署步骤</a></td></tr>
-<tr><td><code>.github/workflows/image.yml</code></td><td>推送到 <code>master</code> 后由 GitHub 自动构建镜像，放到 <code>ghcr.io/&lt;用户名小写&gt;/yixu</code>（私有），服务器可以直接拉取，见 <a href="deploy-server.html">部署到服务器</a>。镜像里的 <code>/srv/yixu/deploy/</code> 带着这几个 compose 文件</td></tr>
+<tr><td><code>.github/workflows/image.yml</code></td><td>推送到 <code>master</code> 后由 GitHub 自动构建镜像，放到 <code>ghcr.io/&lt;用户名小写&gt;/yixu</code>（仓库公开时镜像也是公开的），服务器可以直接拉取，见 <a href="deploy-server.html">部署到服务器</a>。镜像里的 <code>/srv/yixu/deploy/</code> 带着这几个 compose 文件</td></tr>
 <tr><td><code>.dockerignore</code></td><td>不把口令、测试、数据库、<code>node_modules</code> 等放进构建上下文</td></tr>
 <tr><td><code>deploy/docker/secrets/access-token.txt</code></td><td>访问口令（自己创建，已被 <code>.gitignore</code> 排除，<strong>不要提交、不要发给别人</strong>）</td></tr>
 <tr><td><code>deploy/docker/.env</code></td><td>可选：覆盖默认配置（同样被 <code>.gitignore</code> 排除）</td></tr>

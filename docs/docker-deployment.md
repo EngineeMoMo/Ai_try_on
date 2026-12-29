@@ -34,7 +34,7 @@
 | 对真实 Stripe（含测试模式）下单、付款、收 Webhook | ❌ **未实测**：需要你的 Stripe 账号和公网 https 地址 |
 | 对真实 S3 兼容服务（云厂商或 MinIO）读写 | ❌ **未实测**：拉不到 MinIO 镜像；只有 AWS 官方签名向量、botocore 交叉核对、和会校验签名的假服务测试 |
 | 构建里的 Node 阶段（在容器里构建网页应用） | ✅ **2026-12-28 已实测**：这台机器连不上 Docker Hub，用的是 Docker 官方镜像放在 Amazon ECR Public 上的那一份（`public.ecr.aws/docker/library/node:22-slim` 和 `python:3.12-slim`）。从一份只有会提交的文件的干净副本构建成功，容器里构建出的首页和本机构建的逐字节相同 |
-| **（2026-12-28）** 从镜像仓库拉取来部署和更新：`YIXU_IMAGE` 指向仓库里的镜像，从镜像里取出 compose 文件，`pull` 加 `up -d --no-build` 更新后容器换成新镜像、数据还在 | ✅ 已实测（用本机临时搭的镜像仓库）。GitHub 上的自动打包和登录**没有实测** |
+| **（2026-12-28）** 从镜像仓库拉取来部署和更新：`YIXU_IMAGE` 指向仓库里的镜像，从镜像里取出 compose 文件，`pull` 加 `up -d --no-build` 更新后容器换成新镜像、数据还在 | ✅ 已实测（用本机临时搭的镜像仓库）。**2026-12-29** 仓库改成公开以后，GitHub 上的自动打包跑通了，镜像是公开的，不登录就能拉取；从 GitHub 拉下来的镜像在本机启动正常。用令牌登录（镜像是私有的时才要）**没有实测** |
 | Tailscale Serve 给手机提供 HTTPS | ❌ 未实测（没有安装 Tailscale） |
 | Caddy 覆盖文件 | ❌ 未实测（拉不到 `caddy` 镜像）；只校验了 compose 语法 |
 | 真机访问、PWA 安装 | ❌ 未实测 |
@@ -66,7 +66,7 @@
 | `deploy/docker/compose.yml` | api 与 worker、数据卷、口令 secret、安全选项、环境变量 |
 | `deploy/docker/compose.caddy.yml`、`Caddyfile.compose` | 可选：Caddy 反向代理（未实测） |
 | `deploy/docker/compose.fashn.yml` | 可选：把 FASHN 云端试穿的密钥文件交给两个容器，用法见 [部署步骤](deploy-steps.md#6-开通云端试穿fashn可选) |
-| `.github/workflows/image.yml` | 推送到 `master` 后由 GitHub 自动构建镜像，放到 `ghcr.io/<用户名小写>/yixu`（私有），服务器可以直接拉取，见 [部署到服务器](deploy-server.md)。镜像里的 `/srv/yixu/deploy/` 带着这几个 compose 文件 |
+| `.github/workflows/image.yml` | 推送到 `master` 后由 GitHub 自动构建镜像，放到 `ghcr.io/<用户名小写>/yixu`（仓库公开时镜像也是公开的），服务器可以直接拉取，见 [部署到服务器](deploy-server.md)。镜像里的 `/srv/yixu/deploy/` 带着这几个 compose 文件 |
 | `.dockerignore` | 不把口令、测试、数据库、`node_modules` 等放进构建上下文 |
 | `deploy/docker/secrets/access-token.txt` | 访问口令（自己创建，已被 `.gitignore` 排除，**不要提交、不要发给别人**） |
 | `deploy/docker/.env` | 可选：覆盖默认配置（同样被 `.gitignore` 排除） |

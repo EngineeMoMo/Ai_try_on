@@ -8,11 +8,12 @@
 - 服务器不用大，1 核 2 GB 内存就够，不需要显卡。
 - 服务器不对公网开放网页，只有登录了你 Tailscale 账号的设备能打开。
 - 镜像由 GitHub 自动打包，服务器直接拉取，不用在服务器上放源代码，也不用装 Node 和 Python。GitHub 打包不了或者连不上时，还有一个在电脑上打包再传过去的办法。
+- 仓库在 2026-12-29 改成了公开的，打包出来的镜像也是公开的，服务器不用登录就能拉取。公开的只有程序和文档；访问口令、密钥和照片不在仓库里，也不在镜像里。
 - 商业 API 现在能直接用的只有 FASHN 一家，选哪家、怎么配置见[第 6 节](#6-商业-api)。
 - 口令、令牌和密钥都不要发到聊天里，不要截图。
 
 ```
-你的电脑 ── 推送代码 ──▶ GitHub ── 自动打包 ──▶ 镜像（私有）
+你的电脑 ── 推送代码 ──▶ GitHub ── 自动打包 ──▶ 镜像（公开）
                                                 │ 服务器拉取
                                                 ▼
 手机（装了 Tailscale）                  衣序的两个容器：接口和网页、任务进程
@@ -49,21 +50,25 @@
 
 ### 办法一：GitHub 自动打包，服务器直接拉取
 
-每次把代码推送到 `master`，GitHub 会自动构建镜像，先检查它能启动，再放到 `ghcr.io/engineemomo/yixu`。镜像和仓库一样是私有的，别人看不到。配置在 `.github/workflows/image.yml`。
+每次把代码推送到 `master`，GitHub 会自动构建镜像，先检查它能启动，再放到 `ghcr.io/engineemomo/yixu`。配置在 `.github/workflows/image.yml`。
 
-GitHub 的官方计费页写着（2026-12-28 读的）：容器镜像的存储和流量目前免费。私有仓库运行自动打包会用掉每月免费额度里的一点，一次几分钟：免费账户每月的额度是 12 美元，普通的 Linux 机器每分钟 0.006 美元，合 2000 分钟。额度用完以后，账户里没有有效的付款方式就不再运行，到下一个计费周期恢复。
+仓库是公开的，镜像也是公开的，任何人不用登录都能拉取（2026-12-29 实测）。镜像里只有程序，和公开的仓库里的一样；访问口令、FASHN 的密钥和照片在服务器的 `secrets` 文件夹和数据卷里，不在镜像里。想让镜像只有自己能拉，在 GitHub 上这个镜像自己的页面里把它改成私有的，然后要做 2.2。
+
+GitHub 的官方计费页写着（2026-12-28 读的）：容器镜像的存储和流量目前免费；公开仓库用普通的机器运行自动打包是免费的。仓库改回私有的话，运行自动打包会用每月的免费额度：免费账户每月 12 美元，普通的 Linux 机器每分钟 0.006 美元，合 2000 分钟；额度用完以后，账户里没有有效的付款方式就不再运行，到下一个计费周期恢复。
 
 **2.1 确认打包成功**
 
-打开 GitHub 上这个仓库的 Actions 页，找名字是 Image 的那一项，最新一次是绿色的对勾就好了。第一次要等这次的改动推送到 `master` 以后才会出现。
+打开 GitHub 上这个仓库的 Actions 页，找名字是 Image 的那一项，最新一次是绿色的对勾就好了。2026-12-29 的那一次是绿色的，一次不到一分钟。
 
-是红色的叉时，点进去，把失败那一步的提示原文告诉我。
+是红色的叉时，点进去看。失败在最后的发布那一步时，页面上会有一条红色的提示，写着镜像仓库的回答；把提示的原文告诉我。
 
-2026-12-28 第一次推送以后，这一项没有启动，GitHub 提示 `The job was not started because recent account payments have failed or your spending limit needs to be increased`。这是 GitHub 账户计费的问题，不是打包流程的问题，要你在 GitHub 上处理，做法见[出问题时](#出问题时)。处理好之前先用办法二。
+仓库还是私有的时候（2026-12-28），这一项没有启动，GitHub 提示 `The job was not started because recent account payments have failed or your spending limit needs to be increased`。这是 GitHub 账户计费的问题，不是打包流程的问题，做法见[出问题时](#出问题时)。仓库改成公开以后它就能运行了。
 
-**2.2 生成一个只读的令牌**
+**2.2 镜像改成私有以后才要做：生成一个只读的令牌**
 
-服务器要凭它拉取私有镜像。GitHub 的镜像仓库只认 classic 这一种令牌。
+现在镜像是公开的，这一步跳过。
+
+镜像是私有的时，服务器要凭令牌拉取。GitHub 的镜像仓库只认 classic 这一种令牌。
 
 1. 在 GitHub 点右上角头像，进 Settings → Developer settings → Personal access tokens → Tokens (classic)。
 2. 点 Generate new token，选 Generate new token (classic)。
@@ -190,17 +195,13 @@ sudo docker run hello-world
 mkdir -p ~/yixu/secrets && chmod 700 ~/yixu/secrets && cd ~/yixu
 ```
 
-登录 GitHub 的镜像仓库。它问 Password 时，把 2.2 的令牌粘贴进去再回车，粘贴的内容不会显示出来：
-
-```bash
-sudo docker login ghcr.io -u EngineeMoMo
-```
-
-看到 `Login Succeeded` 就好了。Docker 会提示令牌没有加密地存在服务器上，这是它的正常提示；这个令牌只能下载镜像。
+镜像是公开的，不用登录，直接拉取：
 
 ```bash
 sudo docker pull ghcr.io/engineemomo/yixu:latest
 ```
+
+以后把镜像改成私有的，拉取之前要先登录：运行 `sudo docker login ghcr.io -u EngineeMoMo`，它问 Password 时把 2.2 的令牌粘贴进去再回车，粘贴的内容不会显示出来，看到 `Login Succeeded` 就好了。Docker 会提示令牌没有加密地存在服务器上，这是它的正常提示；这个令牌只能下载镜像。
 
 配置文件也在镜像里，取出来：
 
@@ -508,8 +509,9 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 
 | 现象 | 原因和做法 |
 |---|---|
-| Actions 页上 Image 那一项没有启动，提示 `The job was not started because recent account payments have failed or your spending limit needs to be increased` | GitHub 账户的计费被锁住了，或者这个月的免费额度用完了。在 GitHub 点右上角头像，进 Settings → Billing & Licensing：看 Payment information 里的付款方式是不是扣款失败，看 Budgets and alerts 里 Actions 的预算和用量。GitHub 的官方文档写着，开通 Copilot 或者调高预算时银行卡验证没通过，也会把账户锁住，连免费的额度都用不了；更新付款方式、扣款成功以后会自动解开，最长要 24 小时。页面上看不出哪里有问题时，要到 <https://support.github.com> 请他们检查。解开以后回到 Actions 页，点进失败的那一次，点 Re-run all jobs。**银行卡的信息不要发给我。** 解开之前先用办法二 |
-| 拉取镜像时提示 `denied` 或 `unauthorized` | 没有登录，或者令牌过期了、没有勾 `read:packages`。重做 2.2，再运行 4.1 的登录命令 |
+| Actions 页上 Image 那一项没有启动，提示 `The job was not started because recent account payments have failed or your spending limit needs to be increased` | 只有仓库是私有的时才会遇到，2026-12-28 遇到过；仓库改成公开以后不受影响。原因是 GitHub 账户的计费被锁住了，或者这个月的免费额度用完了。在 GitHub 点右上角头像，进 Settings → Billing & Licensing：看 Payment information 里的付款方式是不是扣款失败，看 Budgets and alerts 里 Actions 的预算和用量。GitHub 的官方文档写着，开通 Copilot 或者调高预算时银行卡验证没通过，也会把账户锁住，连免费的额度都用不了；更新付款方式、扣款成功以后会自动解开，最长要 24 小时。页面上看不出哪里有问题时，要到 <https://support.github.com> 请他们检查。解开以后回到 Actions 页，点进失败的那一次，点 Re-run all jobs。**银行卡的信息不要发给我。** 解开之前先用办法二 |
+| Actions 页上 Image 那一项失败在 Publish 这一步 | 镜像构建好了，往镜像仓库放的时候失败。运行页上会有一条红色的提示，写着镜像仓库的回答。2026-12-29 遇到过一次，原因没有查到，下一次运行就成功了。先点进失败的那一次，点 Re-run all jobs 再试一次；还是失败，把那条提示的原文告诉我 |
+| 拉取镜像时提示 `denied` 或 `unauthorized` | 镜像是公开的时不会遇到。镜像改成了私有的：没有登录，或者令牌过期了、没有勾 `read:packages`。重做 2.2，再运行 4.1 里的登录命令 |
 | 拉取镜像时提示找不到（`not found`、`manifest unknown`） | GitHub 上还没有成功打包过，看 2.1；或者镜像的名字写错了，用户名那一段要全小写 |
 | 启动时提示 `range of CPUs is from 0.01 to 1.00` | 服务器只有 1 核，做 4.3 |
 | `api` 一直起不来，日志里有 `PermissionError: [Errno 13] Permission denied: '/run/secrets/yixu_access_token'` | 口令文件容器读不到，运行 `chmod 644 secrets/access-token.txt` 再启动 |
@@ -525,14 +527,15 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 
 ## 哪些步骤实际跑过
 
-没有写在哪里跑的，都是在这台电脑上（Windows 11，Docker Desktop 29.8.0）跑的，日期是 2026-12-28。**没有任何一步在真的 Ubuntu 或 Debian 服务器上跑过。**
+没有写在哪里跑的，都是在这台电脑上（Windows 11，Docker Desktop 29.8.0）跑的；没有写日期的是 2026-12-28。**没有任何一步在真的 Ubuntu 或 Debian 服务器上跑过。**
 
 | 步骤 | 情况 |
 |---|---|
 | 1 资源占用 | 量过，数字在第 1 节 |
-| 办法一：GitHub 上的自动打包 | **没有跑成**。2026-12-28 推送到 `master` 以后第一次触发，任务没有启动，GitHub 提示账户付款失败或者消费上限要调高（原文在“出问题时”第一行）。这是账户计费的问题，打包流程本身在 GitHub 上还是没有跑过。本机照它的做法做了一遍：从一份只有会提交的文件的干净副本，用 Docker 官方的 Node 和 Python 基础镜像构建成功，容器里构建出的首页和本机构建的逐字节相同；打包流程里“检查镜像能启动”的那段脚本原样跑过，通过 |
-| 2.2 令牌，4.1 登录 GitHub 的镜像仓库 | **没有跑**。做法来自 GitHub 的官方文档 |
-| 4.1 办法一：拉取、从镜像里取配置文件、写 `YIXU_IMAGE` | 用本机临时搭的一个镜像仓库代替 GitHub 的，跑过：取出来的两个配置文件和仓库里的相同，两个容器 healthy |
+| 办法一：GitHub 上的自动打包 | **在 GitHub 上跑通了**（2026-12-29，仓库改成公开以后）：构建 34 秒，“检查镜像能启动”通过，发布成功，整个任务不到一分钟。经过是：2026-12-28 仓库还是私有时任务没有启动（账户计费，原文在“出问题时”第一行）；改成公开后的第一次，构建和检查通过，发布那一步失败，日志要登录才能看，原因我没有读到；之后只加了“失败时把原因显示在运行页上”的几行，再运行就成功了。此前在本机照它的做法做过一遍：从一份只有会提交的文件的干净副本构建成功，检查的那段脚本原样跑过 |
+| 镜像是公开的 | 2026-12-29 确认：不带任何登录，读得到镜像的清单，`docker pull` 也拉得下来。镜像 259 MB，linux/amd64，里面记的提交编号和推送的那一个相同 |
+| 2.2 令牌，4.1 里的登录 | **没有跑**，现在也用不到：镜像是公开的。做法来自 GitHub 的官方文档 |
+| 4.1 办法一：拉取、从镜像里取配置文件、写 `YIXU_IMAGE` | 2026-12-29 用 GitHub 上真的镜像跑过（在这台电脑的 Docker 里，没有登录）：取出来的两个配置文件和仓库里的相同；照 4.2 到 4.5 启动，两个容器 healthy，没有口令是 401，口令正确是 200，首页和本机构建的逐字节相同。前一天用本机临时搭的镜像仓库也跑过 |
 | 2.3 到 2.5 办法二：构建和导出镜像 | 跑过。导出、删掉、再载入，得到的是同一个镜像 |
 | 2.6 `ssh` 和 `scp` | **没有跑**，没有服务器。只确认了这台电脑的 PowerShell 里有这两个命令，以及 `"${server}:yixu/"` 的写法是对的 |
 | 3 装 Docker | **没有跑**。命令是 Docker 官方文档里的原文 |
@@ -546,7 +549,7 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 | 6.3 密钥文件和额度生效 | 用假密钥跑过，照片试穿显示可用，额度是设的数 |
 | 6.3 检查能不能连上 FASHN 的那条命令 | **没有跑**。我没有向 FASHN 的接口发过任何请求 |
 | 6.4 真实的 FASHN 请求、扣费 | **没有跑**，要真实的账号和付费。密钥不对时的提示是按代码和官方的错误码写的 |
-| 7 更新，办法一 | 用本机临时的镜像仓库跑过：发布第二个版本以后运行那两条命令，两个容器换成了新镜像，数据、口令和 FASHN 的额度都还在 |
+| 7 更新，办法一 | 用本机临时的镜像仓库跑过：发布第二个版本以后运行那两条命令，两个容器换成了新镜像，数据、口令和 FASHN 的额度都还在。对 GitHub 上真的镜像只运行过 `pull` 那一条，能拉到；没有等到它出第二个版本再换 |
 | 7 更新，办法二；换口令 | **没有跑** |
 | 7 备份 | 命令在 Docker 自带的 Linux 里试过：不加 `-u 0` 写不进备份文件夹，加了可以；恢复到新的数据卷以后服务能读写 |
 
