@@ -32,6 +32,10 @@ beforeAll(async () => {
   browser = await launchBrowser()
   if (!browser) throw new Error('No Edge or Chrome found for end-to-end tests.')
   context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  // uni-app puts the browser's own date field on a page only where navigator.platform says Windows or macOS,
+  // and its wheel picker everywhere else. The keyboard test for "选其他日期" is about that date field, so the
+  // page is told it is on Windows wherever the tests run; GitHub's runners are Linux.
+  await context.addInitScript((platform) => Object.defineProperty(Navigator.prototype, 'platform', { get: () => platform }), process.env.E2E_NAVIGATOR_PLATFORM ?? 'Win32')
   page = await context.newPage()
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message} ${(e.stack ?? '').split('\n').slice(1, 4).join(' | ')}`))
 })
