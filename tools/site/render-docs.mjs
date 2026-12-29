@@ -12,7 +12,7 @@
  * No network, nothing but the Markdown library.
  */
 import { Marked } from 'marked'
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -69,6 +69,18 @@ function body(source, known) {
       const head = `<tr>${token.header.map((one) => cell(one, 'th')).join('')}</tr>`
       const rows = token.rows.map((row) => `<tr>${row.map((one) => cell(one, 'td')).join('')}</tr>`).join('\n')
       return `<div class="table-wrap"><table>\n<thead>${head}</thead>\n<tbody>\n${rows}\n</tbody>\n</table></div>\n`
+    },
+    image({ href, text }) {
+      // The pictures of the documents are kept in site/assets, so a page finds them inside the site as well. A screenshot that has
+      // a night version shows that one to visitors whose system is set to dark, as the front page and the manual do.
+      const to = target(href, known)
+      if (to === null || !to.startsWith('../assets/')) throw new Error(`The picture ${href} is not in site/assets, so the site would not have it.`)
+      const name = to.slice('../assets/'.length), night = name.replace(/\.webp$/, '-dark.webp')
+      if (!existsSync(join(ROOT, 'site', 'assets', name))) throw new Error(`There is no picture ${href}.`)
+      const picture = `<img src="${escape(to)}" alt="${escape(text)}" loading="lazy">`
+      const both = night !== name && existsSync(join(ROOT, 'site', 'assets', night))
+        ? `<picture><source srcset="../assets/${escape(night)}" media="(prefers-color-scheme: dark)">${picture}</picture>` : picture
+      return `<span class="shot${/(^|\/)phone-/.test(name) ? ' phone' : ''}">${both}</span>`
     },
   } })
   return { html: marked.parse(source), headings }

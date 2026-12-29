@@ -4,6 +4,7 @@
 
 - `index.html`：官网首页
 - `manual/index.html`：使用手册
+- `manual/README.md`：使用手册的 Markdown 版，从上面那一页生成，在 GitHub 上能直接看到图
 - `docs/`：仓库里 `docs/` 目录的说明文档转成的网页（隐私、部署、存储、开发进度、测试记录等），首页和手册里的链接指向这里
 - `assets/`：样式、标志、内置款式的图片、应用截图（`shots/`，WebP 格式，电脑 1320×860，手机 480×1039；每张另有一张深色的 `*-dark.webp`，页面按访客的系统设置选）、链接预览图 `share.jpg`（1200×630）
 
@@ -34,6 +35,18 @@ node tools/site/render-docs.mjs
 
 文档之间的链接会变成网页之间的链接；指向仓库里其它文件的链接（如复查记录）只写出文件位置，不做成链接。有一项测试（`apps/mobile/tests/siteDocs.test.ts`）会在网页和文档不一致、或者页面里有打不开的链接时报错。
 
+文档里要用图片时，图片放在 `site/assets/` 里，在文档里用相对地址引用，例如 `![说明](../site/assets/shots/connect.webp)`。这样在 GitHub 上看文档能看到图，转成的网页也能在站内找到它；截图有深色版（`*-dark.webp`）的，网页会一起带上。图片放在别处时，生成网页会报错。
+
+## 更新 Markdown 版手册
+
+`manual/README.md` 是使用手册的 Markdown 版，内容和 `manual/index.html` 相同。GitHub 把 html 文件显示成源代码，这一份在 GitHub 上打开 `site/manual` 文件夹就能直接看到，图片用的是同一批文件。它是从网页版生成的，改了手册后重新生成：
+
+```bash
+node tools/site/manual-markdown.mjs
+```
+
+上面那项测试在两份不一致时也会报错。
+
 ## 更新截图
 
 截图来自真实构建的应用，用内置款式的图片和虚构的穿着记录，不含个人照片。脚本也会把内置款式的图片复制到 `assets/garments/`，并生成链接预览图 `assets/share.jpg`。每一屏白天、晚上各截一张，存成 WebP（同样的画面约为 PNG 的五分之一大小）。应用界面变化后重新生成：
@@ -44,6 +57,14 @@ node tools/site/capture-screenshots.mjs
 ```
 
 需要本机已装 Edge 或 Chrome 和后端环境（`services/api/.venv`）。脚本会临时启动一个只绑定本机、使用临时数据的 API，结束后自动关闭。
+
+有三屏要连着试穿服务才有：“试穿服务”已连接、手机上的“添加到主屏幕”和“存储空间”，本机部署文档用的是它们。它们由另一个脚本截，要本机装了试穿模型，8000 端口空着：
+
+```bash
+node tools/site/capture-service-shots.mjs
+```
+
+分开的原因：这个脚本要用显卡；另外，重跑上面那个脚本会把其余的截图都按当天的日期重截一遍。
 
 标志和图标改了以后，运行 `node tools/assets/create-icons.mjs`，它会同时更新应用、官网和管理后台里的那几份，以及 iPhone 和 iPad 从主屏幕打开时显示的启动图。
 

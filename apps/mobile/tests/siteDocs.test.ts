@@ -2,7 +2,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { anchor, OUT, page, pages, target } from '../../../tools/site/render-docs.mjs'
+import { anchor, DOCS, documents, OUT, page, pages, target } from '../../../tools/site/render-docs.mjs'
+import { manualMarkdown, MARKDOWN, PAGE } from '../../../tools/site/manual-markdown.mjs'
 
 const SITE = fileURLToPath(new URL('../../../site/', import.meta.url))
 const text = (file: string) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
@@ -72,5 +73,35 @@ describe('官网可以单独发布', () => {
     expect(made).toContain('<div class="table-wrap"><table>')
     expect(made).toContain('<code>&lt;img&gt;</code>')
     expect(made).not.toContain('.md"')
+  })
+
+  it('文档里的图片放在 site/assets 里：页面里换成站内的地址，有深色版的一起带上，手机截图另有宽度', () => {
+    const made = page('a.md', '# 标题\n\n![已连接](../site/assets/shots/connect.webp)\n\n![添加到主屏幕](../site/assets/shots/phone-install.webp)\n', []).html
+    expect(made).toContain('<span class="shot"><picture><source srcset="../assets/shots/connect-dark.webp" media="(prefers-color-scheme: dark)"><img src="../assets/shots/connect.webp" alt="已连接" loading="lazy"></picture></span>')
+    expect(made).toContain('<span class="shot phone"><picture>')
+    // A picture kept anywhere else would be missing once the site is published by itself.
+    expect(() => page('a.md', '![图](images/a.png)\n', [])).toThrow('is not in site/assets')
+    expect(() => page('a.md', '![图](../site/assets/shots/no-such-picture.webp)\n', [])).toThrow('There is no picture')
+  })
+
+  it('Markdown 版手册和网页版一致（不一致时运行 node tools/site/manual-markdown.mjs），图片和链接指向的文件都在', () => {
+    const markdown = manualMarkdown()
+    expect(text(MARKDOWN)).toBe(markdown)
+    const folder = dirname(MARKDOWN), pictures = [...markdown.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((found) => found[1]!)
+    expect(pictures.length).toBe([...text(PAGE).matchAll(/<figure/g)].length)
+    for (const picture of pictures) expect(existsSync(resolve(folder, picture)), picture).toBe(true)
+    const taken = new Map<string, number>(), places = new Set([...markdown.matchAll(/^#{1,3} (.+)$/gm)].map((found) => anchor(found[1]!, taken)))
+    const links = [...markdown.matchAll(/(?<!!)\[[^\]]*\]\(([^)]+)\)/g)].map((found) => found[1]!)
+    expect(links.length).toBeGreaterThan(10)
+    for (const link of links) {
+      if (link.startsWith('#')) expect(places.has(link.slice(1)), link).toBe(true)
+      else expect(existsSync(resolve(folder, link.split('#')[0]!)), link).toBe(true)
+    }
+  })
+
+  it('仓库里每份文档引用的图片都在', () => {
+    for (const name of documents()) {
+      for (const found of text(join(DOCS, name)).matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) expect(existsSync(resolve(DOCS, found[1]!)), `${name}: ${found[1]}`).toBe(true)
+    }
   })
 })
