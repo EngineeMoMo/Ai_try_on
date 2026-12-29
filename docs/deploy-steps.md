@@ -92,7 +92,7 @@ notepad deploy\docker\.env
 记事本问要不要新建文件，选“是”，写进下面两行后保存：
 
 ```
-YIXU_PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+YIXU_PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-trixie-slim
 YIXU_WEB_STAGE=web-prebuilt
 ```
 
@@ -103,15 +103,17 @@ YIXU_LOCAL_MODEL_URL=http://host.docker.internal:9000
 YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal
 ```
 
-**2.4 更新基础镜像**（建议做，这一条没有跑过）
+**2.4 更新基础镜像**
 
-本机已有的基础镜像是 10 个月前下载的。
+2026-12-29 更新过一次，这台电脑上现在是官方 2026-12-17 发布的那一份（Debian 13、Python 3.12.16）。隔了几个月再部署时，重新下载一次：
 
 ```powershell
-docker pull ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+docker pull ghcr.io/astral-sh/uv:python3.12-trixie-slim
 ```
 
 下载不动也可以先跳过，用本机已有的那一份。
+
+以前这里写的是 `python3.12-bookworm-slim`（Debian 12）。那个标签在官方仓库里从 2026 年 2 月起没有再更新，重新下载拿到的还是旧的那一份，所以换成了上面这个；`deploy\docker\.env` 里要是还写着旧的名字，照 2.3 改过来。
 
 **2.5 构建并启动**
 

@@ -7,9 +7,24 @@ rem Starts the try-on model and the Yixu server, each in a window of its own, wa
 rem and opens the app in the browser. Whatever is already running is left as it is, so it is safe to
 rem run twice. What each step does, and how to do it by hand: docs\deploy-local.md
 rem
+rem In its window each of the two is started again when it stops by itself (tools\keep-running.py). A window
+rem that is busy starting its program again counts as running too: no second one is opened beside it.
+rem
+rem   start-local.bat /logon   the way autostart-local.bat has it run when Windows starts: no browser and
+rem                            no question; its window closes when all is well and stays when not
+rem
 rem These may be set before running it; otherwise the usual values are used:
 rem   YIXU_PORT, YIXU_MODEL_PORT, YIXU_ACCESS_TOKEN_FILE, YIXU_DATA_DIR
 rem   YIXU_START_QUIET=1   no browser, no question, no waiting for a key (for testing this file)
+
+set "LOGON="
+if /i "%~1"=="/logon" set "LOGON=1"
+rem How long it waits for the server, in rounds of about a second. Right after signing in the computer is busy
+rem with everything else that starts, so there it waits longer.
+set "PATIENCE=60"
+set "WAITED=一分钟"
+if defined LOGON set "PATIENCE=180"
+if defined LOGON set "WAITED=三分钟"
 
 set "ROOT=%~dp0"
 if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
@@ -43,10 +58,15 @@ rem The model. Without it the server still starts, and the app says that photo t
 set "YIXU_LOCAL_MODEL_URL="
 if not exist "%MODEL_PY%" goto model_missing
 set "YIXU_LOCAL_MODEL_URL=%MODEL%"
-"%CURL%" -s -m 3 "%MODEL%/health" 2>nul | findstr /c:"\"ready\"" >nul
+call :model_answers
 if not errorlevel 1 goto model_running
+"%API_PY%" tools\keep-running.py --held model-%YIXU_MODEL_PORT%
+if not errorlevel 1 goto model_restarting
 echo 启动试穿模型。
-start "衣序 - 试穿模型" /min /d "%MODEL_DIR%" cmd /k ""%MODEL_PY%" server.py"
+start "衣序 - 试穿模型" /min /d "%ROOT%" cmd /k ""%API_PY%" tools\keep-running.py --name model --one model-%YIXU_MODEL_PORT% --cwd "%MODEL_DIR%" -- "%MODEL_PY%" server.py"
+goto server
+:model_restarting
+echo 试穿模型的窗口开着，它正在重新启动。
 goto server
 :model_running
 echo 试穿模型已经在运行。
@@ -55,12 +75,17 @@ goto server
 echo 这台电脑上没有装试穿模型，只启动衣序，试穿会写着不可用。
 
 :server
-"%CURL%" -s -m 3 "%APP%/api/health" 2>nul | findstr /c:"\"status\":\"ok\"" >nul
+call :server_ok
 if not errorlevel 1 goto server_running
-netstat -ano -p TCP | findstr /r /c:":%YIXU_PORT% .*LISTENING" >nul
+"%API_PY%" tools\keep-running.py --held server-%YIXU_PORT%
+if not errorlevel 1 goto server_restarting
+call :listening %YIXU_PORT%
 if not errorlevel 1 goto port_busy
 echo 启动衣序。
-start "衣序 - 服务" /min /d "%ROOT%" cmd /k ""%API_PY%" tools\start-server.py --port %YIXU_PORT%"
+start "衣序 - 服务" /min /d "%ROOT%" cmd /k ""%API_PY%" tools\keep-running.py --name server --one server-%YIXU_PORT% -- "%API_PY%" tools\start-server.py --port %YIXU_PORT%"
+goto wait_server
+:server_restarting
+echo 衣序的窗口开着，它正在重新启动。
 goto wait_server
 :server_running
 echo 衣序已经在运行。
@@ -68,21 +93,21 @@ echo 衣序已经在运行。
 :wait_server
 set /a TRIES=0
 :wait_server_again
-"%CURL%" -s -m 2 "%APP%/api/health" 2>nul | findstr /c:"\"status\":\"ok\"" >nul
+call :server_ok
 if not errorlevel 1 goto wait_model
 set /a TRIES+=1
-if %TRIES% geq 60 goto server_failed
+if %TRIES% geq %PATIENCE% goto server_failed
 ping -n 2 127.0.0.1 >nul
 goto wait_server_again
 
 :wait_model
 if not defined YIXU_LOCAL_MODEL_URL goto ready
-"%CURL%" -s -m 2 "%MODEL%/health" 2>nul | findstr /r /c:"\"ready\": *true" >nul
+call :model_ready
 if not errorlevel 1 goto ready
 echo 等试穿模型加载好，一般十秒左右。
 set /a TRIES=0
 :wait_model_again
-"%CURL%" -s -m 2 "%MODEL%/health" 2>nul | findstr /r /c:"\"ready\": *true" >nul
+call :model_ready
 if not errorlevel 1 goto ready
 set /a TRIES+=1
 if %TRIES% geq 120 goto model_slow
@@ -98,9 +123,11 @@ echo 好了，衣序的地址是 %APP%/
 echo.
 echo 任务栏上有两个最小化的窗口：“衣序 - 试穿模型”和“衣序 - 服务”。
 echo 用的时候它们要一直开着，把这两个窗口关掉就是停止。
+echo 哪一个中途自己停了，会在它的窗口里重新启动。
 echo.
 echo 在衣序里点“我的”，再点“试穿服务”，把访问口令粘贴进去，点“保存并连接”。
 if defined YIXU_START_QUIET goto end
+if defined LOGON goto end
 start "" "%APP%/"
 echo.
 choice /c YN /n /m "要把访问口令复制到剪贴板吗？按 Y 复制，按 N 不复制："
@@ -135,9 +162,35 @@ goto failed
 echo %YIXU_PORT% 端口被别的程序占着，衣序没有启动。
 goto failed
 :server_failed
-echo 等了一分钟，衣序没有准备好。看一下标题是“衣序 - 服务”的窗口里写了什么。
+echo 等了%WAITED%，衣序没有准备好。看一下标题是“衣序 - 服务”的窗口里写了什么。
 :failed
 echo.
+rem Started by Windows there is nobody in front of this window: it stays, and its title says why.
+if defined LOGON title 衣序 - 没有启动
 if not defined YIXU_START_QUIET pause
 endlocal
 exit /b 1
+
+rem Questions, answered with errorlevel 0 for yes. A port that nothing listens on is not asked at all: on Windows
+rem that takes two seconds to fail, and a round of waiting would take three seconds instead of one.
+:listening
+netstat -ano -p TCP | findstr /r /c:":%~1 .*LISTENING" >nul
+exit /b %errorlevel%
+
+:server_ok
+call :listening %YIXU_PORT%
+if errorlevel 1 exit /b 1
+"%CURL%" -s -m 3 "%APP%/api/health" 2>nul | findstr /c:"\"status\":\"ok\"" >nul
+exit /b %errorlevel%
+
+:model_answers
+call :listening %YIXU_MODEL_PORT%
+if errorlevel 1 exit /b 1
+"%CURL%" -s -m 3 "%MODEL%/health" 2>nul | findstr /c:"\"ready\"" >nul
+exit /b %errorlevel%
+
+:model_ready
+call :listening %YIXU_MODEL_PORT%
+if errorlevel 1 exit /b 1
+"%CURL%" -s -m 3 "%MODEL%/health" 2>nul | findstr /r /c:"\"ready\": *true" >nul
+exit /b %errorlevel%

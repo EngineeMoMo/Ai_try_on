@@ -96,7 +96,7 @@
 <h3 id="只有用-docker-运行才需要">只有用 Docker 运行才需要</h3>
 <ul>
 <li>打开 Docker Desktop，在它的设置里勾上登录 Windows 时启动。不勾的话，电脑重启以后服务不会自己起来。</li>
-<li>这台电脑连不上 Docker Hub，要在 <code>deploy/docker/.env</code> 里换一个能连上的基础镜像，写法在部署步骤里。本机已有的那个基础镜像是 10 个月前下载的，部署前先更新一次，命令也在部署步骤里。</li>
+<li>这台电脑连不上 Docker Hub，要在 <code>deploy/docker/.env</code> 里换一个能连上的基础镜像，写法在部署步骤里。基础镜像 2026-12-29 更新过一次；隔了几个月再部署，先更新一次，命令也在部署步骤里。</li>
 </ul>
 <h2 id="先决定三件事">先决定三件事</h2>
 <p><strong>1. 用哪种方式运行。</strong> 两种都实际跑过，选一种。</p>
@@ -120,7 +120,7 @@
 <li><strong>访问口令关掉页面就要重填。</strong> 应用只把它放在内存里。</li>
 <li><strong>AI 试穿的范围。</strong> 只能试上装、下装和连衣裙，外套、鞋、帽子和包不行。模型权重来自魔搭上的副本，和作者在 HuggingFace 上公布的校验值还没有对过，因为这台电脑连不上 HuggingFace。</li>
 <li><strong>pillow 13.0.0 有一条安全公告</strong>（GHSA-rr9w-vmjp-9cg9：用 <code>ImageMath</code> 做除法时可能让进程崩溃）。上游还没有发布修好的版本，项目的代码里没有用到 <code>ImageMath</code>。GitHub 上自动检查里的“依赖”一步会因为它报错，直到上游发布新版本。</li>
-<li><strong>没有开机自启。</strong> 方式一和模型服务都要手动启动。方式二的两个容器会自己恢复，模型服务仍然要手动启动。</li>
+<li><strong>开机自启默认是关着的。</strong> 方式一和模型服务可以用 <code>autostart-local.bat</code> 打开，登录 Windows 以后自己启动，见 <a href="deploy-local.html#开机自动启动">本机部署</a>；不打开就每次双击 <code>start-local.bat</code>。方式二的两个容器会自己恢复，模型服务仍然要手动启动。</li>
 <li><strong>限速和错误口令锁定按来源地址算。</strong> 经过 Tailscale 以后，服务看到的来源都是本机，全家共用一个计数。带着正确口令的请求不受锁定影响。</li>
 </ul>
 <h2 id="为什么现在不能放到公网">为什么现在不能放到公网</h2>

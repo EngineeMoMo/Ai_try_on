@@ -101,7 +101,7 @@
 </code></pre>
 <p><strong>2.4 构建镜像</strong></p>
 <p>这台电脑连不上 Docker Hub，先设两项（已经按 <a href="deploy-steps.html">部署步骤</a> 方式二写过 <code>deploy\docker\.env</code> 的话，这两条可以跳过）：</p>
-<pre><code class="language-powershell">$env:YIXU_PYTHON_IMAGE = &quot;ghcr.io/astral-sh/uv:python3.12-bookworm-slim&quot;
+<pre><code class="language-powershell">$env:YIXU_PYTHON_IMAGE = &quot;ghcr.io/astral-sh/uv:python3.12-trixie-slim&quot;
 </code></pre>
 <pre><code class="language-powershell">$env:YIXU_WEB_STAGE = &quot;web-prebuilt&quot;
 </code></pre>

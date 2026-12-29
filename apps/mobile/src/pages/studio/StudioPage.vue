@@ -18,6 +18,7 @@ import OutfitBoard from '../../components/OutfitBoard.vue'
 import PageBar from '../../components/PageBar.vue'
 import PopMenu, { type MenuItem } from '../../components/PopMenu.vue'
 import SaveLookSheet from '../../components/SaveLookSheet.vue'
+import ShareLookSheet from '../../components/ShareLookSheet.vue'
 import ShowMore from '../../components/ShowMore.vue'
 
 const emit = defineEmits<{ mode: [value: FittingMode], open: [id: string, list: string[]], schedule: [outfitId: string], navigate: [tab: string] }>()
@@ -65,7 +66,7 @@ function setRange(id: string) {
 }
 
 /* ---- saving ---- */
-const saveOpen = ref(false), saving = ref(false), listOpen = ref(false)
+const saveOpen = ref(false), saving = ref(false), listOpen = ref(false), shareOpen = ref(false)
 // Every saved look is a board of several photos: a long list is shown in parts.
 const PART = 12, limit = ref(PART)
 function askSave() { if (worn.value.length) saveOpen.value = true; else notify('先选几件衣服') }
@@ -98,6 +99,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
         <view class="stage-tools">
           <button class="stage-tool" :disabled="!past.length" @click="stepBack"><AppIcon name="undo" :size="22" :tone="past.length ? 'ink' : 'faint'" /><text>撤销</text></button>
           <button class="stage-tool" @click="random"><AppIcon name="refresh" :size="22" /><text>随机</text></button>
+          <button class="stage-tool" :disabled="!items.length" @click="shareOpen = true"><AppIcon name="share" :size="22" :tone="items.length ? 'ink' : 'faint'" /><text>分享</text></button>
           <button class="stage-tool" :disabled="!items.length && !editing" @click="startOver"><AppIcon :name="editing ? 'plus' : 'delete'" :size="22" :tone="items.length || editing ? 'ink' : 'faint'" /><text>{{ editing ? '新建' : '清空' }}</text></button>
         </view>
         <view v-if="current && active" class="piece-bar" role="group" :aria-label="SLOT_LABELS[active]">
@@ -112,6 +114,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
   </view>
 
   <SaveLookSheet v-if="saveOpen" :garment-ids="worn" :name="studio.name" :occasion="studio.occasion" :editing="!!editing" :problems="[...review.problems, ...review.notes.filter((n) => n.includes('内置款式'))]" :busy="saving" @close="saveOpen = false" @save="save" />
+  <ShareLookSheet v-if="shareOpen" :garment-ids="worn" :name="editing?.name" @close="shareOpen = false" />
   <ModalSheet v-if="listOpen" title="我的搭配" wide @close="listOpen = false">
     <view v-if="data.outfits.length" class="look-grid"><button v-for="o in data.outfits.slice(0, limit)" :key="o.id" class="look-card" :aria-label="`打开${o.name}`" @click="openSaved(o)"><OutfitBoard :garment-ids="o.garmentIds" compact /><text class="look-name">{{ o.name }}</text><text class="look-about">{{ o.occasion }}，{{ o.garmentIds.length }} 件</text></button></view>
     <ShowMore v-if="data.outfits.length > limit" :key="limit" :rest="data.outfits.length - limit" unit="套" @more="limit += PART" />

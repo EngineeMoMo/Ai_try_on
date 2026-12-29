@@ -2,7 +2,7 @@
 # 构建（项目根目录）：docker compose -f deploy/docker/compose.yml build
 
 # 访问不了 Docker Hub 时，可以换成其他官方来源的等价基础镜像，例如：
-#   --build-arg PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+#   --build-arg PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-trixie-slim
 # 没有 Node 镜像可用时，先在本机运行 npm run build，再加：--build-arg WEB_STAGE=web-prebuilt
 ARG PYTHON_IMAGE=python:3.12-slim
 ARG NODE_IMAGE=node:22-slim

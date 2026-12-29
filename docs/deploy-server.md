@@ -93,7 +93,7 @@ npm run build
 这台电脑连不上 Docker Hub，先设两项（已经按 [部署步骤](deploy-steps.md) 方式二写过 `deploy\docker\.env` 的话，这两条可以跳过）：
 
 ```powershell
-$env:YIXU_PYTHON_IMAGE = "ghcr.io/astral-sh/uv:python3.12-bookworm-slim"
+$env:YIXU_PYTHON_IMAGE = "ghcr.io/astral-sh/uv:python3.12-trixie-slim"
 ```
 
 ```powershell

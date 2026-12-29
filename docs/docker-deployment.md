@@ -110,10 +110,10 @@ docker compose -f deploy/docker/compose.yml up -d --build
    ```
 2. 在 `deploy/docker/.env` 里写（跨 Shell 通用，PowerShell 和 Git Bash 都适用）：
    ```
-   YIXU_PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+   YIXU_PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.12-trixie-slim
    YIXU_WEB_STAGE=web-prebuilt
    ```
-   - `YIXU_PYTHON_IMAGE`：官方来源（Astral）的 Python 3.12 + Debian 12 镜像，在 GHCR 上，开发机可以访问。你也可以换成你信任的其他 Python 3.12 基础镜像。**不要使用来源不明的镜像。**
+   - `YIXU_PYTHON_IMAGE`：官方来源（Astral）的 Python 3.12 + Debian 13 镜像，在 GHCR 上，开发机可以访问。以前用的是 Debian 12 的 `python3.12-bookworm-slim`，那个标签从 2026 年 2 月起没有再更新，2026-12-29 换成现在这个，并在它上面重新构建、启动检查过。你也可以换成你信任的其他 Python 3.12 基础镜像。**不要使用来源不明的镜像。**
    - `YIXU_WEB_STAGE=web-prebuilt`：直接复制本机 `apps/mobile/dist/build/h5`，不再需要 Node 镜像。
 3. 构建并启动：
    ```bash

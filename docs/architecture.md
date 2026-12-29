@@ -1,7 +1,7 @@
 # 架构与接口
 
 ## 应用层
-`apps/mobile` 使用uni-app Vue3/TypeScript。`domain`描述衣服、搭配、计划、穿着记录和照片；`repositories/state.ts`验证完整状态并保留上次提交；`platform/media.ts`封装浏览器IndexedDB与App-Plus文件。
+`apps/mobile` 使用uni-app Vue3/TypeScript。`domain`描述衣服、搭配、计划、穿着记录和照片；`repositories/state.ts`验证完整状态并保留上次提交；`platform/media.ts` 是照片存取的入口：每次调用按运行的地方交给 `platform/media/browser.ts`（浏览器的 IndexedDB）或 `platform/media/app.ts`（App-Plus 的文件），两边实现同一个接口（`platform/media/platform.ts` 的 `MediaPlatform`）。页面和别的模块只引用入口。
 
 几处和速度有关的做法：
 - 保存一次改动，整个衣橱只完整校验一遍：`stores/wardrobe.ts` 校验后交给 `repositories/state.ts` 的 `write`，后者不再重验，只确认存储里的还是自己上次写的那一份（别的页面写过就拒绝）。
@@ -36,6 +36,8 @@
 - `platform/undo.ts` 加上衣橱的 `undoable()`：先记下会变的那几条记录，做完后给出放回去的函数，放回原来的位置，期间别处的改动不受影响。鼠标或键盘停在提示上时不计时，Ctrl+Z 也可以。
 - `platform/motion.ts`：换页、换类别时滚动到哪里；系统设置了减少动态效果时不做动画。
 
+搭配图（保存、分享）在浏览器里画，不经过服务端：`domain/lookPicture.ts` 算每一类衣服在图上的位置（和试衣间的平铺用同一份 `layFlat`）和文件名；`platform/lookPicture.ts` 把衣服画到 1440×1286 的画布上，出一张 JPEG，抠图直接画，带背景的照片用正片叠底，读不到照片的写衣服的名字。保存是下载，分享交给系统的分享面板（`navigator.share`）；`components/ShareLookSheet.vue` 是那个窗口，试衣间和“保存过的搭配”都用它。
+
 季节和气温统一由 `domain/conditions.ts` 判断：季节默认跟日历，手动选的用到下次换季；气温只算填写当天，没填就按季节判断，不编数字。
 
 试穿服务商是一张注册表（`providers.py`）：每家一个适配器类加一份 `ProviderSpec`（同步/异步、单位、每次预留的费用、隐私和价格说明、已知不计费的错误码），任务、预算、worker 和前端都只按服务商编号访问，新增一家厂商不需要改它们。付费服务商各有自己的额度和账本。接入步骤和规则见 [接入商业试穿API](commercial-api-integration.md)。
@@ -46,6 +48,8 @@
 `services/api/app` 使用FastAPI/Pydantic2和Python标准库sqlite3，WAL、外键与事务。家庭规模采用显式SQLite schema version，而非引入额外ORM/迁移框架；当前schema v10，拒绝修改较新数据库。
 
 `worker.py` 独立进程：事务领取、心跳租约、单任务串行；远端ID已知时只查状态；无法确定是否提交时暂停为`submission_unknown`。本机的免费模型例外：中断后没有账单要核对，直接标为`failed`，可以删除或重新生成，同样不会自动重提。预算台账与任务内容分离，删除任务不重置付费额度。幂等请求摘要保留，防止重放已删除的请求。
+
+在自己电脑上直接运行时：`tools/start-server.py` 把接口和 worker 一起启动，其中一个退出就把另一个也停掉。`tools/keep-running.py` 看着一个程序，它停了就再启动，间隔从 2 秒加倍到最长一分钟，稳定运行满一分钟以后重新从 2 秒算；Ctrl+C 或关掉窗口才是停止。`start-local.bat` 用它分别启动模型和 `start-server.py`；`autostart-local.bat` 只在 Windows 的“启动”文件夹里放或删一个运行 `start-local.bat /logon` 的快捷方式。Docker 部署不用这些，由容器的重启策略负责。
 
 ## HTTP API
 除`GET /api/health`外，全部需`Authorization: Bearer <private token>`。

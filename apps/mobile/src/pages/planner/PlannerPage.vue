@@ -12,7 +12,8 @@ import AppIcon from '../../components/AppIcon.vue'
 import DayGrid from '../../components/DayGrid.vue'
 import OutfitBoard from '../../components/OutfitBoard.vue'
 import PageBar from '../../components/PageBar.vue'
-import PopMenu from '../../components/PopMenu.vue'
+import PopMenu, { type MenuItem } from '../../components/PopMenu.vue'
+import ShareLookSheet from '../../components/ShareLookSheet.vue'
 import ShowMore from '../../components/ShowMore.vue'
 
 /** `initialDate`: opened from a day on the start page, or right after something was planned for it. */
@@ -55,6 +56,10 @@ const worn = (plan: PlanEntry) => run(() => {
 })
 const removePlan = (id: string) => run(() => { offerUndo('已移除安排', wardrobe.undoable(() => wardrobe.removePlan(id))) })
 const removeOutfit = (outfit: Outfit) => run(() => { offerUndo(`已删除「${outfit.name}」`, wardrobe.undoable(() => wardrobe.deleteOutfit(outfit.id))) })
+/* ---- what else can be done with a saved look ---- */
+const MORE: MenuItem[] = [{ id: 'open', label: '去搭配', icon: 'shirt' }, { id: 'share', label: '分享', icon: 'share' }, { id: 'delete', label: '删除', icon: 'delete', danger: true }]
+const sharing = ref<Outfit | null>(null)
+function more(outfit: Outfit, id: string) { if (id === 'open') emit('studio', outfit.id); else if (id === 'share') sharing.value = outfit; else if (id === 'delete') removeOutfit(outfit) }
 </script>
 <template>
   <PageBar title="计划" back="今天" @back="emit('navigate', 'today')">
@@ -93,10 +98,11 @@ const removeOutfit = (outfit: Outfit) => run(() => { offerUndo(`已删除「${ou
     <view class="section-heading"><text class="section-title">我的搭配</text></view>
     <view class="saved-grid"><view v-for="o in data.outfits.slice(0, limit)" :key="o.id" class="saved-look">
       <button class="saved-open" :aria-label="`打开${o.name}`" @click="emit('studio', o.id)"><OutfitBoard :garment-ids="o.garmentIds" compact /></button>
-      <view class="saved-caption"><view class="saved-text"><text class="saved-name">{{ o.name }}</text><text class="small muted">{{ o.occasion }}</text></view><button class="secondary small reach" :aria-label="`安排${o.name}`" @click="emit('schedule', o.id, selected)">安排</button><PopMenu :label="`${o.name}，更多`" up :items="[{ id: 'open', label: '去搭配', icon: 'shirt' }, { id: 'delete', label: '删除', icon: 'delete', danger: true }]" @pick="$event === 'open' ? emit('studio', o.id) : removeOutfit(o)" /></view>
+      <view class="saved-caption"><view class="saved-text"><text class="saved-name">{{ o.name }}</text><text class="small muted">{{ o.occasion }}</text></view><button class="secondary small reach" :aria-label="`安排${o.name}`" @click="emit('schedule', o.id, selected)">安排</button><PopMenu :label="`${o.name}，更多`" up :items="MORE" @pick="more(o, $event)" /></view>
     </view></view>
     <ShowMore v-if="data.outfits.length > limit" :key="limit" :rest="data.outfits.length - limit" unit="套" @more="limit += PART" />
   </template>
+  <ShareLookSheet v-if="sharing" :garment-ids="sharing.garmentIds" :name="sharing.name" @close="sharing = null" />
 </template>
 <style scoped>
 .calendar-bar { display: flex; align-items: center; min-height: 44px; margin-bottom: 4px; }
