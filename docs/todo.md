@@ -165,7 +165,7 @@
 | 状态 | 事项 | 说明 |
 |---|---|---|
 | ✅ | 容器内 Node 构建阶段实测 | 2026-12-28 已做：这台机器连不上 Docker Hub，用的是 Docker 官方镜像放在 Amazon ECR Public 上的那一份，从一份干净的副本构建成功 |
-| 🔧 | GitHub 自动打包镜像第一次运行 | 2026-12-28 写了 `.github/workflows/image.yml`，里面的构建和检查在本机照着跑过；**没有在 GitHub 上跑过**，要推送到 `master` 以后才会第一次运行。用只读令牌登录 `ghcr.io` 也没有试，见 [部署到服务器](deploy-server.md) |
+| ⛔ | GitHub 自动打包镜像第一次运行 | 2026-12-28 写了 `.github/workflows/image.yml`，里面的构建和检查在本机照着跑过。同一天推送到 `master` 以后第一次触发，**任务没有启动**：GitHub 提示账户付款失败或者消费上限要调高。要你先在 GitHub 的 Billing & Licensing 里处理，做法见 [部署到服务器](deploy-server.md#出问题时)；处理好之前用在电脑上打包再传过去的办法。用只读令牌登录 `ghcr.io` 也没有试 |
 | 📱 | Tailscale Serve / Caddy 覆盖文件实测 | 需要安装 Tailscale、能拉取 Caddy 镜像，并用真机访问 |
 | 🔧 | Linux 主机实测 | 只在 Docker Desktop 上练习过。2026-12-28 写了 [部署到服务器](deploy-server.md)，口令文件的权限、空文件夹里启动、镜像导出载入、从镜像仓库拉取和更新都在本机模拟过，**没有在真的服务器上跑**；要你先有一台服务器 |
 | ✅ | 本地模型接入的 HTTP 白名单设计 | 已做（2026-11-19），见 [Docker 部署手册](docker-deployment.md)；2026-12-26 用真的模型实测过容器连电脑上的模型服务 |

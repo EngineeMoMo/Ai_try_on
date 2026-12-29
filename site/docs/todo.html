@@ -251,7 +251,7 @@
 <thead><tr><th>状态</th><th>事项</th><th>说明</th></tr></thead>
 <tbody>
 <tr><td>✅</td><td>容器内 Node 构建阶段实测</td><td>2026-12-28 已做：这台机器连不上 Docker Hub，用的是 Docker 官方镜像放在 Amazon ECR Public 上的那一份，从一份干净的副本构建成功</td></tr>
-<tr><td>🔧</td><td>GitHub 自动打包镜像第一次运行</td><td>2026-12-28 写了 <code>.github/workflows/image.yml</code>，里面的构建和检查在本机照着跑过；<strong>没有在 GitHub 上跑过</strong>，要推送到 <code>master</code> 以后才会第一次运行。用只读令牌登录 <code>ghcr.io</code> 也没有试，见 <a href="deploy-server.html">部署到服务器</a></td></tr>
+<tr><td>⛔</td><td>GitHub 自动打包镜像第一次运行</td><td>2026-12-28 写了 <code>.github/workflows/image.yml</code>，里面的构建和检查在本机照着跑过。同一天推送到 <code>master</code> 以后第一次触发，<strong>任务没有启动</strong>：GitHub 提示账户付款失败或者消费上限要调高。要你先在 GitHub 的 Billing &amp; Licensing 里处理，做法见 <a href="deploy-server.html#出问题时">部署到服务器</a>；处理好之前用在电脑上打包再传过去的办法。用只读令牌登录 <code>ghcr.io</code> 也没有试</td></tr>
 <tr><td>📱</td><td>Tailscale Serve / Caddy 覆盖文件实测</td><td>需要安装 Tailscale、能拉取 Caddy 镜像，并用真机访问</td></tr>
 <tr><td>🔧</td><td>Linux 主机实测</td><td>只在 Docker Desktop 上练习过。2026-12-28 写了 <a href="deploy-server.html">部署到服务器</a>，口令文件的权限、空文件夹里启动、镜像导出载入、从镜像仓库拉取和更新都在本机模拟过，<strong>没有在真的服务器上跑</strong>；要你先有一台服务器</td></tr>
 <tr><td>✅</td><td>本地模型接入的 HTTP 白名单设计</td><td>已做（2026-11-19），见 <a href="docker-deployment.html">Docker 部署手册</a>；2026-12-26 用真的模型实测过容器连电脑上的模型服务</td></tr>

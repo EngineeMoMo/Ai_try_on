@@ -527,7 +527,7 @@
 - 测完以后：测试用的容器、数据卷、网络、镜像（包括那三个基础镜像）和临时文件夹都已删除，原有的几个 `yixu` 镜像没有动；Docker Desktop 是为这些检查打开的，已经关掉。
 
 **没有验证**
-- **打包流程没有在 GitHub 上跑过。** 要推送到 `master` 以后才会第一次运行。GitHub 的机器上拉基础镜像、往 `ghcr.io` 推送、镜像是不是私有的，都只是按官方文档写的。
+- **打包流程没有在 GitHub 上跑成。** 当天推送到 `master`（提交 `ea81cbf`）以后第一次触发，任务没有启动，GitHub 提示 `The job was not started because recent account payments have failed or your spending limit needs to be increased`。这是 GitHub 账户计费的问题，要在 GitHub 的 Billing & Licensing 里处理；对照 GitHub 官方文档写了原因和做法，在 [部署到服务器](deploy-server.md#出问题时)。所以 GitHub 的机器上拉基础镜像、往 `ghcr.io` 推送、镜像是不是私有的，仍然只是按官方文档写的。原来就有的自动检查（Verify）在 GitHub 上的结果我也没有看到。
 - 用只读令牌在服务器上登录 `ghcr.io` 再拉取，没有试。临时的镜像仓库不需要登录。
 - 用 `docker compose` 加 `.env` 里的 `YIXU_PYTHON_IMAGE`、`YIXU_NODE_IMAGE` 走容器里构建的路径没有单独试，这次是直接用 `docker build` 跑的。
 - 上一节里没有验证的各项都还在：没有在真的服务器上跑过，Tailscale 和真实的 FASHN 请求没有试。

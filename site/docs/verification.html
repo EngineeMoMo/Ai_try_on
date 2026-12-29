@@ -627,7 +627,7 @@
 </ul>
 <p><strong>没有验证</strong></p>
 <ul>
-<li><strong>打包流程没有在 GitHub 上跑过。</strong> 要推送到 <code>master</code> 以后才会第一次运行。GitHub 的机器上拉基础镜像、往 <code>ghcr.io</code> 推送、镜像是不是私有的，都只是按官方文档写的。</li>
+<li><strong>打包流程没有在 GitHub 上跑成。</strong> 当天推送到 <code>master</code>（提交 <code>ea81cbf</code>）以后第一次触发，任务没有启动，GitHub 提示 <code>The job was not started because recent account payments have failed or your spending limit needs to be increased</code>。这是 GitHub 账户计费的问题，要在 GitHub 的 Billing &amp; Licensing 里处理；对照 GitHub 官方文档写了原因和做法，在 <a href="deploy-server.html#出问题时">部署到服务器</a>。所以 GitHub 的机器上拉基础镜像、往 <code>ghcr.io</code> 推送、镜像是不是私有的，仍然只是按官方文档写的。原来就有的自动检查（Verify）在 GitHub 上的结果我也没有看到。</li>
 <li>用只读令牌在服务器上登录 <code>ghcr.io</code> 再拉取，没有试。临时的镜像仓库不需要登录。</li>
 <li>用 <code>docker compose</code> 加 <code>.env</code> 里的 <code>YIXU_PYTHON_IMAGE</code>、<code>YIXU_NODE_IMAGE</code> 走容器里构建的路径没有单独试，这次是直接用 <code>docker build</code> 跑的。</li>
 <li>上一节里没有验证的各项都还在：没有在真的服务器上跑过，Tailscale 和真实的 FASHN 请求没有试。</li>

@@ -7,7 +7,7 @@
 - **我没有服务器，服务器上的命令没有在真的服务器上跑过。** 能在这台电脑上模拟的都模拟过，Docker、GitHub 和 FASHN 的部分对照了官方文档。哪些跑过、哪些没有，见[最后一节](#哪些步骤实际跑过)。
 - 服务器不用大，1 核 2 GB 内存就够，不需要显卡。
 - 服务器不对公网开放网页，只有登录了你 Tailscale 账号的设备能打开。
-- 镜像由 GitHub 自动打包，服务器直接拉取，不用在服务器上放源代码，也不用装 Node 和 Python。GitHub 连不上时，还有一个在电脑上打包再传过去的办法。
+- 镜像由 GitHub 自动打包，服务器直接拉取，不用在服务器上放源代码，也不用装 Node 和 Python。GitHub 打包不了或者连不上时，还有一个在电脑上打包再传过去的办法。
 - 商业 API 现在能直接用的只有 FASHN 一家，选哪家、怎么配置见[第 6 节](#6-商业-api)。
 - 口令、令牌和密钥都不要发到聊天里，不要截图。
 
@@ -51,13 +51,15 @@
 
 每次把代码推送到 `master`，GitHub 会自动构建镜像，先检查它能启动，再放到 `ghcr.io/engineemomo/yixu`。镜像和仓库一样是私有的，别人看不到。配置在 `.github/workflows/image.yml`。
 
-GitHub 的官方计费页写着（2026-12-28 读的）：容器镜像的存储和流量目前免费。私有仓库运行自动打包会用掉每月免费额度里的一点，一次几分钟。
+GitHub 的官方计费页写着（2026-12-28 读的）：容器镜像的存储和流量目前免费。私有仓库运行自动打包会用掉每月免费额度里的一点，一次几分钟：免费账户每月的额度是 12 美元，普通的 Linux 机器每分钟 0.006 美元，合 2000 分钟。额度用完以后，账户里没有有效的付款方式就不再运行，到下一个计费周期恢复。
 
 **2.1 确认打包成功**
 
 打开 GitHub 上这个仓库的 Actions 页，找名字是 Image 的那一项，最新一次是绿色的对勾就好了。第一次要等这次的改动推送到 `master` 以后才会出现。
 
 是红色的叉时，点进去，把失败那一步的提示原文告诉我。
+
+2026-12-28 第一次推送以后，这一项没有启动，GitHub 提示 `The job was not started because recent account payments have failed or your spending limit needs to be increased`。这是 GitHub 账户计费的问题，不是打包流程的问题，要你在 GitHub 上处理，做法见[出问题时](#出问题时)。处理好之前先用办法二。
 
 **2.2 生成一个只读的令牌**
 
@@ -506,6 +508,7 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 
 | 现象 | 原因和做法 |
 |---|---|
+| Actions 页上 Image 那一项没有启动，提示 `The job was not started because recent account payments have failed or your spending limit needs to be increased` | GitHub 账户的计费被锁住了，或者这个月的免费额度用完了。在 GitHub 点右上角头像，进 Settings → Billing & Licensing：看 Payment information 里的付款方式是不是扣款失败，看 Budgets and alerts 里 Actions 的预算和用量。GitHub 的官方文档写着，开通 Copilot 或者调高预算时银行卡验证没通过，也会把账户锁住，连免费的额度都用不了；更新付款方式、扣款成功以后会自动解开，最长要 24 小时。页面上看不出哪里有问题时，要到 <https://support.github.com> 请他们检查。解开以后回到 Actions 页，点进失败的那一次，点 Re-run all jobs。**银行卡的信息不要发给我。** 解开之前先用办法二 |
 | 拉取镜像时提示 `denied` 或 `unauthorized` | 没有登录，或者令牌过期了、没有勾 `read:packages`。重做 2.2，再运行 4.1 的登录命令 |
 | 拉取镜像时提示找不到（`not found`、`manifest unknown`） | GitHub 上还没有成功打包过，看 2.1；或者镜像的名字写错了，用户名那一段要全小写 |
 | 启动时提示 `range of CPUs is from 0.01 to 1.00` | 服务器只有 1 核，做 4.3 |
@@ -527,7 +530,7 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 | 步骤 | 情况 |
 |---|---|
 | 1 资源占用 | 量过，数字在第 1 节 |
-| 办法一：GitHub 上的自动打包 | **没有跑**，要这次的改动推送到 `master` 以后才会第一次运行，结果我也看不到。本机照它的做法做了一遍：从一份只有会提交的文件的干净副本，用 Docker 官方的 Node 和 Python 基础镜像构建成功，容器里构建出的首页和本机构建的逐字节相同；打包流程里“检查镜像能启动”的那段脚本原样跑过，通过 |
+| 办法一：GitHub 上的自动打包 | **没有跑成**。2026-12-28 推送到 `master` 以后第一次触发，任务没有启动，GitHub 提示账户付款失败或者消费上限要调高（原文在“出问题时”第一行）。这是账户计费的问题，打包流程本身在 GitHub 上还是没有跑过。本机照它的做法做了一遍：从一份只有会提交的文件的干净副本，用 Docker 官方的 Node 和 Python 基础镜像构建成功，容器里构建出的首页和本机构建的逐字节相同；打包流程里“检查镜像能启动”的那段脚本原样跑过，通过 |
 | 2.2 令牌，4.1 登录 GitHub 的镜像仓库 | **没有跑**。做法来自 GitHub 的官方文档 |
 | 4.1 办法一：拉取、从镜像里取配置文件、写 `YIXU_IMAGE` | 用本机临时搭的一个镜像仓库代替 GitHub 的，跑过：取出来的两个配置文件和仓库里的相同，两个容器 healthy |
 | 2.3 到 2.5 办法二：构建和导出镜像 | 跑过。导出、删掉、再载入，得到的是同一个镜像 |
@@ -552,6 +555,6 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 ## 来源
 
 - [Docker 官方文档：在 Ubuntu 上安装](https://docs.docker.com/engine/install/ubuntu/)、[在 Debian 上安装](https://docs.docker.com/engine/install/debian/)
-- GitHub 官方文档：[Working with the Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)、[GitHub Packages 的计费](https://docs.github.com/en/billing/concepts/product-billing/github-packages)
+- GitHub 官方文档：[Working with the Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)、[GitHub Packages 的计费](https://docs.github.com/en/billing/concepts/product-billing/github-packages)、[GitHub Actions 的计费](https://docs.github.com/en/billing/concepts/product-billing/github-actions)、[Unlocking a locked account](https://docs.github.com/en/billing/how-tos/troubleshooting/locked-account)
 - [Tailscale 官方安装脚本](https://tailscale.com/install.sh)
 - FASHN 官方文档：[Try-On v1.6](https://docs.fashn.ai/api-reference/tryon-v1-6)、[API Fundamentals](https://docs.fashn.ai/api-overview/api-fundamentals)、[Data Retention & Privacy](https://docs.fashn.ai/api-overview/data-retention-privacy)、[Model Lifecycle](https://docs.fashn.ai/api-overview/model-lifecycle)、[Error Handling](https://docs.fashn.ai/api-overview/error-handling)、[API Setup](https://docs.fashn.ai/getting-started/api-setup)、[API On-Demand Pricing](https://help.fashn.ai/plans-and-pricing/api-pricing)、[Terms of Service](https://fashn.ai/legal/terms-of-service)
