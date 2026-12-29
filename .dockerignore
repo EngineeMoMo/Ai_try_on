@@ -11,6 +11,7 @@ site
 docs
 tools
 deploy/docker/secrets
+deploy/docker/*.tar
 services/api/.venv
 services/api/.data
 services/api/.pytest_cache

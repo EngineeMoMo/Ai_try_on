@@ -32,7 +32,7 @@
   <main id="doc" class="doc paper">
 <h1 id="docker-部署手册">Docker 部署手册</h1>
 <p>用 Docker 把衣序的接口、网页应用和任务进程跑起来，只在本机回环地址对外提供，再由 Tailscale 或 Caddy 给手机提供 HTTPS。</p>
-<p>第一次部署，先看 <a href="deploy-prep.html">部署前的准备</a>，再照着 <a href="deploy-steps.html">部署步骤</a> 做。本文是细节：配置、运维、安全设计和排障。</p>
+<p>第一次部署，先看 <a href="deploy-prep.html">部署前的准备</a>，再照着 <a href="deploy-steps.html">部署步骤</a> 做。要跑在租来的 Linux 服务器上，看 <a href="deploy-server.html">部署到服务器</a>。本文是细节：配置、运维、安全设计和排障。</p>
 <blockquote>
 <p><strong>先看这三点</strong></p>
 <ol>
@@ -60,6 +60,9 @@
 <tr><td><strong>（2026-12-26）</strong> 容器经 <code>host.docker.internal</code> 连接宿主机上的模型服务（模型只监听 <code>127.0.0.1:9000</code>），完成一次真实照片试穿，22 秒出图</td><td>✅ 已实测（Docker Desktop；Linux 主机未测）</td></tr>
 <tr><td><strong>（2026-12-28）</strong> 云端试穿的密钥：<code>compose.fashn.yml</code> 的密钥文件进入 api 和 worker 两个容器，环境变量里只有文件的路径；额度大于 0 时照片试穿显示可用、能估价，额度是 0 时不可用；没有同意云处理的提交被拒绝；密钥不在 <code>docker inspect</code>、日志和镜像层里</td><td>✅ 已实测（用假密钥，<strong>没有联系 FASHN</strong>）</td></tr>
 <tr><td>对真实 FASHN 提交、扣费、对账</td><td>❌ <strong>未实测</strong>：需要你的 FASHN 账号和小额预算</td></tr>
+<tr><td><strong>（2026-12-28）</strong> 为搬到服务器做的模拟：镜像导出成文件（85 MB）、删掉、再载入，得到同一个镜像；在一个只有 compose 文件、<code>.env</code> 和 <code>secrets</code> 的文件夹里用 <code>--no-build</code> 启动，两个容器 healthy；用镜像自己生成访问口令</td><td>✅ 已实测（Docker Desktop）</td></tr>
+<tr><td><strong>（2026-12-28）</strong> Linux 文件系统上的权限：口令文件是 600 时容器（uid 10001）读不到，644 时读得到，外面的文件夹是 700 时别的用户进不去；备份命令用 <code>yixu:local</code> 时要加 <code>-u 0</code> 才写得进备份文件夹</td><td>✅ 已实测（在 Docker Desktop 自带的 Linux 里，不是真的服务器）</td></tr>
+<tr><td><strong>（2026-12-28）</strong> 资源占用：镜像 342 MB；空闲时 api 约 63 MB、worker 约 39 MB 内存；上传 12 张照片时 api 最高 229 MB</td><td>✅ 已实测</td></tr>
 <tr><td>对真实 Stripe（含测试模式）下单、付款、收 Webhook</td><td>❌ <strong>未实测</strong>：需要你的 Stripe 账号和公网 https 地址</td></tr>
 <tr><td>对真实 S3 兼容服务（云厂商或 MinIO）读写</td><td>❌ <strong>未实测</strong>：拉不到 MinIO 镜像；只有 AWS 官方签名向量、botocore 交叉核对、和会校验签名的假服务测试</td></tr>
 <tr><td>构建里的 Node 阶段（在容器里构建网页应用）</td><td>❌ <strong>未实测</strong>：这台机器连不上 Docker Hub，拉不到 <code>node</code> 镜像</td></tr>
@@ -110,7 +113,7 @@
 </code></pre>
 <ul>
 <li>口令是 43 个字符的随机串。把它填进网页应用“我的 → 试穿服务”的访问口令时，用文本编辑器打开这个文件复制，<strong>不要发到聊天、截图或云盘</strong>。</li>
-<li>Linux 主机上，容器内的用户（uid 10001）要能读到这个文件，可以 <code>chmod 644</code> 它；Docker Desktop 上不用。文件所在目录请只让你自己能进入。</li>
+<li>Linux 主机上，容器内的用户（uid 10001）要能读到这个文件，可以 <code>chmod 644</code> 它；Docker Desktop 上不用。文件所在目录请只让你自己能进入（<code>chmod 700</code>）。2026-12-28 在 Docker Desktop 自带的 Linux 里试过：文件是 600 时服务启动失败，报 <code>PermissionError: [Errno 13] Permission denied: &#39;/run/secrets/yixu_access_token&#39;</code>；644 加上 700 的目录，容器读得到，别的用户进不去。</li>
 <li>重新生成口令：删除旧文件后重新运行上面的命令，再 <code>docker compose ... up -d --force-recreate</code>，旧口令立刻失效。</li>
 </ul>
 <h2 id="5-构建与启动">5. 构建与启动</h2>

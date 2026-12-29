@@ -19,4 +19,5 @@ artifacts/
 unpackage/
 deploy/docker/secrets/
 deploy/docker/backups/
+deploy/docker/*.tar
 services/local-models/fashn-vton/evaluation/
