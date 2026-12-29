@@ -49,6 +49,8 @@ RUN useradd --uid ${UID} --no-create-home --shell /usr/sbin/nologin yixu \
 COPY --from=deps /opt/venv /opt/venv
 COPY --chown=root:root services/api/app /srv/yixu/app
 COPY --from=webdist --chown=root:root / /srv/yixu/web
+# 启动用的 compose 文件也放进镜像。服务器只拉镜像、不拿源代码时从这里取出来，见 docs/deploy-server.md。里面没有口令和密钥。
+COPY --chown=root:root deploy/docker/compose.yml deploy/docker/compose.*.yml deploy/docker/Caddyfile.compose /srv/yixu/deploy/
 WORKDIR /srv/yixu
 USER ${UID}
 VOLUME ["/data"]

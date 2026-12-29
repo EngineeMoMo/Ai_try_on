@@ -17,7 +17,9 @@ def test_source_manifest_includes_pwa_tests_and_deployment_but_not_secrets(tmp_p
                 'services/api/app/main.py', 'services/api/tests/test_packaging.py', 'services/api/requirements.docker.txt']
     private = ['deploy/docker/secrets/access-token.txt', 'deploy/docker/.env', 'services/local-models/models/weight.safetensors',
                'services/local-models/fashn-vton/evaluation/private.png', 'services/api/app/data.sqlite3',
-               'apps/mobile/tests/node_modules/dependency.js', 'apps/mobile/src/private.key', 'services/api/tests/cached.pyc']
+               'apps/mobile/tests/node_modules/dependency.js', 'apps/mobile/src/private.key', 'services/api/tests/cached.pyc',
+               # An exported image and a data-volume backup are made next to the compose files (docs/deploy-server.md, docs/docker-deployment.md).
+               'deploy/docker/yixu-image.tar', 'deploy/docker/backups/yixu-data.tgz', 'deploy/docker/yixu-data.tgz']
     for name in required + private:
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)

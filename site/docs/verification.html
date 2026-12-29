@@ -32,7 +32,7 @@
   <main id="doc" class="doc paper">
 <h1 id="衣序开发版验收记录">衣序开发版验收记录</h1>
 <blockquote>
-<p>最新一次验证和改动见下文“2026-12-28 部署到服务器的步骤”和它前面的“2026-12-28 开通云端试穿的步骤”两节；上一次验证见“2026-12-26 部署前检查”一节；再往前的改动见“2026-12-25 检查项目时列出的其余几项”一节，再往前是“2026-12-24 界面第二次重做”及其后的几节；此前的见 全链路修复记录（仓库里的 <code>docs/reviews/2026-11-23/full-chain/FIXES.md</code>）。照片试穿已验证真实 API、worker、GPU 与浏览器保存流程；其他视频模式、APK 及外部服务验收边界另列。下文保留各阶段原始验收日期与结果，不把早期未完成状态当作当前结论，也不把模拟支付、S3 测试当作真实服务验收。</p>
+<p>最新一次验证和改动见下文“2026-12-28 GitHub 自动打包镜像，服务器直接拉取”一节，以及它前面的“2026-12-28 部署到服务器的步骤”“2026-12-28 开通云端试穿的步骤”两节；上一次验证见“2026-12-26 部署前检查”一节；再往前的改动见“2026-12-25 检查项目时列出的其余几项”一节，再往前是“2026-12-24 界面第二次重做”及其后的几节；此前的见 全链路修复记录（仓库里的 <code>docs/reviews/2026-11-23/full-chain/FIXES.md</code>）。照片试穿已验证真实 API、worker、GPU 与浏览器保存流程；其他视频模式、APK 及外部服务验收边界另列。下文保留各阶段原始验收日期与结果，不把早期未完成状态当作当前结论，也不把模拟支付、S3 测试当作真实服务验收。</p>
 </blockquote>
 <p>验证日期：2026-11-04。此记录区分应用功能、模拟协议测试和真实AI效果，不将它们混为一谈。</p>
 <h2 id="总体状态">总体状态</h2>
@@ -92,7 +92,7 @@
 <li><strong>已实测</strong>：构建（依赖版本与 <code>requirements.lock</code> 一致）；api 与 worker 均 healthy；uid 10001、只读根文件系统、丢弃全部能力、no-new-privileges；口令只在 secret 文件，<code>docker inspect</code>、镜像层、日志、审计日志里都没有；镜像里没有 node_modules、测试、<code>.env</code>、数据库、口令文件；鉴权、错误口令锁定（实测来源地址为网关 172.19.0.1，所有访问者共用）；上传/下载；重启、<code>down</code>+<code>up</code>、重建镜像后数据不丢；两容器共用同一 SQLite 卷并发写入后完整性检查通过、素材记录数与文件数一致；卷冷备份与恢复（新卷与覆盖现有卷两种，均在临时卷上验证）；<code>YIXU_E2E_BASE</code> 指向容器后 13 步端到端通过且无外部请求、无 CSP 报错。</li>
 <li><strong>发现并修复</strong>：① 限速和错误口令锁定可被轮换 <code>X-Forwarded-For</code> 绕过（uvicorn 默认信任回环对端的转发头；用测试客户端测不出，已加真实 uvicorn 回归测试并在容器里复测）；② 网页应用启动 3 秒后请求 DCloud CDN 图片（构建时移除，端到端禁止任何外部请求）；③ 数据库等待超时返回匿名 500（改为 503 <code>database_busy</code>）；④ 增加 CSP 与 <code>*_FILE</code> 密钥；⑤ 去掉导入时创建应用的副作用；⑥ 去掉依赖 Docker Hub 的 <code># syntax=</code> 指令。</li>
 <li><strong>设计取舍，未改</strong>：数据落盘未加密；锁定按来源地址计导致容器场景下共用一个计数；限速状态在进程内存、仅支持单进程；本地模型对非回环 http 一律拒绝；依赖无哈希。均写在 <a href="docker-deployment.html">Docker 部署手册</a> 第 9 节。</li>
-<li><strong>未实测</strong>：容器内 Node 构建阶段（拉不到 node 镜像）；Tailscale Serve；Caddy 覆盖文件（只校验了 compose 语法）；Linux 主机；真机。</li>
+<li><strong>未实测</strong>：容器内 Node 构建阶段（拉不到 node 镜像；2026-12-28 已实测，见“2026-12-28 GitHub 自动打包镜像”一节）；Tailscale Serve；Caddy 覆盖文件（只校验了 compose 语法）；Linux 主机；真机。</li>
 <li>另：<code>npm audit</code> 的 40 条告警仍未逐条评估，但只存在于构建阶段，不进入运行镜像。</li>
 </ul>
 <h2 id="2026-11-18-搭配台不涉及模型">2026-11-18 搭配台（不涉及模型）</h2>
@@ -604,6 +604,34 @@
 <li>任务进程真的向云端提交时占多少内存，没有量。很多人同时上传的情况没有试。</li>
 <li>阿里云的文档页读不出正文，Google 的打不开，这两家和亚马逊的价格仍然是没有核实的。几家出图的效果没有比较过。</li>
 <li>更新版本和换口令的命令没有跑。</li>
+</ul>
+<h2 id="2026-12-28-github-自动打包镜像服务器直接拉取">2026-12-28 GitHub 自动打包镜像，服务器直接拉取</h2>
+<p><strong>做了什么</strong></p>
+<ul>
+<li>加了 <code>.github/workflows/image.yml</code>：代码推送到 <code>master</code> 以后，GitHub 构建镜像，检查它能启动、网页和接口都通、没有口令是 401，然后放到 <code>ghcr.io/engineemomo/yixu</code>，一个 <code>latest</code>，一个按提交编号。检查不过就不发布。仓库是私有的，镜像也是私有的。</li>
+<li>镜像里多放了一份启动用的 compose 文件（<code>/srv/yixu/deploy/</code>）。服务器只拉镜像、不拿源代码时从这里取。里面没有口令和密钥。</li>
+<li><code>compose.yml</code> 里镜像的名字可以用 <code>YIXU_IMAGE</code> 换，默认还是 <code>yixu:local</code>，原来的用法不变。</li>
+<li><a href="deploy-server.html">部署到服务器</a> 改成两种办法：办法一是 GitHub 自动打包、服务器直接拉取，办法二是原来的在电脑上打包再传过去。更新也分两种写了。</li>
+<li>打源代码交付包的工具（<code>tools/package-delivery.py</code>）不再把导出的镜像文件和数据备份（<code>.tar</code>、<code>.tgz</code>、<code>backups</code> 文件夹）打进去。原来 <code>deploy/docker/yixu-image.tar</code> 会被打进去。</li>
+</ul>
+<p><strong>测试</strong></p>
+<ul>
+<li>这台电脑连不上 Docker Hub，下面用到的 Node、Python 和镜像仓库这三个基础镜像，是从 Docker 官方镜像放在 Amazon ECR Public 上的那一份拉的（<code>public.ecr.aws/docker/library/</code>），只用于这次检查，项目的默认值没有改。</li>
+<li>Dockerfile 的默认路径（在容器里用 Node 构建网页应用）第一次跑通：<code>npm ci</code> 装了 641 个包，<code>npm run build</code> 成功，按哈希装后端的依赖成功，镜像 259 MB。</li>
+<li>从一份干净的副本再构建一次：只有 <code>git ls-files</code> 列出的 692 个文件，没有 <code>dist</code> 和 <code>node_modules</code>，构建成功。GitHub 上拿到的就是这样一份。容器里构建出的首页和本机构建的逐字节相同。</li>
+<li>打包流程里“检查镜像能启动”的那段脚本原样跑了一遍，通过：容器 healthy，<code>/api/health</code> 和首页是 200，<code>/api/capabilities</code> 没有口令是 401、口令正确是 200，镜像里的两个 compose 文件和仓库里的相同。</li>
+<li>用本机临时搭的一个镜像仓库（<code>registry:2</code>，只在 <code>127.0.0.1:5001</code>）代替 GitHub 的，照文档的办法一走了一遍：拉取；从镜像里取出两个 compose 文件，和仓库里的相同；<code>.env</code> 里写 <code>YIXU_IMAGE</code>；口令文件还不存在时 <code>docker compose config --images</code> 也能用；用镜像生成口令；<code>up -d --no-build</code>，两个容器 healthy。带上 FASHN 的覆盖文件、假密钥和额度 3，也起得来，假密钥不在日志和 <code>docker inspect</code> 里。</li>
+<li>更新：往临时仓库发布第二个版本，运行 <code>docker compose pull</code> 和 <code>up -d --no-build</code>，两个容器换成了新镜像，数据卷里放的标记文件还在，原来的口令还是 200，额度还是 3。</li>
+<li>后端 463 项通过，里面有交付包不带镜像文件和备份的那一项。前端单元 506 项通过（包括核对 <code>site/docs</code> 的网页和文档一致、链接和锚点都对）。</li>
+<li>测完以后：测试用的容器、数据卷、网络、镜像（包括那三个基础镜像）和临时文件夹都已删除，原有的几个 <code>yixu</code> 镜像没有动；Docker Desktop 是为这些检查打开的，已经关掉。</li>
+</ul>
+<p><strong>没有验证</strong></p>
+<ul>
+<li><strong>打包流程没有在 GitHub 上跑过。</strong> 要推送到 <code>master</code> 以后才会第一次运行。GitHub 的机器上拉基础镜像、往 <code>ghcr.io</code> 推送、镜像是不是私有的，都只是按官方文档写的。</li>
+<li>用只读令牌在服务器上登录 <code>ghcr.io</code> 再拉取，没有试。临时的镜像仓库不需要登录。</li>
+<li>用 <code>docker compose</code> 加 <code>.env</code> 里的 <code>YIXU_PYTHON_IMAGE</code>、<code>YIXU_NODE_IMAGE</code> 走容器里构建的路径没有单独试，这次是直接用 <code>docker build</code> 跑的。</li>
+<li>上一节里没有验证的各项都还在：没有在真的服务器上跑过，Tailscale 和真实的 FASHN 请求没有试。</li>
+<li>浏览器端到端整套、<code>npm run lint</code>、类型检查这次没有重跑：前端和后端的程序都没有改。</li>
 </ul>
 <h2 id="浏览器验收方式">浏览器验收方式</h2>
 <p>使用实际uni-app页面和文件输入，不直接调用业务方法替代UI。测试图片由本项目示例SVG在浏览器转PNG，无用户本人照片或第三方个人信息。部分预览工具鼠标点击对uni-button没有触发，使用原生DOM点击/触摸事件驱动同一界面后校验结果，没有临时实现UI功能。</p>

@@ -4,32 +4,28 @@
 
 跑在自己电脑上的做法见 [部署步骤](deploy-steps.md)，这份文档只讲服务器。
 
-- **我没有服务器，服务器上的命令没有在真的服务器上跑过。** 能在这台电脑上模拟的都模拟过，Docker 和 FASHN 的部分对照了官方文档。哪些跑过、哪些没有，见[最后一节](#哪些步骤实际跑过)。
+- **我没有服务器，服务器上的命令没有在真的服务器上跑过。** 能在这台电脑上模拟的都模拟过，Docker、GitHub 和 FASHN 的部分对照了官方文档。哪些跑过、哪些没有，见[最后一节](#哪些步骤实际跑过)。
 - 服务器不用大，1 核 2 GB 内存就够，不需要显卡。
 - 服务器不对公网开放网页，只有登录了你 Tailscale 账号的设备能打开。
+- 镜像由 GitHub 自动打包，服务器直接拉取，不用在服务器上放源代码，也不用装 Node 和 Python。GitHub 连不上时，还有一个在电脑上打包再传过去的办法。
 - 商业 API 现在能直接用的只有 FASHN 一家，选哪家、怎么配置见[第 6 节](#6-商业-api)。
-- 口令和密钥都不要发到聊天里，不要截图。
+- 口令、令牌和密钥都不要发到聊天里，不要截图。
 
 ```
-手机（装了 Tailscale）
-   │  HTTPS，只在你的 Tailscale 网络里
-   ▼
-服务器上的 Tailscale
-   │  HTTP，只在服务器内部（127.0.0.1:8000）
-   ▼
-衣序的两个容器：接口和网页、任务进程
-   │  HTTPS
-   ▼
-FASHN（生成试穿照片）
+你的电脑 ── 推送代码 ──▶ GitHub ── 自动打包 ──▶ 镜像（私有）
+                                                │ 服务器拉取
+                                                ▼
+手机（装了 Tailscale）                  衣序的两个容器：接口和网页、任务进程
+   │  HTTPS，只在你的 Tailscale 网络里          ▲            │ HTTPS
+   ▼                                            │            ▼
+服务器上的 Tailscale ── HTTP，只在服务器内部 ───┘         FASHN（生成试穿照片）
 ```
-
-镜像在你的电脑上构建好，再传到服务器。服务器上不需要源代码，也不需要装 Node 和 Python。
 
 ## 1. 选服务器
 
 | 项目 | 要求 |
 |---|---|
-| 处理器 | x86-64（也叫 amd64），1 核就能跑。**不要选 ARM 的机型**，在这台电脑上构建出来的镜像是 x86-64 的 |
+| 处理器 | x86-64（也叫 amd64），1 核就能跑。**不要选 ARM 的机型**，打包出来的镜像是 x86-64 的 |
 | 内存 | 2 GB。1 GB 会偏紧 |
 | 磁盘 | 20 GB 以上 |
 | 系统 | Ubuntu 24.04 LTS。22.04 LTS 和 Debian 也可以 |
@@ -40,24 +36,52 @@ FASHN（生成试穿照片）
 
 | 项目 | 量到的结果 |
 |---|---|
-| 镜像 | 342 MB，导出成文件是 85 MB |
+| 镜像 | 按 GitHub 的方式打包是 259 MB；在这台电脑上打包是 342 MB（基础镜像不同），导出成文件是 85 MB |
 | 空闲时 | 接口容器约 63 MB 内存，任务容器约 39 MB，处理器占用接近 0 |
 | 上传 12 张照片（6 张是 1200 万像素） | 接口容器最高 229 MB，处理时占满一个核，大照片每张约 1.4 秒 |
 | 这 12 张照片占的磁盘 | 141 MB（合成的测试图，真实照片会小一些） |
 
 试穿用的照片和结果图默认每个使用者最多 2 GB、所有人合计 10 GB，结果保留 30 天。
 
-## 2. 在电脑上打包
+## 2. 准备镜像
 
-在这台电脑的 PowerShell 里运行，位置是项目根目录 `D:\ccfile\AI_try_on`。先打开 Docker Desktop，等它显示正在运行。
+两种办法，选一种。推荐办法一。
 
-**2.1 构建网页应用**
+### 办法一：GitHub 自动打包，服务器直接拉取
+
+每次把代码推送到 `master`，GitHub 会自动构建镜像，先检查它能启动，再放到 `ghcr.io/engineemomo/yixu`。镜像和仓库一样是私有的，别人看不到。配置在 `.github/workflows/image.yml`。
+
+GitHub 的官方计费页写着（2026-12-28 读的）：容器镜像的存储和流量目前免费。私有仓库运行自动打包会用掉每月免费额度里的一点，一次几分钟。
+
+**2.1 确认打包成功**
+
+打开 GitHub 上这个仓库的 Actions 页，找名字是 Image 的那一项，最新一次是绿色的对勾就好了。第一次要等这次的改动推送到 `master` 以后才会出现。
+
+是红色的叉时，点进去，把失败那一步的提示原文告诉我。
+
+**2.2 生成一个只读的令牌**
+
+服务器要凭它拉取私有镜像。GitHub 的镜像仓库只认 classic 这一种令牌。
+
+1. 在 GitHub 点右上角头像，进 Settings → Developer settings → Personal access tokens → Tokens (classic)。
+2. 点 Generate new token，选 Generate new token (classic)。
+3. Note 填 `yixu server`。Expiration 选一个你能接受的期限。
+4. 权限**只勾 `read:packages`**，别的都不勾。
+5. 点 Generate token，复制出来。**它只显示这一次**，先留在页面上，做完 4.1 再关。
+
+这个令牌只能下载你的镜像，不能改代码。过期以后服务器拉不到新版本，已经在跑的不受影响，到时候重新生成一个、在服务器上重新登录就行。
+
+### 办法二：在电脑上打包，再传过去
+
+GitHub 打包不了、或者服务器连不上 GitHub 时用。在这台电脑的 PowerShell 里运行，位置是项目根目录 `D:\ccfile\AI_try_on`。先打开 Docker Desktop，等它显示正在运行。
+
+**2.3 构建网页应用**
 
 ```powershell
 npm run build
 ```
 
-**2.2 构建镜像**
+**2.4 构建镜像**
 
 这台电脑连不上 Docker Hub，先设两项（已经按 [部署步骤](deploy-steps.md) 方式二写过 `deploy\docker\.env` 的话，这两条可以跳过）：
 
@@ -73,7 +97,7 @@ $env:YIXU_WEB_STAGE = "web-prebuilt"
 docker compose -f deploy/docker/compose.yml build
 ```
 
-**2.3 导出成一个文件**
+**2.5 导出成一个文件**
 
 ```powershell
 docker save yixu:local -o deploy/docker/yixu-image.tar
@@ -81,7 +105,7 @@ docker save yixu:local -o deploy/docker/yixu-image.tar
 
 文件大约 85 MB，不会进版本库。
 
-**2.4 传到服务器**
+**2.6 传到服务器**
 
 把下面这一行里的用户名和地址换成你服务器的，以后的几条命令都用它：
 
@@ -105,10 +129,10 @@ scp deploy/docker/yixu-image.tar deploy/docker/compose.yml deploy/docker/compose
 
 ## 3. 在服务器上装 Docker
 
-登录服务器：
+登录服务器，把用户名和地址换成你的：
 
 ```powershell
-ssh $server
+ssh 用户名@服务器地址
 ```
 
 从这里到第 6 节，命令都在服务器上运行。你是用 root 登录的话，命令前面的 `sudo` 可以去掉。
@@ -156,11 +180,47 @@ sudo docker run hello-world
 
 ## 4. 在服务器上启动
 
+**4.1 取得镜像和配置文件**
+
+用的是办法一：
+
+```bash
+mkdir -p ~/yixu/secrets && chmod 700 ~/yixu/secrets && cd ~/yixu
+```
+
+登录 GitHub 的镜像仓库。它问 Password 时，把 2.2 的令牌粘贴进去再回车，粘贴的内容不会显示出来：
+
+```bash
+sudo docker login ghcr.io -u EngineeMoMo
+```
+
+看到 `Login Succeeded` 就好了。Docker 会提示令牌没有加密地存在服务器上，这是它的正常提示；这个令牌只能下载镜像。
+
+```bash
+sudo docker pull ghcr.io/engineemomo/yixu:latest
+```
+
+配置文件也在镜像里，取出来：
+
+```bash
+sudo docker run --rm --entrypoint cat ghcr.io/engineemomo/yixu:latest /srv/yixu/deploy/compose.yml > compose.yml
+```
+
+```bash
+sudo docker run --rm --entrypoint cat ghcr.io/engineemomo/yixu:latest /srv/yixu/deploy/compose.fashn.yml > compose.fashn.yml
+```
+
+告诉它用哪个镜像：
+
+```bash
+echo "YIXU_IMAGE=ghcr.io/engineemomo/yixu:latest" >> .env
+```
+
+用的是办法二：
+
 ```bash
 cd ~/yixu
 ```
-
-**4.1 载入镜像**
 
 ```bash
 sudo docker load -i yixu-image.tar
@@ -170,15 +230,21 @@ sudo docker load -i yixu-image.tar
 
 **4.2 生成访问口令**
 
+先让后面的命令知道镜像叫什么。以后新开一个窗口、要用到 `$IMAGE` 时，也先运行这一条：
+
 ```bash
-sudo docker run --rm yixu:local python -c "import secrets; print(secrets.token_urlsafe(32))" > secrets/access-token.txt
+IMAGE=$(sudo docker compose -f compose.yml config --images | head -1)
+```
+
+```bash
+sudo docker run --rm "$IMAGE" python -c "import secrets; print(secrets.token_urlsafe(32))" > secrets/access-token.txt
 ```
 
 ```bash
 chmod 644 secrets/access-token.txt
 ```
 
-口令不会显示在屏幕上。第二条不能省：容器里的程序用的是另一个用户，文件要设成 644 它才读得到；外面的文件夹是 700，服务器上别的用户进不去。
+口令不会显示在屏幕上。最后一条不能省：容器里的程序用的是另一个用户，文件要设成 644 它才读得到；外面的文件夹是 700，服务器上别的用户进不去。
 
 **4.3 只有 1 核的服务器，先写一行配置**
 
@@ -360,31 +426,23 @@ sudo docker compose -f compose.yml -f compose.fashn.yml ps
 sudo docker compose -f compose.yml -f compose.fashn.yml logs --tail 50
 ```
 
-**备份**
-
-衣橱、搭配和衣服的照片默认保存在每部手机自己的浏览器里，不在服务器上，要用应用里的“我的 → 备份与导出”。服务器上只有试穿用的照片、结果图和任务记录，备份它们：
-
-```bash
-mkdir -p backups
-```
-
-```bash
-sudo docker compose -f compose.yml -f compose.fashn.yml stop
-```
-
-```bash
-sudo docker run --rm -u 0 -v yixu_yixu-data:/data:ro -v "$PWD/backups":/backup --entrypoint sh yixu:local -c "tar czf /backup/yixu-data.tgz -C /data ."
-```
-
-```bash
-sudo docker compose -f compose.yml -f compose.fashn.yml start
-```
-
-恢复的做法和注意事项见 [Docker 部署手册](docker-deployment.md#备份与恢复数据卷)，那里的 `<你的Python基础镜像>` 在服务器上换成 `yixu:local`，并在 `docker run --rm` 后面加上 `-u 0`。
-
 **更新到新版本**
 
-先备份。在电脑上重做第 2 节的 2.1 到 2.3，再把新的镜像文件传过去：
+先备份（见下面）。
+
+用的是办法一：代码推送到 `master`，等 Actions 页上 Image 那一项变成绿色，然后在服务器上运行两条：
+
+```bash
+sudo docker compose -f compose.yml -f compose.fashn.yml pull
+```
+
+```bash
+sudo docker compose -f compose.yml -f compose.fashn.yml up -d --no-build
+```
+
+新版本改了 `compose.yml` 或 `compose.fashn.yml` 时，先重新运行 4.1 里取配置文件的那两条，再运行上面两条。
+
+用的是办法二：在电脑上重做 2.3 到 2.5，把新的镜像文件传过去：
 
 ```powershell
 scp deploy/docker/yixu-image.tar "${server}:yixu/"
@@ -400,11 +458,41 @@ sudo docker load -i yixu-image.tar
 sudo docker compose -f compose.yml -f compose.fashn.yml up -d --no-build --force-recreate
 ```
 
-`compose.yml` 或 `compose.fashn.yml` 有改动时，也要一起传过去。
+**备份**
+
+衣橱、搭配和衣服的照片默认保存在每部手机自己的浏览器里，不在服务器上，要用应用里的“我的 → 备份与导出”。服务器上只有试穿用的照片、结果图和任务记录，备份它们：
+
+```bash
+IMAGE=$(sudo docker compose -f compose.yml config --images | head -1)
+```
+
+```bash
+mkdir -p backups
+```
+
+```bash
+sudo docker compose -f compose.yml -f compose.fashn.yml stop
+```
+
+```bash
+sudo docker run --rm -u 0 -v yixu_yixu-data:/data:ro -v "$PWD/backups":/backup --entrypoint sh "$IMAGE" -c "tar czf /backup/yixu-data.tgz -C /data ."
+```
+
+```bash
+sudo docker compose -f compose.yml -f compose.fashn.yml start
+```
+
+恢复的做法和注意事项见 [Docker 部署手册](docker-deployment.md#备份与恢复数据卷)，那里的 `<你的Python基础镜像>` 在服务器上换成 `"$IMAGE"`，并在 `docker run --rm` 后面加上 `-u 0`。
 
 **换访问口令**
 
-重新运行 4.2 的两条命令，再运行上面这条带 `--force-recreate` 的启动命令。旧口令马上失效，手机上要重新填。
+重新运行 4.2 的三条命令，再运行：
+
+```bash
+sudo docker compose -f compose.yml -f compose.fashn.yml up -d --no-build --force-recreate
+```
+
+旧口令马上失效，手机上要重新填。
 
 **停止**
 
@@ -418,17 +506,19 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 
 | 现象 | 原因和做法 |
 |---|---|
+| 拉取镜像时提示 `denied` 或 `unauthorized` | 没有登录，或者令牌过期了、没有勾 `read:packages`。重做 2.2，再运行 4.1 的登录命令 |
+| 拉取镜像时提示找不到（`not found`、`manifest unknown`） | GitHub 上还没有成功打包过，看 2.1；或者镜像的名字写错了，用户名那一段要全小写 |
 | 启动时提示 `range of CPUs is from 0.01 to 1.00` | 服务器只有 1 核，做 4.3 |
 | `api` 一直起不来，日志里有 `PermissionError: [Errno 13] Permission denied: '/run/secrets/yixu_access_token'` | 口令文件容器读不到，运行 `chmod 644 secrets/access-token.txt` 再启动 |
 | 日志里同样的错误，文件名是 `yixu_fashn_api_key` | 密钥文件读不到，运行 `chmod 644 secrets/fashn-api-key.txt` 再启动 |
-| 启动时提示拉取 `yixu` 失败，或者找不到镜像 `yixu:local` | 还没有载入镜像，做 4.1 |
+| 启动时提示拉取 `yixu` 失败，或者找不到镜像 `yixu:local` | 办法一：`.env` 里没有 `YIXU_IMAGE` 那一行，做 4.1 的最后一条。办法二：还没有载入镜像 |
 | 启动时提示 `exec format error` 或者平台不匹配 | 服务器是 ARM 的，镜像是 x86-64 的，换一台 x86-64 的服务器 |
 | 手机打不开 | 在服务器上运行 `sudo tailscale status` 和 `sudo tailscale serve status`；看管理后台里这台服务器是不是过期了 |
 | “试穿服务”里 FASHN 提示“还没有填写 FASHN 的密钥，或者额度是 0。” | 启动时没有带 `-f compose.fashn.yml`，或者 `.env` 里没有写额度 |
 | 提交以后提示“云端拒绝请求，请检查额度、密钥和素材。” | 密钥不对，或者 FASHN 那边的 credit 用完了 |
 | 提示“本地设置的云端测试额度已用完，不会自动充值。” | 衣序这边设的额度用完了。把 `.env` 里的数字改大，再运行 6.3 的启动命令 |
 
-别的情况，把提示的原文告诉我。口令和密钥不要发出来。
+别的情况，把提示的原文告诉我。口令、令牌和密钥不要发出来。
 
 ## 哪些步骤实际跑过
 
@@ -437,11 +527,14 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 | 步骤 | 情况 |
 |---|---|
 | 1 资源占用 | 量过，数字在第 1 节 |
-| 2.1 到 2.3 构建和导出镜像 | 跑过。导出、删掉、再载入，得到的是同一个镜像 |
-| 2.4 `ssh` 和 `scp` | **没有跑**，没有服务器。只确认了这台电脑的 PowerShell 里有这两个命令，以及 `"${server}:yixu/"` 的写法是对的 |
+| 办法一：GitHub 上的自动打包 | **没有跑**，要这次的改动推送到 `master` 以后才会第一次运行，结果我也看不到。本机照它的做法做了一遍：从一份只有会提交的文件的干净副本，用 Docker 官方的 Node 和 Python 基础镜像构建成功，容器里构建出的首页和本机构建的逐字节相同；打包流程里“检查镜像能启动”的那段脚本原样跑过，通过 |
+| 2.2 令牌，4.1 登录 GitHub 的镜像仓库 | **没有跑**。做法来自 GitHub 的官方文档 |
+| 4.1 办法一：拉取、从镜像里取配置文件、写 `YIXU_IMAGE` | 用本机临时搭的一个镜像仓库代替 GitHub 的，跑过：取出来的两个配置文件和仓库里的相同，两个容器 healthy |
+| 2.3 到 2.5 办法二：构建和导出镜像 | 跑过。导出、删掉、再载入，得到的是同一个镜像 |
+| 2.6 `ssh` 和 `scp` | **没有跑**，没有服务器。只确认了这台电脑的 PowerShell 里有这两个命令，以及 `"${server}:yixu/"` 的写法是对的 |
 | 3 装 Docker | **没有跑**。命令是 Docker 官方文档里的原文 |
-| 4.1 载入镜像 | 在这台电脑的 Docker 里跑过。没有在 Ubuntu 的 Docker 上试 |
-| 4.2 用镜像生成口令 | 跑过，得到 43 个字符的口令，服务认它 |
+| 4.1 办法二：载入镜像 | 在这台电脑的 Docker 里跑过。没有在 Ubuntu 的 Docker 上试 |
+| 4.2 用镜像生成口令 | 跑过，得到 43 个字符的口令，服务认它。`$IMAGE` 那一条在口令文件还不存在时也能用 |
 | 4.2 口令文件的权限 | 在 Docker 自带的 Linux 里试过：文件是 600 时容器读不到，报的就是“出问题时”里那一句；改成 644、文件夹是 700 时容器读得到，别的用户进不去 |
 | 4.3 1 核时要写 `YIXU_CPUS=1` | 没有 1 核的机器。试过把上限设得比这台电脑的核数多，Docker 拒绝启动，提示的就是那一句 |
 | 4.4、4.5 在一个只有配置文件的文件夹里启动 | 跑过：文件夹里只有两个 compose 文件、`.env` 和 `secrets`，没有源代码，两个容器都是 healthy，没有口令是 401，口令正确是 200 |
@@ -450,13 +543,15 @@ sudo docker compose -f compose.yml -f compose.fashn.yml down
 | 6.3 密钥文件和额度生效 | 用假密钥跑过，照片试穿显示可用，额度是设的数 |
 | 6.3 检查能不能连上 FASHN 的那条命令 | **没有跑**。我没有向 FASHN 的接口发过任何请求 |
 | 6.4 真实的 FASHN 请求、扣费 | **没有跑**，要真实的账号和付费。密钥不对时的提示是按代码和官方的错误码写的 |
+| 7 更新，办法一 | 用本机临时的镜像仓库跑过：发布第二个版本以后运行那两条命令，两个容器换成了新镜像，数据、口令和 FASHN 的额度都还在 |
+| 7 更新，办法二；换口令 | **没有跑** |
 | 7 备份 | 命令在 Docker 自带的 Linux 里试过：不加 `-u 0` 写不进备份文件夹，加了可以；恢复到新的数据卷以后服务能读写 |
-| 7 更新、换口令 | **没有跑** |
 
 没有跑过的几步，第一次做时哪一步不对，把提示的原文告诉我。
 
 ## 来源
 
 - [Docker 官方文档：在 Ubuntu 上安装](https://docs.docker.com/engine/install/ubuntu/)、[在 Debian 上安装](https://docs.docker.com/engine/install/debian/)
+- GitHub 官方文档：[Working with the Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)、[GitHub Packages 的计费](https://docs.github.com/en/billing/concepts/product-billing/github-packages)
 - [Tailscale 官方安装脚本](https://tailscale.com/install.sh)
 - FASHN 官方文档：[Try-On v1.6](https://docs.fashn.ai/api-reference/tryon-v1-6)、[API Fundamentals](https://docs.fashn.ai/api-overview/api-fundamentals)、[Data Retention & Privacy](https://docs.fashn.ai/api-overview/data-retention-privacy)、[Model Lifecycle](https://docs.fashn.ai/api-overview/model-lifecycle)、[Error Handling](https://docs.fashn.ai/api-overview/error-handling)、[API Setup](https://docs.fashn.ai/getting-started/api-setup)、[API On-Demand Pricing](https://help.fashn.ai/plans-and-pricing/api-pricing)、[Terms of Service](https://fashn.ai/legal/terms-of-service)

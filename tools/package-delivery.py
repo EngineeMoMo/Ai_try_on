@@ -9,8 +9,8 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-BLOCKED_PARTS = {'.git', '.codex', '.agents', '.aws', '.ssh', '.venv', '.data', '.cache', 'node_modules', '__pycache__', '.pytest_cache', '.pytest-repro', 'third-party', 'models', 'unpackage', 'dist', 'artifacts', 'output', 'secrets', 'evaluation'}
-BLOCKED_SUFFIXES = {'.pyc', '.db', '.sqlite', '.sqlite3', '.db-wal', '.db-shm', '.jks', '.keystore', '.p12', '.pem', '.key', '.safetensors', '.ckpt', '.pt', '.pth', '.onnx', '.gguf', '.log'}
+BLOCKED_PARTS = {'.git', '.codex', '.agents', '.aws', '.ssh', '.venv', '.data', '.cache', 'node_modules', '__pycache__', '.pytest_cache', '.pytest-repro', 'third-party', 'models', 'unpackage', 'dist', 'artifacts', 'output', 'secrets', 'evaluation', 'backups'}
+BLOCKED_SUFFIXES = {'.pyc', '.db', '.sqlite', '.sqlite3', '.db-wal', '.db-shm', '.jks', '.keystore', '.p12', '.pem', '.key', '.safetensors', '.ckpt', '.pt', '.pth', '.onnx', '.gguf', '.log', '.tar', '.tgz'}
 SOURCE_FILES = ('README.md', 'package.json', 'package-lock.json', '.gitignore', '.dockerignore', '.claude/launch.json',
                 'apps/mobile/package.json', 'apps/mobile/index.html', 'apps/mobile/tsconfig.json', 'apps/mobile/vite.config.ts', 'apps/mobile/offlineFiles.ts',
                 'apps/mobile/vitest.config.mts', 'apps/mobile/vitest.e2e.config.mts',
