@@ -139,6 +139,20 @@ function open(mask: Uint8Array, width: number, height: number, radius: number): 
   return current
 }
 
+/** Let a mask grow by `radius` pixels, but only into `within`: the corners an opening rounded off come back, what it removed stays away. */
+function regrow(mask: Uint8Array, within: Uint8Array, width: number, height: number, radius: number): Uint8Array {
+  let current = mask
+  for (let pass = 0; pass < radius; pass++) {
+    const next = new Uint8Array(current.length)
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = y * width + x
+      next[i] = current[i] || (within[i] && ((x > 0 && current[i - 1]) || (x < width - 1 && current[i + 1]) || (y > 0 && current[i - width]) || (y < height - 1 && current[i + width]))) ? 1 : 0
+    }
+    current = next
+  }
+  return current
+}
+
 /** Label 4-connected components of mask===value. Returns per-pixel labels (0 = other) and each component's area. */
 function components(mask: Uint8Array, value: number, width: number, height: number): { labels: Int32Array, areas: number[] } {
   const labels = new Int32Array(mask.length)
@@ -244,7 +258,7 @@ export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutRes
 
   // Backdrop that the garment encloses is a hole when it is thick and really shows the backdrop's colour (bag handle, scarf loop). Judged on
   // the smoothed colour, so a pale collar or light print stays. Thin ones are the light stripes of a pattern; a big one is a pale garment on
-  // a pale backdrop, of which only the outline was found. Those are filled.
+  // a pale backdrop, of which only the outline was found. Those are filled. A thick one keeps its corners (where a handle meets the bag).
   ;({ labels } = components(foreground, 0, width, height))
   const enclosed = new Uint8Array(total), reached = chosen(false, labels)
   for (const i of ring) if (!foreground[i]) reached.add(labels[i]!)
@@ -253,7 +267,7 @@ export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutRes
     foreground[i] = 1
     if (clusters.some((c) => dist(c.lab, smooth[i * 3]!, smooth[i * 3 + 1]!, smooth[i * 3 + 2]!) <= 6 + 1.5 * c.spread)) enclosed[i] = 1
   }
-  const holes = open(enclosed, width, height, Math.max(2, Math.round(Math.min(width, height) * 0.02)))
+  const thick = Math.max(2, Math.round(Math.min(width, height) * 0.02)), holes = regrow(open(enclosed, width, height, thick), enclosed, width, height, thick)
   ;({ labels, areas } = components(holes, 1, width, height))
   for (let i = 0; i < total; i++) if (holes[i] && enclosed[i] && areas[labels[i]!]! >= total * 0.004 && areas[labels[i]!]! <= fgArea * 0.25) foreground[i] = 0
 

@@ -31,6 +31,9 @@ const owned = computed(() => !piece.value && garment.value?.collection === 'owne
 const category = computed(() => CATEGORIES.find((c) => c.id === garment.value?.category)?.label ?? '')
 const canTryOn = computed(() => !!garment.value && TRY_ON_CATEGORIES.includes(garment.value.category))
 const outfits = computed(() => data.value.outfits.filter((o) => o.garmentIds.includes(shown.value)))
+/** A piece with a cut-out has two pictures: the cut-out is what is used everywhere, the photo it was made from is kept and can be looked at. */
+const original = ref(false)
+const twoPictures = computed(() => !!garment.value?.cutout?.enabled && !!garment.value.mediaId)
 const similar = computed(() => piece.value ? shopLinks(piece.value.search, piece.value.offers) : garment.value ? shopLinks(catalogItem(garment.value.catalogId)?.search ?? garmentWords(garment.value)) : [])
 
 const numbers = computed(() => {
@@ -99,9 +102,10 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
   <ModalSheet v-if="garment" :title="garment.name" wide bare full @close="emit('close')">
     <view class="view">
       <view ref="photo" class="photo daylight" :class="{ zoomed }" v-on="touch" @click="tapPhoto" @mousemove="point">
-        <view :key="shown" class="photo-piece" :style="placed"><GarmentImage :garment="garment" /></view>
+        <view :key="shown" class="photo-piece" :class="{ above: twoPictures }" :style="placed"><GarmentImage :garment="garment" :original="original && twoPictures" /></view>
         <text v-if="garment.availability !== 'ready' && !piece" class="photo-tag">{{ garment.availability === 'laundry' ? '洗护中' : '已收起' }}</text>
         <text v-if="place >= 0 && list.length > 1" class="photo-count">{{ place + 1 }}/{{ list.length }}</text>
+        <view v-if="twoPictures" class="two-pictures" role="group" aria-label="看哪一张" @click.stop><button class="picture-choice reach" :class="{ on: !original }" :aria-pressed="!original" @click="original = false">抠图</button><button class="picture-choice reach" :class="{ on: original }" :aria-pressed="original" @click="original = true">原图</button></view>
         <button v-if="garment.mediaId" class="zoom" :aria-label="zoomed ? '缩小' : '放大'" @click.stop="zoom.toggle()"><AppIcon :name="zoomed ? 'zoomOut' : 'zoomIn'" /></button>
         <view v-if="burst" :key="burst" class="burst"><AppIcon name="heartFull" :size="88" tone="brand" /></view>
         <template v-if="list.length > 1"><button class="step before" aria-label="上一件" :disabled="!can(-1)" @click.stop="go(-1)"><AppIcon name="back" :tone="can(-1) ? 'ink' : 'faint'" /></button><button class="step after" aria-label="下一件" :disabled="!can(1)" @click.stop="go(1)"><AppIcon name="right" :tone="can(1) ? 'ink' : 'faint'" /></button></template>
@@ -138,6 +142,10 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
 .photo { position: relative; height: 480px; background: var(--tile); border-radius: 8px; overflow: hidden; touch-action: pan-y; }
 .photo-piece { width: 100%; height: 100%; padding: 20px; transition: transform .2s cubic-bezier(.2, 0, 0, 1); animation: appear .2s; }
 .photo-tag { position: absolute; left: 0; bottom: 0; padding: 2px 12px; background: #000000a6; color: #fff; font-size: 13px; border-radius: 0 8px 0 0; }
+.two-pictures { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; padding: 2px; background: #ffffffe6; border-radius: 8px; }
+/* The picture ends above the two buttons, so that they do not lie on a hem or on shoes. */
+.photo-piece.above { padding-bottom: 56px; }
+.picture-choice { display: flex; align-items: center; justify-content: center; min-width: 56px; height: 32px; padding: 0 10px; border-radius: 6px; font-size: 13px; line-height: 1; color: var(--muted); } .picture-choice.on { background: var(--ink); color: var(--white); } .picture-choice:active { opacity: .6; }
 .photo-count { position: absolute; right: 12px; bottom: 12px; padding: 0 8px; background: #000000a6; color: #fff; font-size: 12px; line-height: 20px; border-radius: 10px; }
 .step { position: absolute; top: 50%; width: 40px; height: 40px; margin-top: -20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #ffffffe6; }
 .before { left: 10px; } .after { right: 10px; }
@@ -161,6 +169,7 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
   .view { display: block; margin: -8px -16px 0; padding: 0; }
   .photo { height: min(116vw, 58vh); border-radius: 0; } .photo-piece { padding: calc(44px + env(safe-area-inset-top)) 28px 22px; }
   .step { display: none; }
+  .two-pictures { bottom: 8px; } .picture-choice { height: 40px; } .photo-piece.above { padding-bottom: 60px; }
   .zoom { right: 4px; top: calc(4px + env(safe-area-inset-top)); width: 44px; height: 44px; background: none; }
   .words { padding: 14px 16px 8px; } .name-row { padding-right: 0; } .view-name { font-size: 20px; } .like { margin-right: -10px; }
   .numbers { margin-top: 12px; } .facts { margin-top: 14px; }

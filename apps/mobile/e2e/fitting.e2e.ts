@@ -44,9 +44,9 @@ async function generate(): Promise<string> {
   await page.getByText('开始生成了').waitFor()
   return question
 }
-/** The garment picture that the model received: its size, its corner and its middle. */
-async function garmentPicture({ body }: { body: Buffer }): Promise<{ size: number[], corner: number[], chest: number[] }> {
-  const from = body.indexOf('\r\n\r\n', body.indexOf('name="garment"')) + 4
+/** A picture that the model received, of the garment or of the person: its size, its corner and its middle. */
+async function garmentPicture({ body }: { body: Buffer }, part = 'garment'): Promise<{ size: number[], corner: number[], chest: number[] }> {
+  const from = body.indexOf('\r\n\r\n', body.indexOf(`name="${part}"`)) + 4
   return page.evaluate(async (data) => {
     const image = new Image(); image.src = `data:image/*;base64,${data}`; await image.decode()
     const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight
@@ -79,7 +79,7 @@ beforeAll(async () => {
   await page.locator('.profile-page .cell', { hasText: '照片试穿' }).getByText('可用', { exact: true }).waitFor({ timeout: 20_000 })
   await nav(page, '试衣间')
   await mode('AI 试穿')
-  await page.getByText('选衣服，上装下装可以一起试').waitFor()
+  await page.getByText('上装下装可以一起试').waitFor()
 })
 afterAll(async () => { await browser?.close(); worker?.kill(); answers.forEach((answer) => answer()); model.closeAllConnections(); model.close(); server?.stop() })
 
@@ -239,4 +239,70 @@ describe('电脑上的任务程序中途被关掉', () => {
   })
 
   it('整个过程没有页面错误、控制台错误或外部请求', () => { expect(problems).toEqual([]) })
+})
+
+describe('AI 试穿：人像 + 姿势 + 服饰，用示例模特', () => {
+  const figure = (name: string): Locator => page.locator('.figure', { hasText: name })
+  const pose = (name: string): Locator => page.locator('.pose', { hasText: name })
+  const badge = () => page.locator('.canvas-badge').innerText()
+  /** The size of the picture that fills the canvas. */
+  const shown = () => page.locator('.canvas .canvas-fill img').evaluate(async (image: HTMLImageElement) => { await image.decode(); return [image.naturalWidth, image.naturalHeight] })
+
+  it('人像一排是我自己和四位示例模特；有自己的照片时先选中自己', async () => {
+    expect(await page.locator('.figure .strip-name').allInnerTexts()).toEqual(['我自己', '小安', '文静', '阿杰', '大伟'])
+    expect(await page.locator('.figure[aria-pressed="true"] .strip-name').allInnerTexts()).toEqual(['我自己'])
+    expect(await page.locator('.check-row').allInnerTexts()).toEqual(['照片里的人已同意用来试穿'])
+  })
+
+  it('选一位示例模特：画布换成她，写明不是真人，有四个姿势，不再问“照片里的人已同意”', async () => {
+    await figure('小安').click()
+    await page.locator('.canvas-badge', { hasText: '示例模特，不是真人' }).waitFor()
+    expect(await page.locator('.pose .strip-name').allInnerTexts()).toEqual(['站立', '插兜', '走动', '侧身'])
+    expect(await page.locator('.pose[aria-pressed="true"]').getAttribute('aria-label')).toBe('站立')
+    // Who and which pose is chosen carries a tick on the picture: the frame around it cannot be seen on a dark page.
+    expect(await page.locator('.figure:has(.chosen-mark) .strip-name').allInnerTexts()).toEqual(['小安'])
+    expect(await page.locator('.pose:has(.chosen-mark) .strip-name').allInnerTexts()).toEqual(['站立'])
+    expect(await page.locator('.check-row').count()).toBe(0)
+    await expect.poll(shown).toEqual([704, 1056])
+  })
+
+  it('换姿势就是换一张图；生成前写明发送的是示例模特的照片，模型收到的就是那一张', async () => {
+    answers = []; calls.length = 0
+    await pose('插兜').click()
+    expect(await page.locator('.pose[aria-pressed="true"]').getAttribute('aria-label')).toBe('插兜')
+    expect(await page.locator('.pose:has(.chosen-mark) .strip-name').allInnerTexts()).toEqual(['插兜'])
+    await source('内置款式')
+    await item('墨绿连帽卫衣').click()
+    expect(await pieces()).toEqual(['墨绿连帽卫衣'])
+    const question = await generate()
+    expect(question).toContain('示例模特“小安”的照片和「墨绿连帽卫衣」')
+    expect(question).not.toContain('本人照片')
+    await until(() => answers.length === 1); answers[0]!()
+    await status('已完成')
+    expect(calls.map((call) => call.category)).toEqual(['tops'])
+    const person = await garmentPicture(calls[0]!, 'person')
+    expect(person.size).toEqual([704, 1056])
+    expect(Math.max(...person.corner) - Math.min(...person.corner)).toBeLessThan(24) // The grey wall of the studio, not white paper.
+    expect(person.corner[0]!).toBeLessThan(235)
+  })
+
+  it('结果能和示例模特的那张图对比；再试一套，回到示例模特', async () => {
+    await page.locator('.canvas-state uni-button', { hasText: '查看' }).click()
+    await page.locator('.canvas-badge', { hasText: 'AI 生成，仅供参考' }).waitFor()
+    await button('对比原照片').click()
+    expect(await badge()).toBe('原照片')
+    await expect.poll(shown).toEqual([704, 1056])
+    await button('再试一套').click()
+    await page.locator('.canvas-badge', { hasText: '示例模特，不是真人' }).waitFor()
+  })
+
+  it('选谁、哪个姿势，换到搭配再回来还在；选回我自己，照片和同意那一行都回来', async () => {
+    await mode('搭配'); await mode('AI 试穿')
+    expect(await page.locator('.figure[aria-pressed="true"] .strip-name').allInnerTexts()).toEqual(['小安'])
+    expect(await page.locator('.pose[aria-pressed="true"]').getAttribute('aria-label')).toBe('插兜')
+    await figure('我自己').click()
+    await page.locator('.canvas-badge', { hasText: '本人照片' }).waitFor()
+    expect(await page.locator('.check-row').allInnerTexts()).toEqual(['照片里的人已同意用来试穿'])
+    expect(problems).toEqual([])
+  })
 })

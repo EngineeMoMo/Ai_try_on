@@ -3,6 +3,7 @@ import { pbkdf2Async } from '@noble/hashes/pbkdf2'
 import { sha256 } from '@noble/hashes/sha256'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils'
 import { z } from 'zod'
+import { MODEL_PICTURES } from '../domain/models'
 import { dateKey } from '../domain/outfits'
 import { stateSchema, validateRelations, type MediaAsset, type WardrobeState } from '../domain/schema'
 import { downloadBlob } from './files'
@@ -259,7 +260,9 @@ function remap(state: WardrobeState, created: MediaAsset[], map: Map<string, str
     const original = state.media.find((m) => map.get(m.id) === asset.id)
     if (original?.sourceJobId) asset.sourceJobId = original.sourceJobId
     if (original?.serviceOrigin) asset.serviceOrigin = original.serviceOrigin
-    if (original?.sourcePersonMediaId && map.has(original.sourcePersonMediaId)) asset.sourcePersonMediaId = map.get(original.sourcePersonMediaId)
+    // The picture a try-on was made from: a photo in the backup has a new id now, a sample model comes with the app and keeps its own.
+    const from = original?.sourcePersonMediaId, person = from && (map.get(from) ?? MODEL_PICTURES.find((picture) => picture.id === from)?.id)
+    if (person) asset.sourcePersonMediaId = person
   }
   state.media = created
   validateRelations(state)

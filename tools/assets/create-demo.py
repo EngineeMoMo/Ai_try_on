@@ -1,4 +1,4 @@
-"""Simple garment drawings the browser tests photograph onto beds and tables (apps/mobile/e2e/cutout.e2e.ts). What the app itself shows comes from create-catalogue.py."""
+"""Simple garment drawings the browser tests photograph onto beds and tables (apps/mobile/e2e/cutout.e2e.ts). What the app itself shows comes from generate-pictures.py and prepare-pictures.mjs, see docs/pictures.md."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / 'apps' / 'mobile' / 'e2e' / 'fixtures' / 'garments'

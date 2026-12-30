@@ -19,8 +19,8 @@ export interface MediaPlatform {
   readLocalBlob(asset: MediaAsset): Promise<Blob | null>
   /** What is sent to a try-on service. */
   photoForUpload(asset: MediaAsset): Promise<Blob>
-  /** A built-in picture copied into the wardrobe's own files. */
-  copyBundled(asset: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset | null }>
+  /** The photo of a built-in piece and its cut-out, copied into the wardrobe's own files. Both or neither. */
+  copyBundled(photo: MediaAsset, cutout: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset }>
   croppedCopy(asset: MediaAsset): Promise<MediaAsset>
   /** An address a page can show. */
   mediaUrl(asset: MediaAsset): Promise<string>

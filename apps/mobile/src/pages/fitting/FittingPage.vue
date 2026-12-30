@@ -8,11 +8,13 @@ import { request, upload, downloadResult, hasToken, authHeader, validBaseUrl, ca
 import { generationActivity, submissionJournal } from '../../platform/submission'
 import type { MediaAsset } from '../../domain/schema'
 import { isCatalogId } from '../../domain/catalog'
+import { MODELS } from '../../domain/models'
 import { ensureCutout, tryOnPictureId } from '../../stores/cutouts'
 import { usePicking } from '../../stores/fitting'
 import { ride } from '../../platform/motion'
 import AppIcon from '../../components/AppIcon.vue'
 import AssetImage from '../../components/AssetImage.vue'
+import FaceImage from '../../components/FaceImage.vue'
 import FittingTabs, { type FittingMode } from '../../components/FittingTabs.vue'
 import PageBar from '../../components/PageBar.vue'
 import TryOnClothes from '../../components/TryOnClothes.vue'
@@ -23,14 +25,14 @@ import { posture } from '../../components/figure'
 import { useJobs } from './jobs'
 
 /**
- * AI try-on: who is dressed (the photo and what came out of it), sending it to the service, and what was saved.
+ * AI try-on: who is dressed, in which pose and in what (人像 + 姿势 + 服饰), sending that to the service, and what came out and was saved.
  * The clothes to choose from are TryOnClothes, the tasks of the service are jobs.ts and TryOnRecords, the saved
  * pictures are TryOnResults.
  */
 const emit = defineEmits<{ mode: [value: FittingMode], navigate: [tab: string] }>()
 const mode = ref<TryOnMode>('photo_tryon')
-// Who is being dressed and in what outlive the page: the tab brings one back to them. “试穿这件” elsewhere sets them from outside.
-const personId = toRef(fittingView, 'personId')
+// Who is being dressed, the pose and the clothes outlive the page: the tab brings one back to them. “试穿这件” elsewhere sets them from outside.
+const who = toRef(fittingView, 'who'), personId = toRef(fittingView, 'personId')
 const sourceJobId = ref('')
 const busy = toRef(generationActivity, 'busy')
 const error = ref(''), stage = ref(''), videoSrc = ref(''), resultId = ref(''), resultVideo = ref('')
@@ -42,8 +44,21 @@ const capability = computed(() => selectedProvider.value?.modes.find(m => m.mode
 /** Moving pictures are offered as soon as a service can make them; what is missing for that is said in the settings. */
 const modes = computed(() => (Object.keys(MODE_LABELS) as TryOnMode[]).filter(key => key === 'photo_tryon' || providers.value.some(p => p.modes.some(m => m.mode === key && m.available))))
 watch(modes, list => { if (!list.includes(mode.value)) mode.value = 'photo_tryon' })
-const people = computed(() => wardrobe.ui.data.people.filter(p => p.kind === (mode.value === 'video_tryon' ? 'video' : 'image')))
-const person = computed(() => people.value.find(p => p.id === personId.value))
+/** The photos one has added of oneself; for a moving try-on, the videos. */
+const own = computed(() => wardrobe.ui.data.people.filter(p => p.kind === (mode.value === 'video_tryon' ? 'video' : 'image')))
+interface Pose { id: string, mediaId: string, label: string, kind: 'image' | 'video' }
+interface Figure { id: string, name: string, sample: boolean, poses: Pose[] }
+/**
+ * Who can be dressed: oneself, or one of the sample models. A try-on keeps the pose of the picture it is given, so the pose is chosen by
+ * choosing the picture: the sample models come with a few, of oneself every photo one adds is one. A video is only ever of oneself.
+ */
+const figures = computed<Figure[]>(() => [
+  { id: 'me', name: '我自己', sample: false, poses: own.value.map(p => ({ id: p.id, mediaId: p.mediaId, label: p.name, kind: p.kind })) },
+  ...(mode.value === 'video_tryon' ? [] : MODELS.map(m => ({ id: m.id, name: m.name, sample: true, poses: m.poses.map(p => ({ id: p.id, mediaId: p.id, label: p.label, kind: 'image' as const })) }))),
+])
+const figure = computed(() => figures.value.find(f => f.id === who.value) ?? figures.value[0]!)
+const person = computed(() => figure.value.poses.find(p => p.id === personId.value))
+function choose(id: string) { who.value = id; personId.value = figures.value.find(f => f.id === id)?.poses[0]?.id ?? '' }
 const pairs = computed(() => !!capability.value?.pairs)
 const { chosen, chosenIds } = usePicking(pairs)
 // The clothes are sent without the room around them, which the models would paint onto the person. That is prepared as soon as they are picked.
@@ -52,7 +67,7 @@ const savedResults = computed(() => wardrobe.ui.data.media.filter(m => m.kind ==
 const selectedResult = computed(() => savedResults.value.find(m => m.id === resultId.value))
 const originalId = computed(() => {
   const id = selectedResult.value?.sourcePersonMediaId
-  return id && wardrobe.ui.data.media.some(m => m.id === id) ? id : ''
+  return id && findPicture(id) ? id : ''
 })
 const blocked = computed(() => {
   if (wardrobe.ui.demo) return '示例衣橱不能生成，退出示例后再试。'
@@ -62,8 +77,10 @@ const blocked = computed(() => {
   return capability.value?.available ? '' : capability.value?.reason || '试穿服务里还没有能用的模型。'
 })
 
-watch([mode, people], () => {
-  if (!people.value.some(p => p.id === personId.value)) personId.value = people.value[0]?.id ?? ''
+watch([mode, figures], () => {
+  // Nobody chosen yet: oneself when there is a photo, otherwise the first sample model, so that the page can be tried at once.
+  if (!figures.value.some(f => f.id === who.value)) who.value = own.value.length ? 'me' : figures.value.at(1)?.id ?? 'me'
+  if (!figure.value.poses.some(p => p.id === personId.value)) personId.value = figure.value.poses[0]?.id ?? ''
 }, { immediate: true })
 watch([mode, personId, () => chosenIds.value.join(), providerId], () => {
   resultId.value = ''; compareOriginal.value = false; cloudConsent.value = false
@@ -101,7 +118,7 @@ async function addPerson() {
     const asset = selectedMode === 'video_tryon' ? await chooseVideo() : (await chooseImages('person-image'))[0]
     if (!asset) return
     await wardrobe.addPerson(asset, selectedMode === 'video_tryon' ? '我的短视频' : '我的试穿照片')
-    personId.value = wardrobe.ui.data.people.at(-1)?.id ?? ''; subjectConsent.value = true
+    who.value = 'me'; personId.value = wardrobe.ui.data.people.at(-1)?.id ?? ''; subjectConsent.value = true
   } catch (e) { notify(messageOf(e)) }
   finally { busy.value = false }
 }
@@ -115,12 +132,13 @@ async function generate() {
   let authorization = ''
   try {
     if (blocked.value) throw new Error(blocked.value)
-    if (!subjectConsent.value) throw new Error('先勾选“照片里的人已同意用来试穿”。')
+    // A sample model is nobody: there is no one to ask.
+    if (!figure.value.sample && !subjectConsent.value) throw new Error('先勾选“照片里的人已同意用来试穿”。')
     const provider = selectedProvider.value
     if (!provider) throw new Error('先选择试穿服务。')
     if (provider.location === 'cloud' && !cloudConsent.value) throw new Error('先勾选同意把图片发送给云服务。')
     const selectedMode = mode.value, category = chosen.value[0]?.category, source = sourceJobId.value
-    const personAsset = wardrobe.ui.data.media.find(m => m.id === person.value?.mediaId)
+    const personAsset = findPicture(person.value?.mediaId), sample = figure.value.sample ? figure.value.name : ''
     if (selectedMode !== 'image_to_video') {
       stage.value = '正在去掉衣服照片里的背景'
       await Promise.all(chosenIds.value.map(ensureCutout))
@@ -138,7 +156,7 @@ async function generate() {
     journal = submissionJournal()
     const asPhoto = selectedMode === 'image_to_video' ? [] : chosen.value.filter(g => !isCatalogId(g.id) && tryOnPictureId(g) === g.mediaId)
     const names = chosen.value.map(g => `「${g.name}」`).join('')
-    const sent = selectedMode === 'image_to_video' ? '选中的试穿照片' : `${selectedMode === 'video_tryon' ? '本人视频' : '本人照片'}和${names}${asPhoto.length ? `，其中${asPhoto.map(g => `「${g.name}」`).join('')}是带背景的原照片` : ''}`
+    const sent = selectedMode === 'image_to_video' ? '选中的试穿照片' : `${sample ? `示例模特“${sample}”的照片` : selectedMode === 'video_tryon' ? '本人视频' : '本人照片'}和${names}${asPhoto.length ? `，其中${asPhoto.map(g => `「${g.name}」`).join('')}是带背景的原照片` : ''}`
     if (!await confirmAction('发送并生成', `会发送${sent}。\n由${provider.name}处理。${provider.privacy}${chosen.value.length > 1 ? '\n上装和下装先后生成，时间大约是单件的两倍。' : ''}`, '开始生成')) return
     ensureOrigin(); stage.value = '正在发送'
     const input: JobInput = { provider_id: provider.id, mode: selectedMode, duration_seconds: 5 }
@@ -236,31 +254,46 @@ async function deleteSaved(id: string) {
     <view class="canvas-col">
       <view class="canvas daylight">
         <video v-if="selectedResult?.mime.startsWith('video/') && resultVideo" :src="resultVideo" controls class="canvas-fill" />
-        <view v-else-if="selectedResult" class="canvas-fill result-canvas" @touchstart="peek(true)" @touchend="peek(false)" @touchcancel="peek(false)" @mousedown="peek(true)" @mouseup="peek(false)" @mouseleave="peek(false)"><AssetImage :media-id="before ? originalId : resultId" :label="before ? '生成时用的本人照片' : '试穿结果'" /></view>
+        <view v-else-if="selectedResult" class="canvas-fill result-canvas" @touchstart="peek(true)" @touchend="peek(false)" @touchcancel="peek(false)" @mousedown="peek(true)" @mouseup="peek(false)" @mouseleave="peek(false)"><AssetImage :media-id="before ? originalId : resultId" :label="before ? '生成时用的照片' : '试穿结果'" /></view>
         <video v-else-if="mode === 'video_tryon' && videoSrc" :src="videoSrc" controls class="canvas-fill" />
-        <view v-else-if="person" class="canvas-fill"><AssetImage :media-id="person.mediaId" label="本人照片" /></view>
+        <view v-else-if="person" class="canvas-fill"><AssetImage :media-id="person.mediaId" :label="figure.sample ? `示例模特${figure.name}，${person.label}` : '本人照片'" /></view>
         <view v-else class="person-empty">
           <image class="person-figure" :src="posture" mode="aspectFit" aria-hidden="true" />
           <text class="person-title">{{ mode === 'video_tryon' ? '添加一段本人视频' : '添加一张全身照' }}</text>
           <text class="person-note">{{ mode === 'video_tryon' ? '10 秒以内，只有一个人。' : '正面站好，光线均匀，手臂稍微张开。' }}</text>
           <button class="primary" :disabled="busy" @click="addPerson">{{ mode === 'video_tryon' ? '添加视频' : '添加照片' }}</button>
         </view>
-        <text v-if="selectedResult || person" class="canvas-badge">{{ !selectedResult ? '本人照片，只存在这台设备' : before ? '原照片' : 'AI 生成，仅供参考' }}</text>
+        <text v-if="selectedResult || person" class="canvas-badge">{{ !selectedResult ? (figure.sample ? '示例模特，不是真人' : '本人照片，只存在这台设备') : before ? '原照片' : 'AI 生成，仅供参考' }}</text>
         <view v-if="waiting && !selectedResult" class="canvas-state" role="status"><text>正在生成</text><view class="working-line" /></view>
         <view v-else-if="ready && !selectedResult" class="canvas-state"><text>试穿完成</text><button class="primary small" :disabled="busy" @click="save(ready)">查看</button></view>
       </view>
       <view v-if="selectedResult" class="canvas-actions"><button v-if="originalId" class="secondary" :aria-pressed="compareOriginal" @click="compareOriginal = !compareOriginal">{{ compareOriginal ? '看试穿结果' : '对比原照片' }}</button><button class="secondary" @click="resultId = ''; compareOriginal = false">再试一套</button></view>
-      <view v-else-if="people.length" class="people" role="group" aria-label="用哪一张">
-        <button v-for="p in people" :key="p.id" class="person-thumb daylight" :class="{ selected: personId === p.id }" :aria-pressed="personId === p.id" :aria-label="p.name" :disabled="busy" @click="personId = p.id"><AssetImage v-if="p.kind === 'image'" :media-id="p.mediaId" :label="p.name" mode="aspectFill" small /><AppIcon v-else name="video" tone="muted" /></button>
-        <button class="person-thumb person-add daylight" :aria-label="mode === 'video_tryon' ? '添加视频' : '添加照片'" :disabled="busy" @click="addPerson"><AppIcon name="plus" tone="muted" /></button>
-      </view>
     </view>
     <view class="pick-col">
-      <view class="pick-head"><text class="section-title">{{ mode === 'image_to_video' ? '选试穿照片' : pairs ? '选衣服，上装下装可以一起试' : '选衣服' }}</text></view>
+      <template v-if="mode !== 'image_to_video'">
+        <template v-if="figures.length > 1">
+          <view class="pick-head"><text class="section-title">人像</text><text v-if="figure.sample" class="pick-hint">示例模特是 AI 生成的，不是真人</text></view>
+          <view class="strip" role="group" aria-label="人像">
+            <button v-for="f in figures" :key="f.id" class="figure" :class="{ selected: figure.id === f.id }" :aria-pressed="figure.id === f.id" :disabled="busy" @click="choose(f.id)">
+              <view class="figure-face daylight"><FaceImage v-if="f.poses[0]?.kind === 'image'" :media-id="f.poses[0].mediaId" :label="f.name" :close="f.sample" /><AppIcon v-else name="user" tone="muted" /><view v-if="figure.id === f.id" class="chosen-mark"><AppIcon name="check" :size="12" tone="white" /></view></view>
+              <text class="strip-name">{{ f.name }}</text>
+            </button>
+          </view>
+        </template>
+        <view class="pick-head"><text class="section-title">姿势</text><text v-if="!figure.sample" class="pick-hint">{{ mode === 'video_tryon' ? '一段视频一个姿势' : '一张照片一个姿势' }}</text></view>
+        <view class="strip" role="group" aria-label="姿势">
+          <button v-for="p in figure.poses" :key="p.id" class="pose" :aria-pressed="personId === p.id" :aria-label="p.label" :disabled="busy" @click="personId = p.id">
+            <view class="person-thumb daylight" :class="{ selected: personId === p.id }"><AssetImage v-if="p.kind === 'image'" :media-id="p.mediaId" :label="p.label" mode="aspectFill" small /><AppIcon v-else name="video" tone="muted" /><view v-if="personId === p.id" class="chosen-mark"><AppIcon name="check" :size="12" tone="white" /></view></view>
+            <text v-if="figure.sample" class="strip-name">{{ p.label }}</text>
+          </button>
+          <button v-if="!figure.sample" class="pose" :aria-label="mode === 'video_tryon' ? '添加视频' : '添加照片'" :disabled="busy" @click="addPerson"><view class="person-thumb person-add daylight"><AppIcon name="plus" tone="muted" /></view></button>
+        </view>
+      </template>
+      <view class="pick-head"><text class="section-title">{{ mode === 'image_to_video' ? '选试穿照片' : '服饰' }}</text><text v-if="pairs && mode !== 'image_to_video'" class="pick-hint">上装下装可以一起试</text></view>
       <view v-if="mode === 'image_to_video'" class="field"><picker :range="photoJobs" range-key="id" :disabled="busy" @change="sourceJobId = photoJobs[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ sourceJobId ? '已选好' : '选一张已完成的' }}</view></picker><text v-if="!photoJobs.length" class="panel-note">还没有完成的照片试穿。</text></view>
       <TryOnClothes v-else :pairs="pairs" :busy="busy" />
       <view v-if="providers.length > 1" class="field"><text class="field-label">试穿服务</text><picker :range="providers" range-key="name" :disabled="busy" @change="providerId = providers[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ selectedProvider?.name || '选一个' }}</view></picker><text v-if="selectedProvider" class="panel-note">{{ selectedProvider.price_note }}</text></view>
-      <button class="check-row" role="checkbox" :aria-checked="subjectConsent" :disabled="busy" @click="subjectConsent = !subjectConsent"><view class="check-box" :class="{ checked: subjectConsent }"><AppIcon v-if="subjectConsent" name="check" :size="14" tone="white" /></view><text>照片里的人已同意用来试穿</text></button>
+      <button v-if="!figure.sample" class="check-row" role="checkbox" :aria-checked="subjectConsent" :disabled="busy" @click="subjectConsent = !subjectConsent"><view class="check-box" :class="{ checked: subjectConsent }"><AppIcon v-if="subjectConsent" name="check" :size="14" tone="white" /></view><text>照片里的人已同意用来试穿</text></button>
       <button v-if="selectedProvider?.location === 'cloud'" class="check-row" role="checkbox" :aria-checked="cloudConsent" :disabled="busy" @click="cloudConsent = !cloudConsent"><view class="check-box" :class="{ checked: cloudConsent }"><AppIcon v-if="cloudConsent" name="check" :size="14" tone="white" /></view><text>同意把这次的图片发送给 {{ selectedProvider.name }}，并了解它的保留政策</text></button>
       <view v-if="blocked" class="notice warning row-notice"><text>{{ blocked }}</text><button v-if="!providers.length && !wardrobe.ui.demo" class="secondary small" @click="emit('navigate', 'service')">去连接</button></view>
       <view v-if="error" class="notice error" role="alert">{{ error }}</view>
@@ -285,17 +318,24 @@ async function deleteSaved(id: string) {
 .working-line { position: absolute; left: 0; bottom: 0; width: 40%; height: 2px; background: var(--ink); animation: working 1.4s ease-in-out infinite; }
 @keyframes working { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 .canvas-actions { display: flex; gap: 8px; margin-top: 12px; } .canvas-actions > uni-button { flex: 1; }
-.people { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; } .people::-webkit-scrollbar { display: none; }
-.person-thumb { position: relative; width: 52px; height: 68px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 6px; overflow: hidden; }
+.strip { display: flex; gap: 10px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; } .strip::-webkit-scrollbar { display: none; }
+.figure, .pose { flex-shrink: 0; text-align: center; } .figure:active, .pose:active { opacity: .6; }
+.figure-face { position: relative; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 8px; overflow: hidden; }
+.figure.selected .figure-face::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 8px; }
+.strip-name { display: block; max-width: 60px; margin-top: 4px; font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-thumb { position: relative; width: 60px; height: 80px; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 6px; overflow: hidden; }
 .person-thumb.selected::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 6px; }
-.pick-head { display: flex; align-items: center; min-height: 40px; }
+/* As on the clothes below: at night the frame stands on a dark page and cannot be seen, the mark lies on the light picture. */
+.chosen-mark { position: absolute; right: 4px; top: 4px; z-index: 1; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ink); }
+.pick-head { display: flex; align-items: baseline; gap: 10px; min-height: 40px; padding-top: 8px; } .pick-hint { font-size: 12px; color: var(--muted); }
 .go { margin-top: 8px; background: var(--white); } .generate-button { width: 100%; min-height: 48px; font-size: 16px; }
 @media (max-width: 760px) {
   .fitting { display: block; }
   .row-notice { margin-top: 8px; }
-  .canvas-col { position: static; } .canvas { height: 56vh; min-height: 340px; margin: 0 calc(-1 * var(--edge)); border-radius: 0; }
-  .people, .canvas-actions { margin-top: 10px; } .person-thumb { width: 48px; height: 62px; }
-  .pick-head { margin-top: 12px; }
+  .canvas-col { position: static; } .canvas { height: 50vh; min-height: 320px; margin: 0 calc(-1 * var(--edge)); border-radius: 0; }
+  .canvas-actions { margin-top: 10px; }
+  .strip { margin: 0 calc(-1 * var(--edge)) 4px; padding: 0 var(--edge); }
+  .pick-head { margin-top: 6px; }
   /* The button stays in reach over the tab bar. */
   .go { position: sticky; bottom: calc(54px + env(safe-area-inset-bottom)); z-index: 12; margin: 0 calc(-1 * var(--edge)); padding: 8px var(--edge) 10px; }
 }

@@ -1,7 +1,7 @@
 /**
- * Capture the real app (built H5, served by the real API on one origin) into site/assets/shots/, and copy the built-in garments that the
- * website shows into site/assets/garments/. The wardrobe is filled with those same pictures and a made-up wear history, so no personal
- * photos are involved. Every screen is taken twice, by day and by night (`name.webp`, `name-dark.webp`): the website shows the one that fits
+ * Capture the real app (built H5, served by the real API on one origin) into site/assets/shots/, and copy the cut-outs of the built-in
+ * garments, which the website shows, into site/assets/garments/. The wardrobe is filled with the built-in pictures (photo and cut-out,
+ * as one's own clothes have them) and a made-up wear history, so no personal photos are involved. Every screen is taken twice, by day and by night (`name.webp`, `name-dark.webp`): the website shows the one that fits
  * the visitor's own setting. The pictures are WebP, a quarter of the size of PNG, and the phone screens are kept at the width the site
  * needs (480 wide, twice the 240 points they are shown at), not at the 780 they are taken at. The picture for link previews (`share.jpg`) is made here too.
  * Run after `npm run build`:
@@ -23,18 +23,21 @@ const PHONE_WIDTH = 480
 const PYTHON = [join(ROOT, 'services/api/.venv/Scripts/python.exe'), join(ROOT, 'services/api/.venv/bin/python')].find(existsSync)
 if (!existsSync(join(WEB, 'index.html')) || !PYTHON) throw new Error('Run npm run build and create services/api/.venv first.')
 for (const folder of [OUT, GARMENTS]) mkdirSync(folder, { recursive: true })
-for (const file of readdirSync(CATALOG)) copyFileSync(join(CATALOG, file), join(GARMENTS, file))
+const CUT = '-cut.webp', shown = readdirSync(CATALOG).filter((file) => file.endsWith(CUT))
+// Pictures of pieces that are gone, or that were drawings once, do not stay behind.
+for (const file of readdirSync(GARMENTS)) if (file.endsWith('.webp') && !shown.includes(file)) rmSync(join(GARMENTS, file))
+for (const file of shown) copyFileSync(join(CATALOG, file), join(GARMENTS, file))
 
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const iso = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString()
 
-/** name, category, colour, its value, built-in picture, price, days since it was added, tags, kind of accessory */
+/** name, category, colour, its value (as apps/mobile/src/domain/catalog.ts has it), built-in picture, price, days since it was added, tags, kind of accessory */
 const items = [
-  ['蓝色条纹衬衫', 'tops', '蓝色', '#B4C6E0', 'stripe-shirt', 239, 200, ['通勤']], ['燕麦色针织衫', 'tops', '米色', '#D3C6AC', 'oat-knit', 329, 150, ['柔软']], ['白色基础 T 恤', 'tops', '白色', '#F1F0EC', 'white-tee', 99, 20, ['基础款']],
-  ['墨绿连帽卫衣', 'tops', '绿色', '#46705E', 'green-hoodie', 259, 90, ['周末']], ['靛蓝直筒牛仔裤', 'bottoms', '蓝色', '#4C6FA3', 'straight-jeans', 299, 120, ['基础款']], ['炭灰色垂感长裤', 'bottoms', '灰色', '#4E525C', 'charcoal-slacks', 269, 90, ['通勤']],
-  ['海军蓝碎花连衣裙', 'one-pieces', '蓝色', '#364A75', 'navy-tea-dress', 469, 200, []], ['米色风衣', 'outerwear', '米色', '#D0B083', 'beige-trench', 599, 170, []], ['奶白短款羽绒服', 'outerwear', '白色', '#E3DED1', 'cream-puffer', 529, 60, []],
-  ['奶白色休闲鞋', 'shoes', '白色', '#EFEEE9', 'white-sneakers', 329, 60, []], ['焦糖色通勤包', 'bags', '棕色', '#AE6F3E', 'caramel-bag', 399, 45, []],
-  ['蓝灰格纹围巾', 'accessories', '蓝色', '#8290A6', 'plaid-scarf', 189, 40, [], 'scarf'], ['姜黄毛线帽', 'accessories', '黄色', '#E0A12E', 'mustard-beanie', 129, 35, [], 'hat'],
+  ['蓝色条纹衬衫', 'tops', '蓝色', '#CED6E3', 'stripe-shirt', 239, 200, ['通勤']], ['燕麦色针织衫', 'tops', '米色', '#C5B5A2', 'oat-knit', 329, 150, ['柔软']], ['白色基础 T 恤', 'tops', '白色', '#E7E8EB', 'white-tee', 99, 20, ['基础款']],
+  ['墨绿连帽卫衣', 'tops', '绿色', '#3B5647', 'green-hoodie', 259, 90, ['周末']], ['靛蓝直筒牛仔裤', 'bottoms', '蓝色', '#46617F', 'straight-jeans', 299, 120, ['基础款']], ['炭灰色垂感长裤', 'bottoms', '灰色', '#626265', 'charcoal-slacks', 269, 90, ['通勤']],
+  ['海军蓝碎花连衣裙', 'one-pieces', '蓝色', '#161928', 'navy-tea-dress', 469, 200, []], ['米色风衣', 'outerwear', '米色', '#C9B69A', 'beige-trench', 599, 170, []], ['奶白短款羽绒服', 'outerwear', '白色', '#E6E4DC', 'cream-puffer', 529, 60, []],
+  ['奶白色休闲鞋', 'shoes', '白色', '#E1E1DF', 'white-sneakers', 329, 60, []], ['焦糖色通勤包', 'bags', '棕色', '#AE7153', 'caramel-bag', 399, 45, []],
+  ['蓝灰格纹围巾', 'accessories', '蓝色', '#7E848D', 'plaid-scarf', 189, 40, [], 'scarf'], ['姜黄毛线帽', 'accessories', '黄色', '#DEA744', 'mustard-beanie', 129, 35, [], 'hat'],
 ]
 const at = (name) => { const index = items.findIndex((item) => item[0] === name); if (index < 0) throw new Error(name); return `g${index}` }
 const looks = {
@@ -46,10 +49,13 @@ const pieces = (outfit) => looks[outfit][2].map(at)
 const worn = (outfit, days) => days.map((back) => ({ id: `${outfit}-${back}`, date: day(-back), outfitId: outfit, garmentIds: pieces(outfit), planId: null }))
 const state = {
   version: 1,
-  media: items.map(([name, , , , piece, , age], i) => ({ id: `m${i}`, kind: 'garment', storage: 'bundled', path: `/static/catalog/${piece}.webp`, mime: 'image/webp', size: 0, createdAt: iso(-age), name })),
+  media: items.flatMap(([name, , , , piece, , age], i) => [
+    { id: `m${i}`, kind: 'garment', storage: 'bundled', path: `/static/catalog/${piece}-photo.webp`, mime: 'image/webp', size: 0, createdAt: iso(-age), name },
+    { id: `c${i}`, kind: 'cutout', storage: 'bundled', path: `/static/catalog/${piece}${CUT}`, mime: 'image/webp', size: 0, createdAt: iso(-age), name: `${name}-抠图` },
+  ]),
   garments: items.map(([name, category, color, colorHex, piece, price, age, tags, accessory], i) => ({
     id: `g${i}`, name, category, mediaId: `m${i}`, color, colorHex, seasons: ['春', '秋', '冬'], occasions: ['日常', '通勤'], availability: 'ready', collection: 'owned', shoppingStatus: 'purchased',
-    accessory: accessory ?? 'other', tags, catalogId: `catalog-${piece}`, brand: '', size: 'M', price, location: i < 6 ? '衣柜左侧' : '衣柜右侧', note: '', productUrl: '', favorite: [0, 6, 9].includes(i), createdAt: iso(-age), updatedAt: iso(-age),
+    accessory: accessory ?? 'other', cutout: { mediaId: `c${i}`, quality: 'good', tolerance: 50, background: null, marks: [], enabled: true, tryOn: true, checked: true, method: 2 }, tags, catalogId: `catalog-${piece}`, brand: '', size: 'M', price, location: i < 6 ? '衣柜左侧' : '衣柜右侧', note: '', productUrl: '', favorite: [0, 6, 9].includes(i), createdAt: iso(-age), updatedAt: iso(-age),
   })),
   outfits: Object.entries(looks).map(([id, [name, occasion]]) => ({ id, name, garmentIds: pieces(id), occasion, note: '', createdAt: iso(-30) })),
   plans: [[0, 'o1'], [1, 'o3'], [2, 'o2'], [4, 'o1']].map(([offset, outfitId]) => ({ id: `p${offset}`, date: day(offset), outfitId, occasion: looks[outfitId][1], note: '' })),

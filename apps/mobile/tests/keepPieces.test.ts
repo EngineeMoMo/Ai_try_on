@@ -4,14 +4,14 @@ import { wardrobe } from '../src/stores/wardrobe'
 import { keepPieces, keeping } from '../src/stores/catalog'
 
 const stored = new Map<string, MediaAsset>(), storage = new Map<string, string>()
-let next = 0, fail = '', withCutout = true
+let next = 0, fail = ''
 vi.mock('../src/platform/media', () => ({
   isApp: () => false,
-  copyBundled: async (asset: MediaAsset) => {
+  copyBundled: async (asset: MediaAsset, cut: MediaAsset) => {
     await new Promise((resolve) => setTimeout(resolve, 5))
     if (fail && asset.path.includes(fail)) throw new Error('存储空间不足')
-    const save = (kind: MediaAsset['kind']): MediaAsset => { const made: MediaAsset = { id: `copy-${++next}`, kind, storage: 'indexeddb', path: `copy-${next}`, mime: 'image/webp', size: 10, createdAt: '2026-12-23T00:00:00.000Z', name: asset.name }; stored.set(made.id, made); return made }
-    return { photo: save('garment'), cutout: withCutout ? save('cutout') : null }
+    const save = (kind: MediaAsset['kind'], from: MediaAsset): MediaAsset => { const made: MediaAsset = { id: `copy-${++next}`, kind, storage: 'indexeddb', path: `copy-${next}`, mime: 'image/webp', size: 10, createdAt: '2026-12-23T00:00:00.000Z', name: from.name }; stored.set(made.id, made); return made }
+    return { photo: save('garment', asset), cutout: save('cutout', cut) }
   },
   removeMedia: async (asset: MediaAsset) => { stored.delete(asset.id) },
   removeStoredBlob: async (id: string) => { stored.delete(id) },
@@ -20,7 +20,7 @@ vi.mock('../src/platform/media', () => ({
 
 beforeEach(() => {
   if (wardrobe.ui.demo) wardrobe.endDemo()
-  stored.clear(); storage.clear(); fail = ''; withCutout = true
+  stored.clear(); storage.clear(); fail = ''
   vi.stubGlobal('uni', { getStorageSync: (key: string) => storage.get(key) ?? '', setStorageSync: (key: string, value: string) => storage.set(key, value), removeStorageSync: (key: string) => storage.delete(key) })
   wardrobe.ui.data = defaultState(); wardrobe.ui.initialized = true; wardrobe.ui.loadingError = ''; wardrobe.ui.notice = ''
 })
@@ -33,6 +33,7 @@ describe('把内置款式留进自己的衣橱', () => {
     expect(garments()[0]).toMatchObject({ id: kept.get('catalog-white-tee'), name: '白色圆领 T 恤', collection: 'wishlist', catalogId: 'catalog-white-tee', cutout: { enabled: true, quality: 'good' } })
     expect(wardrobe.ui.data.media.map((m) => m.storage)).toEqual(['indexeddb', 'indexeddb'])
     expect(garments()[0]!.mediaId).not.toBe(garments()[0]!.cutout!.mediaId)
+    expect(wardrobe.ui.data.media.map((m) => [m.id === garments()[0]!.mediaId ? '原图' : '抠图', m.kind, m.name])).toEqual([['原图', 'garment', '白色圆领 T 恤'], ['抠图', 'cutout', '白色圆领 T 恤-抠图']])
     expect(JSON.parse(storage.get('yixu.wardrobe.v1')!).garments).toHaveLength(1)
   })
   it('连点几下、或者几处同时留同一件，只会有一件', async () => {
@@ -57,11 +58,6 @@ describe('把内置款式留进自己的衣橱', () => {
   it('不是内置款式的编号直接忽略', async () => {
     expect((await keepPieces(['garment-1', 'catalog-nothing'])).size).toBe(0)
     expect(garments()).toEqual([])
-  })
-  it('没有抠图的那份（App）也能留下', async () => {
-    withCutout = false
-    await keepPieces(['catalog-caramel-bag'])
-    expect(garments()[0]).toMatchObject({ name: '焦糖色手提包', cutout: null })
   })
   it('示例衣橱里可以随便试，不写进真实衣橱，也不占空间', async () => {
     wardrobe.beginDemo()

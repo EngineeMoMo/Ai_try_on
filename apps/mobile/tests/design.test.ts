@@ -97,3 +97,41 @@ describe('文字的写法', () => {
     for (const file of sources) expect(read(file).match(/[^\n]{0,20}·[^\n]{0,20}/g), file).toBeNull()
   })
 })
+
+describe('旧手机也认得的样式', () => {
+  /**
+   * Writing a property twice lets an old browser keep the first value when it does not know the second. That only works while the
+   * second has no var() or env() in it: such a value is checked when it is used, not when it is read, so the browser has thrown the
+   * first one away by then and sets nothing. The outfit stage had no height that way on phones without the `dvh` unit.
+   */
+  it('一条规则里同一个属性写两遍时，后一遍不带 var() 和 env()：带了，旧浏览器不认后一遍，也不会退回前一遍', () => {
+    const declarations = (block: string) => {
+      const found: string[] = []
+      let depth = 0, from = 0
+      for (let at = 0; at < block.length; at++) {
+        const sign = block[at]
+        if (sign === '(') depth++; else if (sign === ')') depth--; else if (sign === ';' && !depth) { found.push(block.slice(from, at)); from = at + 1 }
+      }
+      return [...found, block.slice(from)]
+    }
+    const twice = (sheet: string) => [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)].flatMap(([, block]) => {
+      const seen = new Set<string>()
+      return declarations(block!).flatMap((one) => {
+        const colon = one.indexOf(':'), name = one.slice(0, colon).trim().toLowerCase()
+        if (colon < 0 || !name || name.startsWith('--')) return []
+        const again = seen.has(name) && /\b(var|env)\(/.test(one.slice(colon))
+        seen.add(name)
+        return again ? [`${name}:${one.slice(colon + 1)}`] : []
+      })
+    })
+    expect(twice('.a { height: 100vh; height: calc(100dvh - var(--bar)); }')).toEqual(['height: calc(100dvh - var(--bar))'])
+    expect(twice('.a { height: calc(100vh - var(--bar)); } @supports (height: 100dvh) { .a { height: calc(100dvh - var(--bar)); } }')).toEqual([])
+    expect(twice('.a { width: 10px; width: min(10px, 2vw); --x: 1; --x: var(--y); }')).toEqual([])
+    const sheets = sources.filter((file) => /\.(vue|css)$/.test(file))
+    expect(sheets.length).toBeGreaterThan(40)
+    for (const file of sheets) {
+      const text = read(file)
+      expect((file.endsWith('.css') ? [text] : [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((style) => style[1]!)).flatMap(twice), file).toEqual([])
+    }
+  })
+})

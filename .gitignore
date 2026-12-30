@@ -14,6 +14,8 @@ __pycache__/
 .data/
 .cache/
 models/
+# Not weights: the pictures of the sample people on the try-on page (docs/pictures.md).
+!apps/mobile/src/static/models/
 third-party/
 artifacts/
 unpackage/

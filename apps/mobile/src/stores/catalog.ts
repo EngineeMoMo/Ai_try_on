@@ -1,6 +1,5 @@
 import { reactive } from 'vue'
-import { catalogGarment, catalogItem, catalogPicture, isCatalogId, keptPiece } from '../domain/catalog'
-import { CUTOUT_METHOD } from '../domain/cutout'
+import { catalogCutout, catalogGarment, catalogItem, catalogPicture, finishedCutout, isCatalogId, keptPiece } from '../domain/catalog'
 import type { Garment, MediaAsset } from '../domain/schema'
 import { copyBundled, removeMedia } from '../platform/media'
 import { makeId } from '../platform/utils'
@@ -20,14 +19,11 @@ async function keepNow(ids: string[]): Promise<Map<string, string>> {
       const kept = keptPiece(wardrobe.ui.data.garments, id)
       if (kept) { known.set(id, kept.id); continue }
       const piece: Garment = { ...catalogGarment(item), id: makeId('garment'), note: '从内置款式加入。', createdAt: now, updatedAt: now }
-      if (sample) { // The sample wardrobe is never saved, so it borrows the picture instead of copying it.
-        const picture = { ...catalogPicture(item), id: makeId('media') }
-        media.push(picture); piece.mediaId = picture.id
-      } else {
-        const { photo, cutout } = await copyBundled(catalogPicture(item))
-        media.push(photo); piece.mediaId = photo.id
-        if (cutout) { media.push(cutout); piece.cutout = { mediaId: cutout.id, quality: 'good', tolerance: 50, background: null, marks: [], enabled: true, tryOn: true, checked: true, method: CUTOUT_METHOD } }
-      }
+      // The sample wardrobe is never saved, so it borrows the two pictures instead of copying them.
+      const { photo, cutout } = sample
+        ? { photo: { ...catalogPicture(item), id: makeId('media') }, cutout: { ...catalogCutout(item), id: makeId('media') } }
+        : await copyBundled(catalogPicture(item), catalogCutout(item))
+      media.push(photo, cutout); piece.mediaId = photo.id; piece.cutout = finishedCutout(cutout.id)
       garments.push(piece); known.set(id, piece.id)
     }
     if (wardrobe.ui.demo !== sample) throw new Error('衣橱刚刚切换过，请再点一次。')
@@ -40,7 +36,7 @@ async function keepNow(ids: string[]): Promise<Map<string, string>> {
 }
 
 /**
- * Make built-in pieces part of the wardrobe: they go on the wish list, with their own copy of the picture. Pieces that were kept before are
+ * Make built-in pieces part of the wardrobe: they go on the wish list, with their own copy of the photo and of its cut-out. Pieces that were kept before are
  * reused. Returns which garment each piece became.
  */
 export function keepPieces(ids: string[]): Promise<Map<string, string>> {

@@ -16,11 +16,11 @@ describe('每个标签记得上次看到哪里', () => {
 
   it('换成示例衣橱或退出示例时，原来的搜索、筛选、选好的衣服和滚动位置都不带过去', () => {
     Object.assign(wardrobeView, { query: '牛仔', tagFilter: ['通勤'] })
-    Object.assign(fittingView, { personId: 'p1', picked: ['g1', 'g2'], source: 'catalog', kind: 'top' })
+    Object.assign(fittingView, { who: 'model-an', personId: 'p1', picked: ['g1', 'g2'], source: 'catalog', kind: 'top' })
     places.today = 120
     wardrobe.beginDemo()
     expect(wardrobeView.query).toBe(''); expect(wardrobeView.tagFilter).toEqual([])
-    expect(fittingView).toEqual({ personId: '', picked: [], source: '', kind: 'all' })
+    expect(fittingView).toEqual({ who: '', personId: '', picked: [], source: '', kind: 'all' })
     expect(Object.keys(places)).toEqual([])
     wardrobeView.query = '示例里搜的'
     wardrobe.endDemo()

@@ -18,8 +18,11 @@ const wardrobeStart = () => ({
   limit: WARDROBE_PART,
 })
 const browseStart = () => ({ category: 'all' as Category | 'all', query: '' })
-/** An empty source means nobody has chosen yet: the page starts with one's own clothes when there are some. */
-const fittingStart = () => ({ personId: '', picked: [] as string[], source: '' as '' | 'mine' | 'catalog', kind: 'all' as Category | 'all' })
+/**
+ * `who` is dressed: 'me' or a sample model (domain/models.ts), and `personId` the photo of them, which is the pose. An empty `who` or
+ * `source` means nobody has chosen yet: the page starts with oneself and one's own clothes when there are photos of them.
+ */
+const fittingStart = () => ({ who: '', personId: '', picked: [] as string[], source: '' as '' | 'mine' | 'catalog', kind: 'all' as Category | 'all' })
 
 export const wardrobeView = reactive(wardrobeStart())
 export const browseView = reactive(browseStart())

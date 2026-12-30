@@ -139,7 +139,9 @@ describe.skipIf(!SERIAL)('安卓应用：连上试穿服务', () => {
     await page.goBack()
     await nav(page, '试衣间')
     await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click()
-    await page.getByText('选衣服，上装下装可以一起试').waitFor()
+    await page.getByText('上装下装可以一起试').waitFor()
+    // The person here has a photo of their own, so that is who is dressed, not one of the sample models.
+    expect((await page.locator('.figure:has(.chosen-mark)').innerText()).trim()).toBe('我自己')
     await page.locator('.fitting-item', { hasText: '针织衫' }).click()
     await page.locator('.check-row', { hasText: '已同意用来试穿' }).click()
     await button(page, '生成试穿照片').click()

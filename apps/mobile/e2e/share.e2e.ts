@@ -309,6 +309,11 @@ describe('搭配图：手机和深色模式', () => {
       // The tools stand beside the figure, not on it.
       const figure = (await page.locator('.figure-box').boundingBox())!
       expect(Math.min(...tools.map((box) => box.left))).toBeGreaterThanOrEqual(figure.x + figure.width)
+      // The bar of the piece in hand stands under the figure: over it, it covered the shoes. And the figure is still most of the stage.
+      const bar = (await page.locator('.piece-bar').boundingBox())!
+      expect(bar.y).toBeGreaterThanOrEqual(figure.y + figure.height)
+      expect(bar.y + bar.height).toBeLessThanOrEqual(stage.y + stage.height)
+      expect(figure.height).toBeGreaterThan(stage.height * 0.8)
       await tool(page).tap()
       await sheet(page, '分享搭配').waitFor()
       await page.locator('img.look-image').waitFor()

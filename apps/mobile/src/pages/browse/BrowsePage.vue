@@ -37,7 +37,7 @@ function addLink() { const id = addFromLink(query.value); if (id) { query.value 
   <view class="chips plain one-line kinds" role="group" aria-label="类别"><button class="chip" :class="{ selected: category === 'all' }" :aria-pressed="category === 'all'" @click="category = 'all'">全部</button><button v-for="c in kinds" :key="c.id" class="chip" :class="{ selected: category === c.id }" :aria-pressed="category === c.id" @click="category = c.id">{{ c.label }}</button></view>
   <view v-if="visible.length" class="garment-grid pieces"><PieceCard v-for="item in visible" :key="item.id" :item="item" @open="emit('open', item.id, visible.map((v) => v.id))" /></view>
   <view v-else class="empty"><view class="empty-icon"><AppIcon name="search" :size="44" tone="faint" /></view><text class="empty-title">内置款式里没有</text><text class="empty-copy">上面几家商店里可以接着找。</text></view>
-  <text class="about">内置款式是示意图，用来试搭配和找同款</text>
+  <text class="about">内置款式的图片由 AI 生成，用来试搭配和找同款</text>
 </template>
 <style scoped>
 .search-field { max-width: 420px; }

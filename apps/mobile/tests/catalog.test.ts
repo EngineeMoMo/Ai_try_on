@@ -20,14 +20,39 @@ describe('内置款式：目录本身', () => {
     ])
     expect(new Set(CATALOG.map((item) => item.name)).size).toBe(CATALOG.length)
   })
-  it('每一件都有图片，图片文件夹里也没有多余的；它们都是透明底的 WebP，全部加起来不到 1.5 MB（离线时也要能用）', () => {
-    expect(CATALOG.map((item) => item.image.split('/').pop()).sort()).toEqual([...files].sort())
+  it('每一件都有原图和抠图两张，图片文件夹里没有多余的；原图是不透明的照片，抠图是透明底，全部加起来不到 3 MB（离线时也要能用）。文件名和以前画的那批图不重名：旧版本存下的图不会被当成新的', () => {
+    expect(CATALOG.flatMap((item) => [item.photo, item.image]).map((path) => path.split('/').pop()).sort()).toEqual([...files].sort())
+    for (const item of CATALOG) expect([item.photo, item.image]).toEqual([`/static/catalog/${item.id.replace('catalog-', '')}-photo.webp`, `/static/catalog/${item.id.replace('catalog-', '')}-cut.webp`])
     for (const file of files) {
-      const bytes = readFileSync(FOLDER + file)
-      expect(`${file} ${bytes.toString('latin1', 0, 4)} ${bytes.toString('latin1', 8, 16)}`).toBe(`${file} RIFF WEBPVP8X`)
-      expect(bytes[20]! & 0x10, `${file} has an alpha channel`).toBe(0x10)
+      const bytes = readFileSync(FOLDER + file), cut = file.endsWith('-cut.webp')
+      expect(`${file} ${bytes.toString('latin1', 0, 4)} ${bytes.toString('latin1', 8, 12)}`).toBe(`${file} RIFF WEBP`)
+      const transparent = bytes.toString('latin1', 12, 16) === 'VP8X' && (bytes[20]! & 0x10) === 0x10
+      expect(transparent, `${file} ${cut ? 'has' : 'has no'} alpha channel`).toBe(cut)
     }
-    expect(files.reduce((sum, file) => sum + statSync(FOLDER + file).size, 0)).toBeLessThan(1.5 * 1024 * 1024)
+    expect(files.reduce((sum, file) => sum + statSync(FOLDER + file).size, 0)).toBeLessThan(3 * 1024 * 1024)
+  })
+  it('每一件既是照片也带着抠好的图：衣橱里显示抠图，看大图时两张都能看，试穿时发抠图', () => {
+    for (const [index, garment] of CATALOG_GARMENTS.entries()) {
+      const item = CATALOG[index]!, photo = CATALOG_PICTURES.find((picture) => picture.id === garment.mediaId), cut = CATALOG_PICTURES.find((picture) => picture.id === garment.cutout?.mediaId)
+      expect([photo?.kind, photo?.storage, photo?.path], item.name).toEqual(['garment', 'bundled', item.photo])
+      expect([cut?.kind, cut?.storage, cut?.path], item.name).toEqual(['cutout', 'bundled', item.image])
+      expect(garment.cutout).toMatchObject({ enabled: true, tryOn: true, checked: true, quality: 'good' })
+    }
+    expect(CATALOG_PICTURES).toHaveLength(CATALOG.length * 2)
+    expect(new Set(CATALOG_PICTURES.map((picture) => picture.id)).size).toBe(CATALOG_PICTURES.length)
+  })
+  it('上装、连衣裙和外套知道自己有多长、肩线在哪里，下装只知道多长，鞋、包和配饰都没有：人台按这两个数来挂', () => {
+    for (const item of CATALOG) {
+      const hung = ['tops', 'one-pieces', 'outerwear'].includes(item.category), worn = hung || item.category === 'bottoms'
+      expect(item.reach !== undefined, item.name).toBe(worn)
+      expect(!!item.shoulders, item.name).toBe(hung)
+      if (worn) { expect(item.reach, item.name).toBeGreaterThan(0.2); expect(item.reach, item.name).toBeLessThan(0.75) }
+      if (hung) expect(item.shoulders, item.name).toBeLessThan(0.2)
+    }
+    const of = (slug: string) => catalogItem(`catalog-${slug}`)!
+    expect(of('beige-trench').reach!).toBeGreaterThan(of('navy-blazer').reach!)
+    expect(of('denim-shorts').reach!).toBeLessThan(of('straight-jeans').reach!)
+    expect(of('black-turtleneck').shoulders!).toBeGreaterThan(of('white-tee').shoulders!)
   })
   it('都是合格的衣物和图片记录，中英文搜索词齐全', () => {
     for (const garment of CATALOG_GARMENTS) expect(garmentSchema.safeParse(garment).success, garment.name).toBe(true)

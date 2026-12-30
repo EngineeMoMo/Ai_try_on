@@ -24,13 +24,13 @@ export const chooseVideo = (): Promise<MediaAsset | null> => media().chooseVideo
 export const saveBlob = (blob: Blob, kind: MediaAsset['kind'], name: string, forcedId?: string): Promise<MediaAsset> => media().saveBlob(blob, kind, name, forcedId)
 export const readBlob = (asset: MediaAsset): Promise<Blob> => media().readBlob(asset)
 export const readLocalBlob = (asset: MediaAsset): Promise<Blob | null> => media().readLocalBlob(asset)
-/** What is sent to a try-on service: photos as they are, transparent pictures (built-in pieces, cut-outs) on white. */
+/** What is sent to a try-on service: photos as they are, cut-outs on white. */
 export const photoForUpload = (asset: MediaAsset): Promise<Blob> => media().photoForUpload(asset)
 /**
- * Copy a built-in picture into this wardrobe's own files, so it is backed up and stays even if a later version ships other pieces:
- * the photo on white, and the transparent picture as its finished cut-out. The App keeps the transparent picture as the photo.
+ * Copy the photo of a built-in piece and its cut-out into this wardrobe's own files, so they are backed up and stay even if a later
+ * version ships other pieces.
  */
-export const copyBundled = (asset: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset | null }> => media().copyBundled(asset)
+export const copyBundled = (photo: MediaAsset, cutout: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset }> => media().copyBundled(photo, cutout)
 export const croppedCopy = (asset: MediaAsset): Promise<MediaAsset> => media().croppedCopy(asset)
 export const mediaUrl = (asset: MediaAsset): Promise<string> => media().mediaUrl(asset)
 /** The address of a photo for a list: its small copy. Pictures that ship with the app, and files of the App, are used as they are. */

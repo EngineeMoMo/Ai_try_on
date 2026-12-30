@@ -55,7 +55,7 @@
    python tools\android\build-apk.py
    ```
 
-   结果是 `artifacts\android\yixu-0.1.0.apk`，约 2.6 MB。脚本最后写出它的 SHA-256 和签名证书的 SHA-256。
+   结果是 `artifacts\android\yixu-0.1.0.apk`，约 3.4 MB。脚本最后写出它的 SHA-256 和签名证书的 SHA-256。
 
 没有用 Gradle 和 Android Studio。脚本按顺序调用 Google 的几个工具：aapt2 编译资源，javac 编译 Java，d8 转成安卓的代码格式，zipalign 对齐，apksigner 签名，最后把签名、包名和版本核对一遍。
 

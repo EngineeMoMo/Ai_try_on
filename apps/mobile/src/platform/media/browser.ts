@@ -121,20 +121,19 @@ async function onWhiteSheet(picture: Blob): Promise<Blob> {
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('图片处理失败。')), 'image/jpeg', 0.92))
   } finally { image.close() }
 }
-/** What is sent to a try-on service: photos as they are, transparent pictures (built-in pieces, cut-outs) on white. */
+/** What is sent to a try-on service: photos as they are, cut-outs on white. */
 export async function photoForUpload(asset: MediaAsset): Promise<Blob> {
   const blob = await readBlob(asset)
-  return asset.storage === 'bundled' || asset.kind === 'cutout' ? onWhiteSheet(blob) : blob
+  return asset.kind === 'cutout' ? onWhiteSheet(blob) : blob
 }
 /**
- * Copy a built-in picture into this wardrobe's own files, so it is backed up and stays even if a later version ships other pieces:
- * the photo on white, and the transparent picture as its finished cut-out.
+ * Copy the photo of a built-in piece and its cut-out into this wardrobe's own files, so they are backed up and stay even if a later
+ * version ships other pieces.
  */
-export async function copyBundled(asset: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset | null }> {
-  const picture = await readBlob(asset)
-  const photo = await saveBlob(await onWhiteSheet(picture), 'garment', asset.name)
-  try { return { photo, cutout: await saveBlob(picture, 'cutout', `${asset.name}-抠图`) } }
-  catch (error) { await removeMedia(photo).catch(() => undefined); throw error }
+export async function copyBundled(photo: MediaAsset, cutout: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset }> {
+  const kept = await saveBlob(await readBlob(photo), 'garment', photo.name)
+  try { return { photo: kept, cutout: await saveBlob(await readBlob(cutout), 'cutout', cutout.name) } }
+  catch (error) { await removeMedia(kept).catch(() => undefined); throw error }
 }
 export async function mediaUrl(asset: MediaAsset): Promise<string> {
   if (asset.storage === 'bundled' || asset.storage === 'app-file') return asset.path

@@ -29,9 +29,9 @@ let open = true
 onMounted(async () => {
   try {
     const pieces: LookPiece[] = garments.value.map((garment) => {
-      // As on the board: the cut-out where there is one; a photo with its backdrop otherwise, and built-in pieces are see-through already.
-      const cut = garment.cutout?.enabled ? garment.cutout.mediaId : null, found = findPicture(cut ?? garment.mediaId)
-      return { category: garment.category, name: garment.name, picture: found, photo: !cut && found?.storage !== 'bundled' }
+      // As on the board: the cut-out where there is one, a photo with its backdrop otherwise.
+      const cut = garment.cutout?.enabled ? garment.cutout.mediaId : null
+      return { category: garment.category, name: garment.name, picture: findPicture(cut ?? garment.mediaId), photo: !cut }
     })
     const made = await drawLook(pieces)
     if (!open) return

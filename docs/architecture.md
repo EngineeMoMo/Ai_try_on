@@ -28,7 +28,7 @@
 - `platform/cutout.ts` 在 640 像素的小图上找轮廓，再按原照片的清晰度出图（最长 1200 像素）。计算放在后台线程 `cutoutWorker.ts` 里，浏览器不支持时才在页面里算。方法明显变好时提高 `CUTOUT_METHOD`，没有手动调过的旧抠图会在下次用到时重做。
 - `stores/cutouts.ts` 的 `tryOnPictureId()` 决定试穿发送哪一张：抠图能用就发抠图，否则发原照片。透明的图片在 `photoForUpload()` 里先铺到白底上。
 
-界面颜色只有 `styles/tokens.css` 一处定义，图标和 uni-app 控件用的常量在 `styles/palette.ts`，由测试保证一致。界面图标是 `components/icons.ts` 里的路径，`AppIcon.vue` 按需要的颜色画出来。图片由 `tools/assets/` 里的脚本生成：`create-catalogue.py`（内置款式）、`create-icons.mjs`（应用图标）。设计规则见 [产品说明](product.md) 的“交互和视觉”。
+界面颜色只有 `styles/tokens.css` 一处定义，图标和 uni-app 控件用的常量在 `styles/palette.ts`，由测试保证一致。界面图标是 `components/icons.ts` 里的路径，`AppIcon.vue` 按需要的颜色画出来。图片由 `tools/assets/` 里的脚本生成：`generate-pictures.py` 和 `prepare-pictures.mjs`（内置款式和示例模特，见 [内置图片的来源和重做方法](pictures.md)）、`create-icons.mjs`（应用图标）。设计规则见 [产品说明](product.md) 的“交互和视觉”。
 
 手势、返回和撤销各有一处实现：
 - `platform/touch.ts` 的 `useSwipe()` 是所有左右滑的地方用的同一段代码：先分清手指是横着走还是竖着走，竖着走就让页面照常滚动；快速一划或拉过一段距离才算数，到头了会弹回来。

@@ -49,6 +49,22 @@ describe('加密备份 v2：分块', { timeout: 60_000 }, () => {
     }
     expect(new Set(staged.state.garments.map((g) => g.mediaId))).toEqual(new Set(staged.state.media.map((m) => m.id)))
   })
+  it('试穿结果记得是从哪张照片来的：本人照片换成恢复后的编号，示例模特是应用自带的，编号原样留着；照片已经不在的不留', async () => {
+    const w = world([1000])
+    const add = (id: string, kind: MediaAsset['kind'], more: Partial<MediaAsset> = {}) => {
+      w.state.media.push({ id, kind, storage: 'indexeddb', path: id, mime: 'image/jpeg', size: 10, createdAt: NOW, name: id, ...more })
+      w.blobs.set(id, new Blob([bytesOf(10, 3) as BlobPart], { type: 'image/jpeg' }))
+    }
+    add('me', 'person-image'); w.state.people.push({ id: 'p1', name: '我的试穿照片', mediaId: 'me', kind: 'image', subjectAuthorized: true, createdAt: NOW })
+    add('of-me', 'result', { sourcePersonMediaId: 'me' }); add('of-model', 'result', { sourcePersonMediaId: 'model-wen-walk' }); add('of-nobody', 'result', { sourcePersonMediaId: 'gone' })
+    const { state } = await stageRestore(await buildBackup(w.state, password, {}, { read: w.read }), password, {}, w.sinks)
+    const named = (name: string) => state.media.find((m) => m.name === name)!
+    expect(named('me').id).not.toBe('me')
+    expect(state.people[0]!.mediaId).toBe(named('me').id)
+    expect(named('of-me').sourcePersonMediaId).toBe(named('me').id)
+    expect(named('of-model').sourcePersonMediaId).toBe('model-wen-walk')
+    expect(named('of-nobody').sourcePersonMediaId).toBeUndefined()
+  })
   it('没有照片的衣橱、以及空照片，也能往返', async () => {
     const empty = world([])
     expect((await stageRestore(await buildBackup(empty.state, password, {}, { read: empty.read }), password, {}, empty.sinks)).state.media).toEqual([])

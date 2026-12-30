@@ -2,10 +2,11 @@ import { computed, ref, toRaw, watch, type Ref } from 'vue'
 import { wardrobe } from '../stores/wardrobe'
 import { mediaUrl, smallUrl } from '../platform/media'
 import { CATALOG_PICTURES } from '../domain/catalog'
+import { MODEL_PICTURES } from '../domain/models'
 import type { MediaAsset } from '../domain/schema'
 
-const assets = computed(() => new Map([...CATALOG_PICTURES, ...toRaw(wardrobe.ui.data.media)].map((asset) => [asset.id, asset])))
-/** A picture of the wardrobe or of the built-in pieces. */
+const assets = computed(() => new Map([...CATALOG_PICTURES, ...MODEL_PICTURES, ...toRaw(wardrobe.ui.data.media)].map((asset) => [asset.id, asset])))
+/** A picture of the wardrobe, of the built-in pieces or of the sample models. */
 export const findPicture = (id: string | null | undefined): MediaAsset | undefined => assets.value.get(id ?? '')
 
 /**

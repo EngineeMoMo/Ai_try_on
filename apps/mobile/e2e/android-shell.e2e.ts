@@ -68,6 +68,10 @@ describe.skipIf(!SERIAL)('安卓应用：装在设备上的那一个', () => {
     await nav(page, '试衣间')
     await page.locator('.mode-tabs').waitFor()
     for (const name of ['蓝灰格纹围巾', '米色风衣', '蓝色条纹衬衫']) await page.locator('.rack-item', { hasText: name }).click()
+    // The figure is there to be seen. On a web view from before Chrome 108 the stage once had no height at all: the layout asked for a unit it did not know.
+    const stage = await page.locator('.stage .figure-box').evaluate((el) => { const box = el.getBoundingClientRect(); return { height: Math.round(box.height), bottom: Math.round(box.bottom), screen: innerHeight } })
+    expect(stage.height).toBeGreaterThan(250)
+    expect(stage.bottom).toBeLessThanOrEqual(stage.screen)
     // What the page makes is kept aside, to compare with what arrives on the phone.
     await page.evaluate(() => {
       const made: Blob[] = [], original = HTMLCanvasElement.prototype.toBlob

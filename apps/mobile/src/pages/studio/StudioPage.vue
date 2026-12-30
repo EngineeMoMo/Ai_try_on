@@ -141,9 +141,16 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
 .look-card:active { opacity: .6; }
 @media (max-width: 760px) {
   /* The clothes stay in reach under the form: the page itself does not scroll, only the clothes do. */
-  .studio { display: flex; flex-direction: column; align-items: stretch; gap: 0; height: calc(100vh - var(--bar) - var(--banner) - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: calc(100dvh - var(--bar) - var(--banner) - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 480px; margin: 0 calc(-1 * var(--edge)) -21px; }
+  .studio { display: flex; flex-direction: column; align-items: stretch; gap: 0; height: calc(100vh - var(--bar) - var(--banner) - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 480px; margin: 0 calc(-1 * var(--edge)) -21px; }
+  /*
+   * Where the browser's own bar comes and goes: the height that is free right now. Not as a second `height` in the rule above. A value
+   * with var() in it is only checked when it is used, and a browser that does not know the unit then sets no height at all instead of
+   * going back to the first one: on a phone whose web view is from before Chrome 108 the stage was nothing, and the clothes filled the page.
+   */
+  @supports (height: 100dvh) { .studio { height: calc(100dvh - var(--bar) - var(--banner) - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } }
   .stage-col { position: relative; top: 0; flex: 1; min-height: 0; }
-  .studio-stage { height: 100%; min-height: 0; max-height: none; padding: 10px 0 14px; border-radius: 0; }
+  /* Under the figure there is room for the bar of the piece in hand: over the figure it would cover the shoes, the very piece it may be about. */
+  .studio-stage { height: 100%; min-height: 0; max-height: none; padding: 10px 0 62px; border-radius: 0; }
   .rack-col { flex: 0 0 37%; min-height: 0; }
   .stage-words { left: 16px; top: 10px; max-width: 34%; } .stage-hint { font-size: 11px; line-height: 1.5; }
   .stage-tools { right: 6px; top: 6px; } .stage-tool { height: 46px; }

@@ -101,6 +101,26 @@ describe('挑衣服', () => {
     expect(amazon).toEqual({ url: 'https://www.amazon.com/s?k=dark%20green%20pullover%20hoodie', referer: undefined, opener: null })
   })
 
+  it('每件有两张图：先看到抠图，点“原图”看带背景的那张，再点回来；手机上这两个按钮也在，手指按得准', async () => {
+    const view = sheet(page, '墨绿连帽卫衣'), choice = (text: string) => view.locator('.picture-choice', { hasText: text })
+    const shown = () => view.locator('.photo-piece img').getAttribute('src')
+    const pressed = async () => [await choice('抠图').getAttribute('aria-pressed'), await choice('原图').getAttribute('aria-pressed')]
+    expect(await shown()).toContain('/static/catalog/green-hoodie-cut.webp')
+    expect(await pressed()).toEqual(['true', 'false'])
+    await choice('原图').click()
+    await expect.poll(shown).toContain('/static/catalog/green-hoodie-photo.webp')
+    expect(await pressed()).toEqual(['false', 'true'])
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (const text of ['抠图', '原图']) {
+      expect(await choice(text).isVisible(), text).toBe(true)
+      // The button looks smaller than a fingertip; the area that takes the tap does not.
+      expect(await choice(text).evaluate((el) => parseFloat(getComputedStyle(el, '::before').height)), text).toBeGreaterThanOrEqual(44)
+    }
+    await page.setViewportSize({ width: 1280, height: 1000 })
+    await choice('抠图').click()
+    await expect.poll(shown).toContain('/static/catalog/green-hoodie-cut.webp')
+  })
+
   it('加入想买：连点也只加一件，自带照片和抠图；卡片上标出来', async () => {
     await tool('想买').evaluate((el: HTMLElement) => { el.click(); el.click(); el.click() })
     await tool('已想买').waitFor()

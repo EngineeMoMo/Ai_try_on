@@ -223,7 +223,7 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
       <view v-else class="form">
         <text class="section-title">隐私</text><text class="panel-copy">不登录也能用。衣服、照片和计划存在这台设备上，只有生成试穿时，选中的图片才会发送到你自己的试穿服务。试穿失败不会改用云端服务，也不会自动付费。</text>
         <text class="section-title">AI 试穿</text><text class="panel-copy">图片由模型生成，只能看搭配效果，不代表尺码、垂感和花纹。</text>
-        <text class="section-title">内置款式</text><text class="panel-copy">是画出来的示意图。去商店会打开京东、天猫、淘宝或亚马逊自己的页面，衣序不收佣金，也不知道你买了什么。</text>
+        <text class="section-title">内置款式和示例模特</text><text class="panel-copy">图片由 AI 生成，不是商品照片，也不是真人。去商店会打开京东、天猫、淘宝或亚马逊自己的页面，衣序不收佣金，也不知道你买了什么。</text>
       </view>
     </view>
   </view>

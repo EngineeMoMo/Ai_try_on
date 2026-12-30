@@ -39,10 +39,10 @@ describe('内置款式里搭得上的几件', () => {
 
 describe('日程条上的一天', () => {
   it('给出安排的名字和要穿的颜色；没有安排、搭配或衣物已删除时是空的', () => {
-    const s = state([piece('stripe-shirt'), piece('charcoal-slacks')])
+    const shirt = piece('stripe-shirt'), slacks = piece('charcoal-slacks'), s = state([shirt, slacks])
     s.outfits = [{ id: 'o', name: '去上班', garmentIds: ['own-stripe-shirt', 'own-charcoal-slacks', 'gone'], occasion: '通勤', note: '', createdAt: '2026-12-01T00:00:00.000Z' }]
     s.plans = [{ id: 'p', date: WINTER, outfitId: 'o', occasion: '通勤', note: '' }, { id: 'q', date: '2026-12-24', outfitId: 'gone', occasion: '日常', note: '' }]
-    expect(planned(s, WINTER)).toEqual({ names: ['去上班'], colors: ['#B4C6E0', '#4E525C'] })
+    expect(planned(s, WINTER)).toEqual({ names: ['去上班'], colors: [shirt.colorHex, slacks.colorHex] })
     expect(planned(s, '2026-12-24')).toEqual({ names: [], colors: [] })
     expect(planned(s, '2026-12-25')).toEqual({ names: [], colors: [] })
   })

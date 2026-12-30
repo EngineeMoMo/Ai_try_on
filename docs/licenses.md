@@ -1,6 +1,6 @@
 # 许可核查清单
 
-更新于 2026-12-25。目的：接入模型或对外发布前，每个组件的来源、许可和限制都有据可查。
+更新于 2026-12-30（内置款式和示例模特的图片换成了 AI 生成的，见“项目自带素材”）。目的：接入模型或对外发布前，每个组件的来源、许可和限制都有据可查。
 
 **状态说明**：✅ 已核实（来自包元数据或官方源码页面，注明出处）；❓ 待核实（联网后到官方页面确认，**不要凭印象填写**）；⛔ 有限制。
 
@@ -46,7 +46,7 @@
 | tomlkit（kernels 需要，2026-12-25 新增） | 0.15.3 | MIT |
 
 ### 项目自带素材
-- **28 件内置款式**（`apps/mobile/src/static/catalog/*.webp`）：由 `tools/assets/create-catalogue.py` 用几何图形、布纹和光影计算画出来，没有用任何照片、商品图、品牌图案或 AI 生成图。衣领、毛线帽和两个包上的标志是衣序自己的。官网 `site/assets/garments/*.webp` 是同一批图的副本。
+- **28 件内置款式和 4 位示例模特**（`apps/mobile/src/static/catalog/*.webp`、`apps/mobile/src/static/models/*.webp`）：2026-12-30 在开发用的电脑上用 Z-Image-Turbo 生成。模型由 Tongyi-MAI（阿里巴巴）发布，**Apache-2.0**（✅ 2026-12-30 读取从发布方页面 <https://modelscope.cn/models/Tongyi-MAI/Z-Image-Turbo> 下载的模型卡片，每个文件按页面给出的 SHA-256 核对过）。没有用任何商品图、品牌图案或真人照片；描述里要求不带文字和商标，模特是不存在的成年人。模型只在生成图片时用，不进入应用、安装包和镜像。做法见 [内置图片的来源和重做方法](pictures.md)。官网 `site/assets/garments/*-cut.webp` 是其中抠图的副本。❓ AI 生成的图片能不能主张版权，各地规定不同，没有核实；这里只确认生成它们的模型允许这样用。
 - **标志**（`apps/mobile/src/static/brand/*.svg`）：本项目自己画的，没有用任何字体的字形。各种尺寸的应用图标由 `tools/assets/create-icons.mjs` 从同一张图生成。早先的 `tools/assets/create-pwa-icons.py` 已经不用。
 - **界面图标**（`apps/mobile/src/components/icons.ts`）：大部分取自腾讯的 [TDesign 图标](https://github.com/Tencent/tdesign-icons)（npm 包 `tdesign-icons-svg` 0.4.8，**MIT**），只抄了用到的路径，没有把整个包装进应用。衣架、上衣、洗衣盆、收纳盒，以及放大镜里的加号和减号是本项目画的。许可原文在 `apps/mobile/src/static/licenses/tdesign-icons.txt`，会随应用一起发布。
 - **字体**：只用系统自带的，不附带任何字体文件。

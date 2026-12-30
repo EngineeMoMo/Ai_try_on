@@ -38,13 +38,18 @@ async function readBlob(asset: MediaAsset): Promise<Blob> {
   })
 }
 
-/** The App keeps the transparent picture as the photo: it has no canvas to lay it on white. */
-async function copyBundled(asset: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset | null }> {
-  const path = await new Promise<string>((resolve, reject) => {
+/** A picture that ships with the App, copied into the App's own folder. */
+function copyFile(asset: MediaAsset): Promise<MediaAsset> {
+  return new Promise<MediaAsset>((resolve, reject) => {
     const failed = () => reject(new Error('图片没有保存，请检查剩余空间。'))
-    plus.io.resolveLocalFileSystemURL(appPath(asset), (entry: any) => plus.io.resolveLocalFileSystemURL('_doc/', (folder: any) => entry.copyTo(folder, `${makeId('piece')}.webp`, (copy: any) => resolve(copy.toLocalURL()), failed), failed), failed)
+    const done = (copy: any) => resolve({ id: makeId('media'), kind: asset.kind, storage: 'app-file', path: copy.toLocalURL(), mime: asset.mime, size: asset.size, name: asset.name, createdAt: new Date().toISOString() })
+    plus.io.resolveLocalFileSystemURL(appPath(asset), (entry: any) => plus.io.resolveLocalFileSystemURL('_doc/', (folder: any) => entry.copyTo(folder, `${makeId('piece')}.webp`, done, failed), failed), failed)
   })
-  return { photo: { id: makeId('media'), kind: 'garment', storage: 'app-file', path, mime: asset.mime, size: asset.size, name: asset.name, createdAt: new Date().toISOString() }, cutout: null }
+}
+async function copyBundled(photo: MediaAsset, cutout: MediaAsset): Promise<{ photo: MediaAsset, cutout: MediaAsset }> {
+  const kept = await copyFile(photo)
+  try { return { photo: kept, cutout: await copyFile(cutout) } }
+  catch (error) { await removeMedia(kept).catch(() => undefined); throw error }
 }
 
 /** A file of the App is shown from where it lies. */
