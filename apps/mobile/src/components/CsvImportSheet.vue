@@ -38,7 +38,7 @@ function runImport() {
 function undo() {
   try { const result = wardrobe.deleteGarments(added.value); notify(`已撤销，移除了 ${result.deleted} 件`); emit('close') } catch (e) { notify(messageOf(e)) }
 }
-function template() { try { downloadText('衣序导入模板.csv', importTemplateCsv()) } catch (e) { notify(messageOf(e)) } }
+async function template() { try { const where = await downloadText('衣序导入模板.csv', importTemplateCsv()); if (where) notify(where) } catch (e) { notify(messageOf(e)) } }
 </script>
 <template>
   <ModalSheet title="导入表格" wide @close="emit('close')">

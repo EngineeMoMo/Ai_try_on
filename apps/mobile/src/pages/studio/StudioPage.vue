@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { Garment, Outfit } from '../../domain/schema'
-import { SLOT_LABELS, cycle, lookGarments, lookIds, pickable, randomLook, reviewLook, slotOf, takeOff, wear, type Look, type Slot } from '../../domain/studio'
+import { SLOT_LABELS, cycle, lookGarments, lookIds, pickable, randomLook, reviewLook, sameGarments, slotOf, takeOff, wear, type Look, type Slot } from '../../domain/studio'
 import { wardrobe } from '../../stores/wardrobe'
 import { catalogOnRail, studio, resetStudio, openInStudio } from '../../stores/studio'
 import { ensureCutout } from '../../stores/cutouts'
@@ -31,6 +31,8 @@ const items = computed(() => lookGarments(studio.look, everything.value))
 const review = computed(() => reviewLook(data.value, studio.look))
 const hints = computed(() => [...review.value.problems, ...review.value.notes, ...review.value.missing])
 const editing = computed(() => data.value.outfits.find((o) => o.id === studio.outfitId))
+/** The saved outfit, while the stage shows it as it was saved. Once a piece is changed it is a new look that has no name until it is saved. */
+const unchanged = computed(() => (editing.value && sameGarments(studio.look, editing.value.garmentIds) ? editing.value : undefined))
 // Cut each garment out the first time it is put on the stage; until then the original photo is shown.
 watch(worn, (ids) => { ids.forEach((id) => { void ensureCutout(id) }) }, { immediate: true })
 
@@ -114,7 +116,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
   </view>
 
   <SaveLookSheet v-if="saveOpen" :garment-ids="worn" :name="studio.name" :occasion="studio.occasion" :editing="!!editing" :problems="[...review.problems, ...review.notes.filter((n) => n.includes('内置款式'))]" :busy="saving" @close="saveOpen = false" @save="save" />
-  <ShareLookSheet v-if="shareOpen" :garment-ids="worn" :name="editing?.name" @close="shareOpen = false" />
+  <ShareLookSheet v-if="shareOpen" :garment-ids="worn" :name="unchanged?.name" @close="shareOpen = false" />
   <ModalSheet v-if="listOpen" title="我的搭配" wide @close="listOpen = false">
     <view v-if="data.outfits.length" class="look-grid"><button v-for="o in data.outfits.slice(0, limit)" :key="o.id" class="look-card" :aria-label="`打开${o.name}`" @click="openSaved(o)"><OutfitBoard :garment-ids="o.garmentIds" compact /><text class="look-name">{{ o.name }}</text><text class="look-about">{{ o.occasion }}，{{ o.garmentIds.length }} 件</text></button></view>
     <ShowMore v-if="data.outfits.length > limit" :key="limit" :rest="data.outfits.length - limit" unit="套" @more="limit += PART" />

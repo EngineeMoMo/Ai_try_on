@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Android app is the web app (apps/mobile, built for the browser) inside one window. tools/android/build-apk.py puts the package
+  name in the place of ${applicationId} and gives the version numbers and the lowest and the target Android version to the packer.
+
+  What the app may do is all here: reach the network (the try-on server the person fills in) and see whether there is a network.
+  No camera permission: taking a photo is done by the phone's camera app, which hands the picture back. No storage permission:
+  a file the page saves is handed to the phone's own store of photos and downloads.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${applicationId}">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!--
+      The wardrobe stays on the phone: it is in no backup of the system and is not carried to a new phone by the system. The way to
+      another phone is the app's own backup file, which is encrypted. Plain http is refused.
+    -->
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/App"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config">
+
+        <!-- The web view reports nothing about its use to Google and does not ask Google about the addresses it loads: the only pages are the ones in this package. -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+
+        <!--
+          Every change that would otherwise make Android build the window anew is taken by the window itself: a new window would be a
+          new page, and the page keeps the access token and what is being typed in memory only.
+        -->
+        <activity
+            android:name="io.github.engineemomo.yixu.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Hands single files to another app for one use: the place the camera writes a photo to, and a picture that is being shared. Nothing can ask it without such a hand-over. -->
+        <provider
+            android:name="io.github.engineemomo.yixu.Files"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

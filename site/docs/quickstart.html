@@ -31,7 +31,7 @@
 <div class="wrap">
   <main id="doc" class="doc paper">
 <h1 id="快速开始windows">快速开始（Windows）</h1>
-<p>本项目当前是可运行的前端与私有任务后端，不是已完成的安卓APK或已部署AI模型。具体状态见 <a href="verification.html">验收记录</a>。</p>
+<p>本项目当前是可运行的前端与私有任务后端，不含已部署的AI模型。安卓上有一个把网页版装进壳里的安装包，在电脑上的模拟器里试过，没有在真机上验收，见 <a href="android-build.html">安卓构建</a>。具体状态见 <a href="verification.html">验收记录</a>。</p>
 <h2 id="1-查看衣橱界面">1. 查看衣橱界面</h2>
 <p>先确认 Node.js 版本至少 22.12（推荐 Node 24 LTS）并使用 npm 10.x；本轮实际验证为 Node 24.22.3 + npm 10.8.3。使用锁文件安装，勿用 <code>npm audit fix --force</code> 把 uni-app 回退到其他发布线；npm 11 的工作区覆盖识别异常见 修复记录（仓库里的 <code>docs/reviews/2026-11-23/FIXES.md</code>）。</p>
 <p>在项目根目录：</p>
@@ -75,7 +75,7 @@
 <p>手机访问自己的 <code>localhost</code> 不等于电脑。真实手机应连接受信任HTTPS的私有API；当前服务启动脚本只绑定loopback，避免默认暴露私人照片。局域网部署需单独配置TLS与配对，不建议直接公网转发8000端口。</p>
 <pre><code class="language-bash">npm run build:app
 </code></pre>
-<p>上面只编译App资源。APK工具链、真实AppID、签名和真机验证详见 <a href="android-build.html">安卓打包</a>。</p>
+<p>上面只编译App资源，编出来的不是安装包。能装到手机上的安卓安装包是另一条路，用 <code>python tools/android/build-apk.py</code> 打，见 <a href="android-build.html">安卓构建</a>。</p>
 <h2 id="6-测试">6. 测试</h2>
 <pre><code class="language-bash">npm run typecheck
 </code></pre>

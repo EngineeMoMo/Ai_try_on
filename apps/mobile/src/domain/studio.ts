@@ -64,6 +64,12 @@ export function lookGarments(look: Look, garments: Garment[]): Garment[] {
   return lookIds(look).map((id) => byId.get(id)).filter((g): g is Garment => !!g)
 }
 
+/** Whether a look is made of exactly these garments, in whatever order. A saved outfit that was changed on the stage is not that outfit any more. */
+export function sameGarments(look: Look, garmentIds: string[]): boolean {
+  const worn = lookIds(look)
+  return worn.length === new Set(garmentIds).size && garmentIds.every((id) => worn.includes(id))
+}
+
 /** Pieces that can be picked: the wardrobe, optionally with the wish list and the built-in pieces, so a purchase can be tried against what you own. */
 export function pickable(state: WardrobeState, includeWishlist: boolean, includeCatalog = false): Garment[] {
   const own = state.garments.filter((g) => g.collection === 'owned' || includeWishlist)

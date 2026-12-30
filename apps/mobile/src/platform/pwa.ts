@@ -3,6 +3,7 @@
  * persistent storage, and service-worker registration. All of it is a no-op in the App-Plus build.
  */
 import { reactive } from 'vue'
+import { inShell } from './shell'
 
 interface InstallPromptEvent extends Event { prompt(): Promise<void>, userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -83,6 +84,9 @@ async function checkOffline(): Promise<void> {
 export function initPwa(): void {
   // #ifdef H5
   if (typeof window === 'undefined') return
+  // The Android app has its files in its package: nothing is stored for the time without a network, nothing is put on the home screen,
+  // and the phone does not clear an app's data the way a browser clears that of a site. Everything here stays as it is at the start.
+  if (inShell()) return
   pwa.secure = window.isSecureContext
   pwa.standalone = isStandalone()
   pwa.ios = /iphone|ipad|ipod/i.test(navigator.userAgent)

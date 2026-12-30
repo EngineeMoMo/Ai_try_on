@@ -48,6 +48,23 @@ def test_both_programs_are_started_through_the_keeper_under_names_it_knows():
     assert names == ['model', 'server'] and all(f"'{name}': " in keeper for name in names)
 
 
+def test_a_port_that_something_already_has_is_left_alone_for_the_model_as_for_the_server():
+    lines = SCRIPT.read_text(encoding='utf-8').splitlines()
+    asked = {}
+    for key, port, busy in (('model', 'YIXU_MODEL_PORT', 'model_port_busy'), ('server', 'YIXU_PORT', 'port_busy')):
+        held = lines.index(f'"%API_PY%" tools\\keep-running.py --held {key}-%{port}%')
+        started = next(index for index, line in enumerate(lines) if line.startswith('start "衣序 - ') and f'--name {key} ' in line)
+        asked[key] = lines.index(f'call :listening %{port}%', held)
+        # Asked after the keeper's lock and before anything is started: a program that lost its keeper has the port, not the lock.
+        assert held < asked[key] < started and lines[asked[key] + 1] == f'if not errorlevel 1 goto {busy}'
+    # The server cannot do without its port. Without the model the rest still works: the server is started, and nothing is waited for.
+    busy = lines.index(':model_port_busy')
+    assert lines[busy + 3:busy + 5] == ['set "MODEL_PORT_BUSY=1"', 'goto server'] and '%YIXU_MODEL_PORT% 端口已经有程序占着' in lines[busy + 1]
+    waiting = lines.index(':wait_model')
+    assert 'if defined MODEL_PORT_BUSY goto ready' in lines[waiting:waiting + 4]
+    assert lines.index('set "MODEL_PORT_BUSY="') < asked['model']  # not taken over from whoever ran the script
+
+
 def test_started_by_windows_it_opens_no_browser_and_asks_nothing():
     lines = SCRIPT.read_text(encoding='utf-8').splitlines()
     assert 'if /i "%~1"=="/logon" set "LOGON=1"' in lines

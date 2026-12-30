@@ -70,6 +70,16 @@
 <p>季节和气温统一由 <code>domain/conditions.ts</code> 判断：季节默认跟日历，手动选的用到下次换季；气温只算填写当天，没填就按季节判断，不编数字。</p>
 <p>试穿服务商是一张注册表（<code>providers.py</code>）：每家一个适配器类加一份 <code>ProviderSpec</code>（同步/异步、单位、每次预留的费用、隐私和价格说明、已知不计费的错误码），任务、预算、worker 和前端都只按服务商编号访问，新增一家厂商不需要改它们。付费服务商各有自己的额度和账本。接入步骤和规则见 <a href="commercial-api-integration.html">接入商业试穿API</a>。</p>
 <p>三种试穿模式独立：<code>photo_tryon</code>、<code>video_tryon</code>、<code>image_to_video</code>。当前只有照片模型的本地HTTP及可选FASHN适配代码；没有模型服务/云密钥时全为不可用。本地模型服务的参考实现在 <code>services/local-models/fashn-vton/</code>（FASHN VTON v1.5，已在开发机上评估并通过真实 API + worker 的端到端任务，见 <a href="tryon-options.html">调研文档</a>）。</p>
+<h2 id="安卓安装包网页外壳">安卓安装包（网页外壳）</h2>
+<p><code>apps/android-shell</code> 把构建好的网页版装进一个安卓应用，<code>tools/android/build-apk.py</code> 打包。应用只有一个窗口，里面是手机的系统网页组件，页面从安装包里读。四个 Java 文件：</p>
+<ul>
+<li><code>MainActivity</code>：窗口和网页组件的设置；选照片和拍照交给系统的应用；返回键、深色、全屏、通向外面的链接；页面的进程被系统收走以后重新打开。</li>
+<li><code>Assets</code>：把安装包里的文件当成 <code>https://appassets.androidplatform.net</code> 下的网页交给页面，并带上安全规则（CSP）。别的来源的页面不在这个窗口里显示。</li>
+<li><code>Bridge</code>：页面里的 <code>YixuShell</code> 对象。页面把要保存或分享的文件一段一段交过来，由它存进相册或下载，或者打开分享面板；复制文字也走这里。只有六个方法：<code>begin</code>、<code>write</code>、<code>save</code>、<code>share</code>、<code>drop</code>、<code>copy</code>。</li>
+<li><code>Files</code>：只在交给相机和分享的那一次，把应用缓存里的一个文件借给别的应用读写。</li>
+</ul>
+<p>网页这一头，<code>platform/shell.ts</code> 判断是不是在这层壳里（有没有 <code>YixuShell</code>），并包住上面那几个方法。在壳里的差别都从这一个文件走：<code>platform/files.ts</code> 的保存、<code>platform/lookPicture.ts</code> 的分享、<code>platform/clipboard.ts</code> 的复制；<code>platform/pwa.ts</code> 在壳里什么都不做（不用离线缓存，不用添加到主屏幕）；“我的”里不预填服务地址。其余代码不知道自己在哪里运行。</p>
+<p>页面和服务不是同一个来源，所以服务的 <code>DEFAULT_ORIGINS</code>（<code>services/api/app/config.py</code>）里有这层壳的来源。页面的安全规则和服务发给浏览器的一样，只是可以连任何 HTTPS 地址；<code>services/api/tests/test_android_shell.py</code> 核对这两份规则、应用的权限清单和两头的方法名。装在模拟器里的测试是 <code>apps/mobile/e2e/android-shell.e2e.ts</code> 和 <code>android-server.e2e.ts</code>，不在日常的测试里，做法见 <a href="android-build.html#在电脑上试装">安卓构建</a>。</p>
 <h2 id="后端">后端</h2>
 <p><code>services/api/app</code> 使用FastAPI/Pydantic2和Python标准库sqlite3，WAL、外键与事务。家庭规模采用显式SQLite schema version，而非引入额外ORM/迁移框架；当前schema v10，拒绝修改较新数据库。</p>
 <p><code>worker.py</code> 独立进程：事务领取、心跳租约、单任务串行；远端ID已知时只查状态；无法确定是否提交时暂停为<code>submission_unknown</code>。本机的免费模型例外：中断后没有账单要核对，直接标为<code>failed</code>，可以删除或重新生成，同样不会自动重提。预算台账与任务内容分离，删除任务不重置付费额度。幂等请求摘要保留，防止重放已删除的请求。</p>
@@ -105,7 +115,7 @@
 <li>衣服的类别仍要手动选；抠图在浏览器里自动完成，不用模型；视频AI未接。</li>
 <li>服务端已结束任务及素材按保留期自动过期（默认30天），并有存储额度、限速、错误口令锁定和访问审计，见 <a href="deployment.html">部署指南</a>；本机照片需手动在“我的 → 存储空间”里清理。</li>
 <li>不依赖Redis/Kubernetes；SQLite足够首版，但长远公开多用户应重新设计部署与配额。</li>
-<li>原生文件/安全存储/备份、安卓签名安装、鸿蒙与iOS需要分别验收，不能由H5通过推断。</li>
+<li>原生文件/安全存储/备份、安卓签名安装、鸿蒙与iOS需要分别验收，不能由H5通过推断。安卓的网页外壳安装包（见上面“安卓安装包”一节）只在模拟器里验收过。</li>
 </ul>
   </main>
 </div>

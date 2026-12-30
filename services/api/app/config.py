@@ -39,6 +39,14 @@ def _provider_keys() -> dict:
     return {provider: key for provider, key in keys.items() if key}
 
 
+# The page of the Android app (apps/android-shell) comes out of the app's own package, under the address that Android keeps for
+# pages inside an app. No site on the internet can have this address, so a web page somewhere else cannot use the entry. The app asks
+# this server from that page, and a browser engine lets a page read the answer of another address only when the server names it here.
+APP_ORIGIN = 'https://appassets.androidplatform.net'
+# Pages that may read this server's answers besides the pages it serves itself: the development server of the web app, and the Android app.
+DEFAULT_ORIGINS = ('http://localhost:5173', 'http://127.0.0.1:5173', APP_ORIGIN)
+
+
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path
@@ -53,7 +61,7 @@ class Settings:
     provider_limits: dict = field(default_factory=dict, compare=False)
     # API keys for additional providers, keyed by provider id: YIXU_KEY_<ID> or YIXU_KEY_<ID>_FILE (Docker secret). Never printed (repr=False).
     provider_keys: dict = field(default_factory=dict, compare=False, repr=False)
-    origins: tuple[str, ...] = ('http://localhost:5173', 'http://127.0.0.1:5173')
+    origins: tuple[str, ...] = DEFAULT_ORIGINS
     max_image_bytes: int = 15 * 1024 * 1024
     max_pixels: int = 36_000_000
     max_video_bytes: int = 50 * 1024 * 1024
@@ -121,7 +129,7 @@ class Settings:
             cloud_credit_limit=max(0, int(os.environ.get('YIXU_CLOUD_CREDIT_LIMIT', '0'))),
             provider_limits={name[len('YIXU_BUDGET_'):].lower().replace('_', '-'): _int_env(name, 0) for name in os.environ if name.startswith('YIXU_BUDGET_')},
             provider_keys=_provider_keys(),
-            origins=tuple(x.strip() for x in os.environ.get('YIXU_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',') if x.strip()),
+            origins=tuple(x.strip() for x in os.environ.get('YIXU_ALLOWED_ORIGINS', ','.join(DEFAULT_ORIGINS)).split(',') if x.strip()),
             retention_days=_int_env('YIXU_RETENTION_DAYS', 30, maximum=3650),
             unattached_media_hours=_int_env('YIXU_UNATTACHED_MEDIA_HOURS', 24, minimum=1, maximum=24 * 365),
             media_quota_bytes=_int_env('YIXU_MEDIA_QUOTA_MB', 2048, maximum=10_000_000) * 1024 * 1024,

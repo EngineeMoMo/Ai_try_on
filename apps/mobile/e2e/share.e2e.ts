@@ -189,6 +189,57 @@ describe('搭配图：保存（浏览器不能把文件交给别的应用）', (
     // The look is still there: sharing takes nothing away.
     await page.locator('uni-button[aria-label="打开周五晚餐: 约会"]').waitFor()
   })
+
+  it('试衣间里开着保存过的搭配：没改动时文件名是它的名字；取下一件还没保存，就不叫这个名字了；穿回去又是', async () => {
+    const nameOfFile = async () => {
+      await openShare(page)
+      const [download] = await Promise.all([page.waitForEvent('download'), footer(page).first().click()])
+      const pieces = (await page.locator('img.look-image').getAttribute('alt'))!.replace('搭配图：', '').split('、')
+      await closeSheet(page)
+      return { name: download.suggestedFilename(), pieces }
+    }
+    await nav(page, '试衣间')
+    await page.locator('.stage-name', { hasText: '周五晚餐: 约会' }).waitFor()
+    expect(await nameOfFile()).toEqual({ name: '周五晚餐 约会.jpg', pieces: CLOTHES })
+    // One piece off: the stage still says which outfit is being changed, but the picture is of another look.
+    await page.locator('.rack-item', { hasText: CLOTHES[0]! }).click()
+    await page.waitForFunction((count) => document.querySelectorAll('.stage .piece').length === count, CLOTHES.length - 1)
+    expect(await page.locator('.stage-name').innerText()).toBe('周五晚餐: 约会')
+    expect(await nameOfFile()).toEqual({ name: `搭配-${await dayOf(page)}.jpg`, pieces: CLOTHES.slice(1) })
+    await page.locator('.rack-item', { hasText: CLOTHES[0]! }).click()
+    await page.waitForFunction((count) => document.querySelectorAll('.stage .piece').length === count, CLOTHES.length)
+    expect(await nameOfFile()).toEqual({ name: '周五晚餐 约会.jpg', pieces: CLOTHES })
+  })
+
+  it('图片还没画好就把窗口关了：画好以后不再给它地址；平常开关一次，地址也收回', async () => {
+    // The page counts the addresses of JPEG pictures that are out, and can be told to take its time with the next picture.
+    await page.evaluate(() => {
+      const out = new Set<string>(), make = URL.createObjectURL.bind(URL), giveBack = URL.revokeObjectURL.bind(URL), toBlob = HTMLCanvasElement.prototype.toBlob
+      const state = { slow: 0 }
+      URL.createObjectURL = (source: Blob | MediaSource) => { const url = make(source); if (source instanceof Blob && source.type === 'image/jpeg') out.add(url); return url }
+      URL.revokeObjectURL = (url: string) => { out.delete(url); giveBack(url) }
+      HTMLCanvasElement.prototype.toBlob = function (done: BlobCallback, ...rest: [string?, number?]) {
+        const wait = state.slow
+        toBlob.call(this, (blob) => { if (wait) setTimeout(() => done(blob), wait); else done(blob) }, ...rest)
+      }
+      Object.assign(window, { picturesOut: () => out.size, slowPictures: (ms: number) => { state.slow = ms } })
+    })
+    const out = () => page.evaluate(() => (window as unknown as { picturesOut: () => number }).picturesOut())
+    const slow = (ms: number) => page.evaluate((wait) => (window as unknown as { slowPictures: (ms: number) => void }).slowPictures(wait), ms)
+    expect(await out()).toBe(0)
+    await slow(900)
+    await tool(page).click()
+    await sheet(page, '分享搭配').waitFor()
+    expect(await page.locator('img.look-image').count()).toBe(0) // still being drawn
+    await closeSheet(page)
+    await page.waitForTimeout(1500) // by now the picture has arrived, with nobody left to show it
+    expect(await out()).toBe(0)
+    await slow(0)
+    await openShare(page)
+    expect(await out()).toBe(1)
+    await closeSheet(page)
+    expect(await out()).toBe(0)
+  })
 })
 
 describe('搭配图：分享（浏览器能把文件交给别的应用）', () => {

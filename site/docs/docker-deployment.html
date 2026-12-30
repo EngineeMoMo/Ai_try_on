@@ -168,7 +168,7 @@ YIXU_WEB_STAGE=web-prebuilt
 <li>在电脑上（不是容器里）运行：<pre><code class="language-bash">tailscale serve --bg --https=443 http://127.0.0.1:8000
 </code></pre>
 </li>
-<li>手机连上 Tailscale，打开 <code>tailscale serve status</code> 显示的地址，在“我的 → 试穿服务”里填同一个地址和访问口令。</li>
+<li>手机连上 Tailscale，打开 <code>tailscale serve status</code> 显示的地址，在“我的 → 试穿服务”里填同一个地址和访问口令。装了安卓安装包的手机直接在应用里填（<a href="deploy-local.html#四安卓安装包">本机部署的第四部分</a>）；镜像要是 2026-12-30 以后的版本。</li>
 <li><strong>只用 <code>serve</code>，不要用 <code>funnel</code></strong>（那会公开到公网）。使用 Tailscale 时<strong>不要</strong>设置 <code>YIXU_TRUST_PROXY</code>。</li>
 </ol>
 <p><strong>Caddy 方案</strong>（局域网自签证书或自己的域名，未实测）：</p>

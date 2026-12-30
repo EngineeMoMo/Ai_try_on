@@ -15,7 +15,7 @@ SOURCE_FILES = ('README.md', 'package.json', 'package-lock.json', '.gitignore', 
                 'apps/mobile/package.json', 'apps/mobile/index.html', 'apps/mobile/tsconfig.json', 'apps/mobile/vite.config.ts', 'apps/mobile/offlineFiles.ts',
                 'apps/mobile/vitest.config.mts', 'apps/mobile/vitest.e2e.config.mts',
                 'services/api/pyproject.toml', 'services/api/requirements.lock', 'services/api/requirements.docker.txt', 'services/api/README.md')
-SOURCE_DIRECTORIES = ('.github', 'docs', 'apps/mobile/src', 'apps/mobile/tests', 'apps/mobile/e2e', 'apps/mobile/public',
+SOURCE_DIRECTORIES = ('.github', 'docs', 'apps/mobile/src', 'apps/mobile/tests', 'apps/mobile/e2e', 'apps/mobile/public', 'apps/android-shell',
                       'services/api/app', 'services/api/tests', 'services/worker', 'services/local-models', 'deploy', 'tools')
 
 

@@ -56,12 +56,17 @@ echo   %YIXU_ACCESS_TOKEN_FILE%
 
 rem The model. Without it the server still starts, and the app says that photo try-on is not available.
 set "YIXU_LOCAL_MODEL_URL="
+set "MODEL_PORT_BUSY="
 if not exist "%MODEL_PY%" goto model_missing
 set "YIXU_LOCAL_MODEL_URL=%MODEL%"
 call :model_answers
 if not errorlevel 1 goto model_running
 "%API_PY%" tools\keep-running.py --held model-%YIXU_MODEL_PORT%
 if not errorlevel 1 goto model_restarting
+rem No window keeps a model, yet something has its port and does not answer as the model: a model whose window was
+rem ended without it, or another program. A second model would only be started again and again against that port.
+call :listening %YIXU_MODEL_PORT%
+if not errorlevel 1 goto model_port_busy
 echo 启动试穿模型。
 start "衣序 - 试穿模型" /min /d "%ROOT%" cmd /k ""%API_PY%" tools\keep-running.py --name model --one model-%YIXU_MODEL_PORT% --cwd "%MODEL_DIR%" -- "%MODEL_PY%" server.py"
 goto server
@@ -70,6 +75,11 @@ echo 试穿模型的窗口开着，它正在重新启动。
 goto server
 :model_running
 echo 试穿模型已经在运行。
+goto server
+:model_port_busy
+echo %YIXU_MODEL_PORT% 端口已经有程序占着，没有再启动一个试穿模型。衣序照常启动。
+echo 如果占着它的是上一次没关掉的试穿模型，等它加载好试穿就能用；如果是别的程序，办法在 docs\deploy-local.md 的“出问题时”。
+set "MODEL_PORT_BUSY=1"
 goto server
 :model_missing
 echo 这台电脑上没有装试穿模型，只启动衣序，试穿会写着不可用。
@@ -102,6 +112,8 @@ goto wait_server_again
 
 :wait_model
 if not defined YIXU_LOCAL_MODEL_URL goto ready
+rem Whatever has the model's port was not started here: there is no window to look into, and nothing to wait for.
+if defined MODEL_PORT_BUSY goto ready
 call :model_ready
 if not errorlevel 1 goto ready
 echo 等试穿模型加载好，一般十秒左右。

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The ground of the page and the red of the logo: the same values as in the web app (theme-color in index.html, icon.svg). -->
+    <color name="page">#FFFFFF</color>
+    <color name="brand">#D9291C</color>
+</resources>

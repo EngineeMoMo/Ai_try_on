@@ -90,6 +90,15 @@ describe('主流程：导入 → 编辑 → 搭配 → 计划 → 穿着 → 统
     await page.getByText('白衬衫').first().waitFor()
   })
 
+  it('选了一张读不出来的图片：用中文说明白，什么也不加', async () => {
+    await page.locator('uni-button[aria-label="添加衣服"]').click()
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.pop-item', { hasText: '从相册选' }).click()])
+    await chooser.setFiles([{ name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('this is not a picture') }])
+    await toast('这张图片读取不了，请换一张') // A message of one sentence is shown without its full stop.
+    expect(await cards().count()).toBe(3)
+    expect(await sheet(page, '编辑衣服').count()).toBe(0)
+  })
+
   it('选两件存为搭配，并安排到今天', async () => {
     await page.locator('.finder uni-button', { hasText: '选择' }).click()
     await cards().nth(0).locator('.card-open').click()

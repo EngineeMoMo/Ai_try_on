@@ -82,7 +82,7 @@ watch(selectedResult, async value => {
   resultVideo.value = ''
   if (value?.mime.startsWith('video/')) {
     try { const url = await mediaUrl(value); if (resultId.value === value.id) resultVideo.value = url }
-    catch { error.value = '保存的视频读取不了。' }
+    catch { if (resultId.value === value.id) error.value = '保存的视频读取不了。' } // One that was deleted while it was read is not on show any more.
   }
 })
 

@@ -1,4 +1,5 @@
 import { computed, reactive, toRaw } from 'vue'
+import { nameFromFile } from '../domain/garmentName'
 import { defaultState, garmentSchema, outfitSchema, planSchema, type CutoutRecord, type Garment, type MediaAsset, type Outfit, type Settings, type WardrobeState } from '../domain/schema'
 import { checked, createRepository, platformStorage } from '../repositories/state'
 import { demoState } from '../domain/demo'
@@ -137,7 +138,7 @@ export const wardrobe = {
     requireReal()
     const now = new Date().toISOString()
     const result = assets.map((asset) => garmentSchema.parse({
-      id: makeId('garment'), name: asset.name.replace(/\.[^.]+$/, '').slice(0, 80) || '新衣服',
+      id: makeId('garment'), name: nameFromFile(asset.name),
       category: 'tops', mediaId: asset.id, color: '白色', colorHex: '#F4F4F0', seasons: [conditions(ui.data.settings).season], occasions: [],
       availability: 'ready', collection, shoppingStatus: collection === 'owned' ? 'purchased' : 'considering', brand: '', size: '',
       tags: [], price: null, location: '', note: '', productUrl: '', favorite: false, createdAt: now, updatedAt: now,

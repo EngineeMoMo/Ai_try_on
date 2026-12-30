@@ -2,12 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { wardrobe } from '../../stores/wardrobe'
 import { adding } from '../../stores/adding'
-import { request, setToken, hasToken, validBaseUrl, MODE_LABELS, type Provider } from '../../platform/api'
+import { ApiError, request, setToken, hasToken, validBaseUrl, MODE_LABELS, type Provider } from '../../platform/api'
 import { BackupCanceled, exportBackup, selectBackup, stageRestore, type BackupProgress } from '../../platform/backup'
 import { confirmAction, messageOf, notify } from '../../platform/utils'
 import { chooseImages, isApp, storageEstimate } from '../../platform/media'
 import { pwa, promptInstall, requestPersistence } from '../../platform/pwa'
 import { downloadText } from '../../platform/files'
+import { OLD_SERVER, inShell, refusedByServer } from '../../platform/shell'
 import { holdBack } from '../../platform/back'
 import { garmentsToCsv } from '../../domain/csv'
 import { conditions } from '../../domain/conditions'
@@ -29,7 +30,7 @@ interface Page { id: string, name: string, icon: IconName, value?: string, title
 const service = computed(() => wardrobe.ui.data.settings.serverUrl ? (hasToken() ? '已连接' : '缺访问口令') : '未连接')
 const groups = computed<Page[][]>(() => [
   [{ id: 'service', name: '试穿服务', icon: 'server', value: service.value }, ...(account.config?.accounts ? [{ id: 'account', name: '账号与云存储', icon: 'cloud' as const, value: account.session?.username ?? '未登录' }] : []), { id: 'people', name: '本人照片', icon: 'camera', value: wardrobe.ui.data.people.length ? `${wardrobe.ui.data.people.length} 份` : '' }],
-  [{ id: 'backup', name: '备份与导出', icon: 'download' }, { id: 'storage', name: '存储空间', icon: 'storage', value: usage.value && !wardrobe.ui.demo ? formatBytes(usage.value.usage) : '' }, ...(isApp() ? [] : [{ id: 'install', name: '添加到主屏幕', icon: 'phone' as const, value: pwa.standalone || pwa.installed ? '已添加' : '' }])],
+  [{ id: 'backup', name: '备份与导出', icon: 'download' }, { id: 'storage', name: '存储空间', icon: 'storage', value: usage.value && !wardrobe.ui.demo ? formatBytes(usage.value.usage) : '' }, ...(isApp() || inShell() ? [] : [{ id: 'install', name: '添加到主屏幕', icon: 'phone' as const, value: pwa.standalone || pwa.installed ? '已添加' : '' }])],
   [{ id: 'about', name: '关于衣序', icon: 'info' }],
 ])
 const pages = computed(() => [{ id: 'me', name: '个人资料', icon: 'user' as IconName }, ...groups.value.flat()])
@@ -67,7 +68,9 @@ async function connect() {
     if (changed) resetAccount()
     wardrobe.settings({ serverUrl: base })
     if (token.value.trim()) setToken(token.value)
-    await request('/api/health', 'GET', undefined, true)
+    // In the Android app a server from before that app is there and still gives no answer: that gets its own sentence.
+    const asked = Date.now()
+    try { await request('/api/health', 'GET', undefined, true) } catch (e) { if (!(e instanceof ApiError) && await refusedByServer(base, Date.now() - asked)) throw new Error(OLD_SERVER, { cause: e }); throw e }
     const accounts = await loadConfig()
     if (accounts && !account.session) await restoreSession().catch(() => false)
     if (hasToken() && !account.session) {
@@ -81,7 +84,8 @@ async function connect() {
     connected.value = true; token.value = ''
   } catch (e) { connection.value = messageOf(e) } finally { busy.value = false }
 }
-function suggestedServer() { if (typeof location === 'undefined' || location.port === '5173') return ''; try { return validBaseUrl(location.origin) } catch { return '' } }
+/** The page of a browser came from the server it will use. That of the Android app came out of the app, and the address has to be typed. */
+function suggestedServer() { if (inShell() || typeof location === 'undefined' || location.port === '5173') return ''; try { return validBaseUrl(location.origin) } catch { return '' } }
 
 /* ---- 本人照片 ---- */
 async function addPerson() {
@@ -108,8 +112,8 @@ const cancelBackup = () => abort?.abort()
 async function backup() {
   try {
     wardrobe.assertReal(); busy.value = true
-    await exportBackup(wardrobe.snapshot(), password.value, backupHooks())
-    notify('备份已生成，请保存好密码'); password.value = ''
+    const where = await exportBackup(wardrobe.snapshot(), password.value, backupHooks())
+    notify(where ? `${where}，请保存好密码` : '备份已生成，请保存好密码'); password.value = ''
   } catch (e) { notify(e instanceof BackupCanceled ? e.message : messageOf(e)) } finally { busy.value = false; progress.value = null; abort = null }
 }
 async function restore() {
@@ -125,7 +129,7 @@ async function restore() {
     notify('衣橱已恢复'); password.value = ''
   } catch (e) { notify(e instanceof BackupCanceled ? e.message : messageOf(e)) } finally { busy.value = false; progress.value = null; abort = null }
 }
-function exportCsv() { try { wardrobe.assertReal(); downloadText(`衣序衣服清单-${dateKey()}.csv`, garmentsToCsv(wardrobe.snapshot())); notify('已导出表格') } catch (e) { notify(messageOf(e)) } }
+async function exportCsv() { try { wardrobe.assertReal(); notify(await downloadText(`衣序衣服清单-${dateKey()}.csv`, garmentsToCsv(wardrobe.snapshot())) || '已导出表格') } catch (e) { notify(messageOf(e)) } }
 function importCsv() { try { wardrobe.assertReal(); adding.sheet = 'table' } catch (e) { notify(messageOf(e)) } }
 
 /* ---- 存储空间 ---- */
@@ -187,7 +191,7 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
       </view>
 
       <view v-else-if="shown.id === 'backup'" class="form">
-        <text class="panel-copy">{{ isApp() ? 'App 里暂时不能备份，请在浏览器版里导出。' : '衣服和照片只存在这台设备上。清理浏览器数据会把它们删掉，记得定期备份。' }}</text>
+        <text class="panel-copy">{{ isApp() ? 'App 里暂时不能备份，请在浏览器版里导出。' : inShell() ? '衣服和照片只存在这台手机上。卸载衣序或清除它的数据会把它们删掉，记得定期备份。' : '衣服和照片只存在这台设备上。清理浏览器数据会把它们删掉，记得定期备份。' }}</text>
         <template v-if="!isApp()">
           <view class="field"><text class="field-label">备份密码</text><input v-model="password" class="field-input" password maxlength="128" placeholder="至少 10 个字符" aria-label="备份密码" /><text class="panel-note">备份里有私人照片，会用这个密码加密。密码忘了就打不开，也没有人能找回。</text></view>
           <view class="actions"><button class="primary" :disabled="busy || wardrobe.ui.demo" @click="backup">{{ busy ? '处理中' : '导出备份' }}</button><button class="secondary" :disabled="busy || wardrobe.ui.demo" @click="restore">从备份恢复</button></view>

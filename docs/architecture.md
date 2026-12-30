@@ -44,6 +44,19 @@
 
 三种试穿模式独立：`photo_tryon`、`video_tryon`、`image_to_video`。当前只有照片模型的本地HTTP及可选FASHN适配代码；没有模型服务/云密钥时全为不可用。本地模型服务的参考实现在 `services/local-models/fashn-vton/`（FASHN VTON v1.5，已在开发机上评估并通过真实 API + worker 的端到端任务，见 [调研文档](tryon-options.md)）。
 
+## 安卓安装包（网页外壳）
+
+`apps/android-shell` 把构建好的网页版装进一个安卓应用，`tools/android/build-apk.py` 打包。应用只有一个窗口，里面是手机的系统网页组件，页面从安装包里读。四个 Java 文件：
+
+- `MainActivity`：窗口和网页组件的设置；选照片和拍照交给系统的应用；返回键、深色、全屏、通向外面的链接；页面的进程被系统收走以后重新打开。
+- `Assets`：把安装包里的文件当成 `https://appassets.androidplatform.net` 下的网页交给页面，并带上安全规则（CSP）。别的来源的页面不在这个窗口里显示。
+- `Bridge`：页面里的 `YixuShell` 对象。页面把要保存或分享的文件一段一段交过来，由它存进相册或下载，或者打开分享面板；复制文字也走这里。只有六个方法：`begin`、`write`、`save`、`share`、`drop`、`copy`。
+- `Files`：只在交给相机和分享的那一次，把应用缓存里的一个文件借给别的应用读写。
+
+网页这一头，`platform/shell.ts` 判断是不是在这层壳里（有没有 `YixuShell`），并包住上面那几个方法。在壳里的差别都从这一个文件走：`platform/files.ts` 的保存、`platform/lookPicture.ts` 的分享、`platform/clipboard.ts` 的复制；`platform/pwa.ts` 在壳里什么都不做（不用离线缓存，不用添加到主屏幕）；“我的”里不预填服务地址。其余代码不知道自己在哪里运行。
+
+页面和服务不是同一个来源，所以服务的 `DEFAULT_ORIGINS`（`services/api/app/config.py`）里有这层壳的来源。页面的安全规则和服务发给浏览器的一样，只是可以连任何 HTTPS 地址；`services/api/tests/test_android_shell.py` 核对这两份规则、应用的权限清单和两头的方法名。装在模拟器里的测试是 `apps/mobile/e2e/android-shell.e2e.ts` 和 `android-server.e2e.ts`，不在日常的测试里，做法见 [安卓构建](android-build.md#在电脑上试装)。
+
 ## 后端
 `services/api/app` 使用FastAPI/Pydantic2和Python标准库sqlite3，WAL、外键与事务。家庭规模采用显式SQLite schema version，而非引入额外ORM/迁移框架；当前schema v10，拒绝修改较新数据库。
 
@@ -83,4 +96,4 @@
 - 衣服的类别仍要手动选；抠图在浏览器里自动完成，不用模型；视频AI未接。
 - 服务端已结束任务及素材按保留期自动过期（默认30天），并有存储额度、限速、错误口令锁定和访问审计，见 [部署指南](deployment.md)；本机照片需手动在“我的 → 存储空间”里清理。
 - 不依赖Redis/Kubernetes；SQLite足够首版，但长远公开多用户应重新设计部署与配额。
-- 原生文件/安全存储/备份、安卓签名安装、鸿蒙与iOS需要分别验收，不能由H5通过推断。
+- 原生文件/安全存储/备份、安卓签名安装、鸿蒙与iOS需要分别验收，不能由H5通过推断。安卓的网页外壳安装包（见上面“安卓安装包”一节）只在模拟器里验收过。

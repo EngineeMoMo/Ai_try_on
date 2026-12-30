@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The drawing of the logo: the path of apps/mobile/src/static/brand/icon.svg, and a test keeps the two the same. A launcher shows the
+  middle 72 of these 108 units and may cut a circle out of that, so the drawing has the size it has in the web app's icon for such
+  launchers (scale .31 of 512 there, 0.31 × 72 / 512 here).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="54" android:translateY="54" android:scaleX="0.0436" android:scaleY="0.0436">
+        <group android:translateX="-505" android:translateY="-449">
+            <path android:fillColor="#FFFFFF" android:pathData="M316 62V44A116 116 0 0 1 548 44V210H452V44A20 20 0 0 0 412 44V62ZM52 194H948V328H52ZM438 306H590Q470 560 92 724L30 604Q322 490 438 306ZM248 520L384 440V796L618 720L656 838L248 970ZM444 306H594Q664 640 992 804L916 926Q520 730 444 306ZM848 346L940 440L704 648L622 552Z" />
+        </group>
+    </group>
+</vector>

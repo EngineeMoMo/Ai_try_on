@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoState } from '../src/domain/demo'
 import { defaultState, type Garment, type WardrobeState } from '../src/domain/schema'
-import { accessoryKind, cycle, lookFromIds, lookGarments, lookIds, pickable, randomLook, reviewLook, slotOf, takeOff, wear, type Look } from '../src/domain/studio'
+import { accessoryKind, cycle, lookFromIds, lookGarments, lookIds, pickable, randomLook, reviewLook, sameGarments, slotOf, takeOff, wear, type Look } from '../src/domain/studio'
 import { wardrobe } from '../src/stores/wardrobe'
 import { openInStudio, resetStudio, studio } from '../src/stores/studio'
 import { dateKey } from '../src/domain/outfits'
@@ -158,5 +160,32 @@ describe('保存与编辑搭配（store）', () => {
     expect(Object.values(studio.look)).toContain('demo-garment-2')
     resetStudio()
     expect(studio.look).toEqual({}); expect(studio.outfitId).toBe('')
+  })
+  it('人台上是不是保存的那一套：件数和每一件都一样才算，顺序无所谓', () => {
+    const outfit = wardrobe.createOutfit(['demo-garment-7', 'demo-garment-0', 'demo-garment-3'], '通勤')
+    openInStudio(outfit.garmentIds, outfit)
+    expect(lookIds(studio.look)).toEqual(['demo-garment-0', 'demo-garment-3', 'demo-garment-7']) // from the top down, not as saved
+    expect(sameGarments(studio.look, outfit.garmentIds)).toBe(true)
+    const s = wardrobe.ui.data
+    // One piece changed for another, one taken off, one put on: each time it is another look.
+    expect(sameGarments(wear(studio.look, g(s, 'demo-garment-1')), outfit.garmentIds)).toBe(false)
+    expect(sameGarments(takeOff(studio.look, 'shoes'), outfit.garmentIds)).toBe(false)
+    expect(sameGarments(wear(studio.look, g(s, 'demo-garment-6')), outfit.garmentIds)).toBe(false)
+    // Changed and changed back: the saved outfit again.
+    expect(sameGarments(wear(wear(studio.look, g(s, 'demo-garment-1')), g(s, 'demo-garment-0')), outfit.garmentIds)).toBe(true)
+    expect(sameGarments({}, [])).toBe(true)
+    expect(sameGarments({}, outfit.garmentIds)).toBe(false)
+    // A saved outfit with two pieces for one place cannot stand on the stage whole: what the stage shows is not it.
+    expect(sameGarments(lookFromIds(['demo-garment-0', 'demo-garment-1'], s.garments), ['demo-garment-0', 'demo-garment-1'])).toBe(false)
+  })
+  it('分享时只有没改动的保存过的搭配带着名字；改了还没保存的，和没保存过的一样没有名字', () => {
+    const page = readFileSync(fileURLToPath(new URL('../src/pages/studio/StudioPage.vue', import.meta.url)), 'utf8')
+    expect(page).toContain('const unchanged = computed(() => (editing.value && sameGarments(studio.look, editing.value.garmentIds) ? editing.value : undefined))')
+    expect(page).toContain('<ShareLookSheet v-if="shareOpen" :garment-ids="worn" :name="unchanged?.name" @close="shareOpen = false" />')
+    expect(page).not.toContain(':name="editing?.name"')
+    // The sheet itself: a picture that arrives after the sheet was closed gets no address, and says nothing.
+    const sheet = readFileSync(fileURLToPath(new URL('../src/components/ShareLookSheet.vue', import.meta.url)), 'utf8')
+    expect(sheet).toContain("const made = await drawLook(pieces)\n    if (!open) return\n    picture.value = made; shown.value = URL.createObjectURL(made)")
+    expect(sheet).toContain('onBeforeUnmount(() => { open = false; if (shown.value) URL.revokeObjectURL(shown.value) })')
   })
 })

@@ -24,6 +24,8 @@ const picture = ref<Blob | null>(null), shown = ref(''), failed = ref(''), busy 
 const shareable = canSharePicture(), saves = !shareable || !pwa.ios
 const fileName = () => pictureFileName(props.name, today.value)
 
+/** Drawing the picture takes a moment, and the sheet can be closed in it. A picture that arrives after that is not given an address: nobody would give it back. */
+let open = true
 onMounted(async () => {
   try {
     const pieces: LookPiece[] = garments.value.map((garment) => {
@@ -32,14 +34,16 @@ onMounted(async () => {
       return { category: garment.category, name: garment.name, picture: found, photo: !cut && found?.storage !== 'bundled' }
     })
     const made = await drawLook(pieces)
+    if (!open) return
     picture.value = made; shown.value = URL.createObjectURL(made)
-  } catch (e) { failed.value = messageOf(e) }
+  } catch (e) { if (open) failed.value = messageOf(e) }
 })
-onBeforeUnmount(() => { if (shown.value) URL.revokeObjectURL(shown.value) })
+onBeforeUnmount(() => { open = false; if (shown.value) URL.revokeObjectURL(shown.value) })
 
-function save() {
-  if (!picture.value) return
-  try { savePicture(picture.value, fileName()); notify('已保存图片') } catch (e) { notify(messageOf(e)) }
+async function save() {
+  if (!picture.value || busy.value) return
+  busy.value = true
+  try { notify(await savePicture(picture.value, fileName()) || '已保存图片') } catch (e) { notify(messageOf(e)) } finally { busy.value = false }
 }
 async function share() {
   if (!picture.value || busy.value) return
@@ -55,7 +59,7 @@ async function share() {
     </view>
     <text v-if="!saves" class="look-note">要存到相册，在分享里选“存储图像”</text>
     <template #footer>
-      <button v-if="saves" :class="shareable ? 'secondary' : 'primary'" :disabled="!picture" @click="save">保存图片</button>
+      <button v-if="saves" :class="shareable ? 'secondary' : 'primary'" :disabled="!picture || busy" @click="save">保存图片</button>
       <button v-if="shareable" class="primary" :disabled="!picture || busy" @click="share">分享</button>
     </template>
   </ModalSheet>

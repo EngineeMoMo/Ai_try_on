@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { account } from '../platform/account'
 import { acknowledgeRecoveryCode, changeStoragePassword, lockVault, setupVault, stopSync, syncNow, unlockWithPassword, unlockWithRecovery, vault, type SyncStatus } from '../platform/vaultSync'
+import { copyText } from '../platform/clipboard'
+import { downloadBlob } from '../platform/files'
 import { confirmAction, messageOf, notify } from '../platform/utils'
 import ConflictSheet from './ConflictSheet.vue'
 import ModalSheet from './ModalSheet.vue'
@@ -34,10 +36,12 @@ async function stop(deleteCloud: boolean) {
     : await confirmAction('停止这台设备的同步', '会先把照片都下载到这台设备，再停止同步。云端的数据还在。', '停止同步')
   if (ok) await run(async () => { await stopSync(deleteCloud); notify(vault.message) })
 }
-async function copyCode() { try { await navigator.clipboard.writeText(vault.recoveryCode); notify('已复制') } catch { notify('复制失败，请手动选中抄写') } }
-function downloadCode() {
-  const url = URL.createObjectURL(new Blob([`衣序云存储恢复码\n${vault.recoveryCode}\n\n忘记存储密码时，用它可以解锁云端的数据。请离线保管，不要和备份文件放在一起。\n`], { type: 'text/plain;charset=utf-8' }))
-  const link = document.createElement('a'); link.href = url; link.download = '衣序恢复码.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000)
+async function copyCode() { try { await copyText(vault.recoveryCode); notify('已复制') } catch { notify('复制失败，请手动选中抄写') } }
+async function downloadCode() {
+  try {
+    const where = await downloadBlob('衣序恢复码.txt', new Blob([`衣序云存储恢复码\n${vault.recoveryCode}\n\n忘记存储密码时，用它可以解锁云端的数据。请离线保管，不要和备份文件放在一起。\n`], { type: 'text/plain;charset=utf-8' }))
+    if (where) notify(where)
+  } catch (e) { notify(messageOf(e)) }
 }
 const done = () => { acknowledgeRecoveryCode(); saved.value = false }
 </script>

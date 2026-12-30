@@ -49,8 +49,10 @@ def program_path(first: str) -> str:
 def hold(key: str, folder: Path | None = None) -> BinaryIO | None:
     """Takes the lock called `key`: gives back the open file that holds it, or None when another keeper has it. The system lets go
     of the lock when the process ends, however it ends, so nothing is left to tidy up after a crash. The program that is kept
-    running does not get the lock: Python does not hand open files on to the programs it starts. Raises OSError when the lock
-    file cannot be made at all."""
+    running does not get the lock: Python does not hand open files on to the programs it starts. So the lock says that a keeper is
+    watching, not that the program is alive. That is meant: a program that hangs on after its keeper was ended must not stop a
+    new start with words about a window that is not there. Such a program is found by its port instead, which start-local.bat
+    asks about before it starts anything. Raises OSError when the lock file cannot be made at all."""
     handle = open((folder or Path(tempfile.gettempdir())) / f'yixu-keep-running-{key}.lock', 'a+b')
     try:
         if os.name == 'nt':

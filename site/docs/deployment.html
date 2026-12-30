@@ -41,7 +41,7 @@
 <li>手机上的 <code>localhost</code> 是手机自己，不是你的电脑。</li>
 <li>PWA 安装、Service Worker 和相机权限都要求安全上下文。</li>
 </ul>
-<p>应用与 API 由同一个服务提供，手机只访问<strong>一个 HTTPS 地址</strong>，不存在跨域配置。</p>
+<p>应用与 API 由同一个服务提供，手机只访问<strong>一个 HTTPS 地址</strong>，不存在跨域配置。唯一的例外是安卓安装包：它里面的页面有自己的来源，服务默认已经允许，见 <a href="android-build.html#服务端要认识这个应用">安卓构建</a>。</p>
 <pre><code>手机浏览器 / 已安装的 PWA
         │  HTTPS（受信任证书）
         ▼
@@ -104,6 +104,7 @@ Tailscale Serve 或 Caddy         ← 只在你的电脑上终止 TLS
 </blockquote>
 <p><strong>不要</strong>直接把 8000 端口做路由器端口转发，那样没有 TLS。</p>
 <h2 id="4-手机首次使用">4. 手机首次使用</h2>
+<p>安卓手机装了安装包的，从第 2 步开始，在应用里做；第 4、5 步不用做。安装包只认手机系统本来就信任的证书：Tailscale 的可以，<code>tls internal</code> 那种要手动装到手机上的不行。见 <a href="deploy-local.html#四安卓安装包">本机部署的第四部分</a>。</p>
 <ol>
 <li>手机浏览器打开 HTTPS 地址。</li>
 <li>进入“我的 → 试穿服务”，服务地址填<strong>同一个 HTTPS 地址</strong>（不带路径）。</li>

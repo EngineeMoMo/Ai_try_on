@@ -307,7 +307,7 @@ sudo tailscale serve --bg --https=443 http://127.0.0.1:8000
 sudo tailscale serve status
 ```
 
-手机上接着照 [部署步骤的第 4 节](deploy-steps.md#4-手机上第一次使用) 做。要填的访问口令在服务器上，这条命令会把它显示在你自己的屏幕上：
+手机上接着照 [部署步骤的第 4 节](deploy-steps.md#4-手机上第一次使用) 做。安卓手机装了安装包的（[本机部署的第四部分](deploy-local.md#四安卓安装包)），在应用的“试穿服务”里填下面这个地址；服务器上的镜像要是 2026-12-30 以后的版本，旧版本上应用会写“这个服务的版本还不支持安卓应用”。要填的访问口令在服务器上，这条命令会把它显示在你自己的屏幕上：
 
 ```bash
 cat ~/yixu/secrets/access-token.txt

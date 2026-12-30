@@ -3,7 +3,9 @@ import { pbkdf2Async } from '@noble/hashes/pbkdf2'
 import { sha256 } from '@noble/hashes/sha256'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils'
 import { z } from 'zod'
+import { dateKey } from '../domain/outfits'
 import { stateSchema, validateRelations, type MediaAsset, type WardrobeState } from '../domain/schema'
+import { downloadBlob } from './files'
 import { readBlob, saveBlob, removeMedia, isApp, browserChoose } from './media'
 import { makeId } from './utils'
 
@@ -228,11 +230,11 @@ export async function buildBackup(state: WardrobeState, password: string, hooks:
   return new Blob(pieces as BlobPart[], { type: 'application/octet-stream' })
 }
 
-export async function exportBackup(state: WardrobeState, password: string, hooks: BackupHooks = {}): Promise<void> {
+/** Makes the backup and hands it to the person. Says where the file is when the screen does not show that (see downloadBlob). */
+export async function exportBackup(state: WardrobeState, password: string, hooks: BackupHooks = {}): Promise<string> {
   if (isApp()) throw new Error('App 里还不能导出备份，请不要把唯一的一份数据放在 App 里。App 和浏览器的数据是分开的。')
-  const file = await buildBackup(state, password, hooks)
-  const url = URL.createObjectURL(file), link = document.createElement('a')
-  link.href = url; link.download = `衣序备份-${new Date().toISOString().slice(0, 10)}.yixu`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000)
+  // The day as the person's calendar has it, like every other file the app names by its day.
+  return downloadBlob(`衣序备份-${dateKey()}.yixu`, await buildBackup(state, password, hooks))
 }
 
 export async function selectBackup(): Promise<File | null> {

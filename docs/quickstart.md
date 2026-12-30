@@ -1,6 +1,6 @@
 # 快速开始（Windows）
 
-本项目当前是可运行的前端与私有任务后端，不是已完成的安卓APK或已部署AI模型。具体状态见 [验收记录](verification.md)。
+本项目当前是可运行的前端与私有任务后端，不含已部署的AI模型。安卓上有一个把网页版装进壳里的安装包，在电脑上的模拟器里试过，没有在真机上验收，见 [安卓构建](android-build.md)。具体状态见 [验收记录](verification.md)。
 
 ## 1. 查看衣橱界面
 先确认 Node.js 版本至少 22.12（推荐 Node 24 LTS）并使用 npm 10.x；本轮实际验证为 Node 24.22.3 + npm 10.8.3。使用锁文件安装，勿用 `npm audit fix --force` 把 uni-app 回退到其他发布线；npm 11 的工作区覆盖识别异常见 [修复记录](reviews/2026-11-23/FIXES.md)。
@@ -77,7 +77,7 @@ API和worker必须使用同一个数据目录。默认 `services/api/.data`；�
 npm run build:app
 ```
 
-上面只编译App资源。APK工具链、真实AppID、签名和真机验证详见 [安卓打包](android-build.md)。
+上面只编译App资源，编出来的不是安装包。能装到手机上的安卓安装包是另一条路，用 `python tools/android/build-apk.py` 打，见 [安卓构建](android-build.md)。
 
 ## 6. 测试
 

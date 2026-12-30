@@ -162,7 +162,7 @@ docker compose -f deploy/docker/compose.yml exec api id
    ```bash
    tailscale serve --bg --https=443 http://127.0.0.1:8000
    ```
-3. 手机连上 Tailscale，打开 `tailscale serve status` 显示的地址，在“我的 → 试穿服务”里填同一个地址和访问口令。
+3. 手机连上 Tailscale，打开 `tailscale serve status` 显示的地址，在“我的 → 试穿服务”里填同一个地址和访问口令。装了安卓安装包的手机直接在应用里填（[本机部署的第四部分](deploy-local.md#四安卓安装包)）；镜像要是 2026-12-30 以后的版本。
 4. **只用 `serve`，不要用 `funnel`**（那会公开到公网）。使用 Tailscale 时**不要**设置 `YIXU_TRUST_PROXY`。
 
 **Caddy 方案**（局域网自签证书或自己的域名，未实测）：

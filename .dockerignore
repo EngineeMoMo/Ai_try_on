@@ -21,8 +21,13 @@ apps/mobile/dist/build/app
 apps/mobile/dist/build/.nvue
 apps/mobile/e2e
 apps/mobile/tests
+apps/android-shell
+.cache
+.data
 *.db
 *.db-shm
 *.db-wal
 *.keystore
 *.jks
+**/*.keystore
+**/*.jks

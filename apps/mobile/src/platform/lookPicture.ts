@@ -3,6 +3,7 @@ import { PICTURE, fitInside, placePieces, type Rect } from '../domain/lookPictur
 import { PALETTE } from '../styles/palette'
 import { downloadBlob } from './files'
 import { isApp, readBlob } from './media'
+import { inShell, shareInShell } from './shell'
 
 /** One piece of an outfit: its picture, and whether that is a photo with its backdrop. Such a photo is laid on the board so that a white backdrop disappears. */
 export interface LookPiece { category: Category, name: string, picture?: MediaAsset, photo: boolean }
@@ -49,15 +50,20 @@ export async function drawLook(pieces: LookPiece[]): Promise<Blob> {
 
 /**
  * Whether this browser hands a picture to other apps through the system's own sheet. It does so only on a page that came over HTTPS,
- * and not every browser can.
+ * and not every browser can. The Android app always can.
  */
 export function canSharePicture(): boolean {
+  if (inShell()) return true
   if (isApp() || typeof navigator === 'undefined' || typeof File === 'undefined' || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false
   try { return navigator.canShare({ files: [new File([new Uint8Array(1)], 'look.jpg', { type: 'image/jpeg' })] }) } catch { return false }
 }
 
-/** Opens the system's sheet with the picture. False when it was closed without a choice. Call it straight from the tap: a browser opens the sheet for nothing else. */
+/**
+ * Opens the system's sheet with the picture. False when it was closed without a choice. Call it straight from the tap: a browser opens
+ * the sheet for nothing else. The Android app is not told what was done in the sheet, so it always says false there.
+ */
 export async function sharePicture(picture: Blob, fileName: string, title: string): Promise<boolean> {
+  if (inShell()) { await shareInShell(fileName, picture, title); return false }
   try { await navigator.share({ files: [new File([picture], fileName, { type: picture.type })], title }); return true }
   catch (error) {
     if ((error as { name?: string } | null)?.name === 'AbortError') return false
@@ -65,5 +71,5 @@ export async function sharePicture(picture: Blob, fileName: string, title: strin
   }
 }
 
-/** Into the downloads of the browser. */
-export function savePicture(picture: Blob, fileName: string): void { downloadBlob(fileName, picture) }
+/** Into the downloads of the browser; in the Android app among the phone's photos. Says where it is when the screen does not show that (see downloadBlob). */
+export function savePicture(picture: Blob, fileName: string): Promise<string> { return downloadBlob(fileName, picture) }

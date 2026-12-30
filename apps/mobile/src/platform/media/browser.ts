@@ -7,6 +7,27 @@ import { MAX_IMAGE, MAX_VIDEO, storageEstimate, type MediaPlatform } from './pla
  * brought to size on a canvas. Small copies for lists lie in a store of their own.
  */
 const urls = new Map<string, string>()
+/**
+ * Work that is under way for one photo: reading it to show it, or making its small copy. Whoever asks for the same photo meanwhile gets
+ * the same answer, so one photo has one address. `gone` is set when the photo is taken away before the work is done. What the work then
+ * finds is kept nowhere: nobody would ever give such an address back, and a small copy would outlive its photo.
+ */
+interface Coming { answer: Promise<string>, gone: boolean }
+const GONE = '这张照片已经删除。'
+function shared(running: Map<string, Coming>, id: string, work: (job: Coming) => Promise<string>): Promise<string> {
+  const known = running.get(id)
+  if (known) return known.answer
+  const job: Coming = { answer: Promise.resolve(''), gone: false }
+  // Only its own entry is cleared: after the photo was taken away, the entry may belong to work for a photo that came back under the same name.
+  job.answer = work(job).finally(() => { if (running.get(id) === job) running.delete(id) })
+  running.set(id, job)
+  return job.answer
+}
+function giveUp(running: Map<string, Coming>, id: string): void {
+  const job = running.get(id)
+  if (job) { job.gone = true; running.delete(id) }
+}
+const urlsOnTheWay = new Map<string, Coming>()
 const CLEANUP_PROTECTION_MS = 10 * 60 * 1000
 const cleanupProtected = new Map<string, number>()
 let database: Promise<IDBDatabase> | undefined
@@ -119,9 +140,13 @@ export async function mediaUrl(asset: MediaAsset): Promise<string> {
   if (asset.storage === 'bundled' || asset.storage === 'app-file') return asset.path
   const cached = urls.get(asset.id)
   if (cached) return cached
-  const url = URL.createObjectURL(await readBlob(asset))
-  urls.set(asset.id, url)
-  return url
+  return shared(urlsOnTheWay, asset.id, async (job) => {
+    const blob = await readBlob(asset)
+    if (job.gone) throw new Error(GONE)
+    const url = URL.createObjectURL(blob)
+    urls.set(asset.id, url)
+    return url
+  })
 }
 /*
  * Small copies for lists. A photo is kept up to 1800 dots long so that it can be looked at closely and sent to the try-on model; a card in
@@ -139,7 +164,7 @@ export function smallSize(width: number, height: number, most = SMALL_SIDE): { w
 /** A photo has no see-through parts and is smallest as JPEG; a cut-out keeps them, as WebP (a browser that cannot write WebP gives PNG instead). */
 export const smallFormat = (mime: string): string => (mime === 'image/jpeg' ? 'image/jpeg' : 'image/webp')
 
-const smallUrls = new Map<string, string>(), smallOnTheWay = new Map<string, Promise<string>>()
+const smallUrls = new Map<string, string>(), smallOnTheWay = new Map<string, Coming>()
 let smallDatabase: Promise<IDBDatabase> | undefined
 function smallStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   smallDatabase ??= new Promise((resolve, reject) => {
@@ -176,17 +201,23 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
   busy++
   try { return await work() } finally { busy--; waiting.shift()?.() }
 }
-async function small(asset: MediaAsset): Promise<string> {
+async function small(asset: MediaAsset, job: Coming): Promise<string> {
+  // It may have waited for its turn: a photo that went meanwhile is not read at all.
+  if (job.gone) throw new Error(GONE)
   let copy: Blob | null | undefined
   try {
     copy = await smallStore<Blob | undefined>('readonly', (store) => store.get(asset.id))
     if (!copy) {
       copy = await makeSmall(await readBlob(asset))
-      // One that cannot be kept (no room, a private window) is simply made again next time.
-      if (copy) { const made = copy; void smallStore('readwrite', (store) => store.put(made, asset.id)).catch(() => undefined) }
+      // One that cannot be kept (no room, a private window) is simply made again next time. One whose photo went meanwhile is not kept.
+      if (copy && !job.gone) { const made = copy; void smallStore('readwrite', (store) => store.put(made, asset.id)).catch(() => undefined) }
     }
   } catch { copy = null } // Whatever goes wrong with the small copy, the photo itself is still there to show.
-  const url = copy ? URL.createObjectURL(copy) : await mediaUrl(asset)
+  if (job.gone) throw new Error(GONE)
+  if (copy) { const url = URL.createObjectURL(copy); smallUrls.set(asset.id, url); return url }
+  // No small copy: the photo itself is shown. Its address belongs to mediaUrl and is given back when the photo is taken away.
+  const url = await mediaUrl(asset)
+  if (job.gone) throw new Error(GONE)
   smallUrls.set(asset.id, url)
   return url
 }
@@ -195,11 +226,10 @@ export async function smallUrl(asset: MediaAsset): Promise<string> {
   if (asset.storage !== 'indexeddb' || !asset.mime.startsWith('image/') || typeof indexedDB === 'undefined') return mediaUrl(asset)
   const ready = smallUrls.get(asset.id)
   if (ready) return ready
-  let coming = smallOnTheWay.get(asset.id)
-  if (!coming) { coming = inTurn(() => small(asset)).finally(() => smallOnTheWay.delete(asset.id)); smallOnTheWay.set(asset.id, coming) }
-  return coming
+  return shared(smallOnTheWay, asset.id, (job) => inTurn(() => small(asset, job)))
 }
 async function dropSmall(id: string): Promise<void> {
+  giveUp(smallOnTheWay, id)
   const url = smallUrls.get(id)
   if (url) { smallUrls.delete(id); if (url !== urls.get(id)) URL.revokeObjectURL(url) }
   if (typeof indexedDB === 'undefined') return
@@ -214,6 +244,7 @@ export async function dropSmallExcept(keep: Set<string>): Promise<void> {
   } catch { /* Nothing was kept, or it cannot be read: nothing to tidy. */ }
 }
 export async function removeMedia(asset: MediaAsset): Promise<void> {
+  giveUp(urlsOnTheWay, asset.id)
   const url = urls.get(asset.id)
   if (url) { URL.revokeObjectURL(url); urls.delete(asset.id) }
   await dropSmall(asset.id)
@@ -226,6 +257,7 @@ export async function listStoredIds(): Promise<string[]> {
   return keys.filter((key): key is string => typeof key === 'string')
 }
 export async function removeStoredBlob(id: string): Promise<void> {
+  giveUp(urlsOnTheWay, id)
   const url = urls.get(id)
   if (url) { URL.revokeObjectURL(url); urls.delete(id) }
   await dropSmall(id)
@@ -234,7 +266,8 @@ export async function removeStoredBlob(id: string): Promise<void> {
 async function normalizeImage(file: Blob, crop = false): Promise<Blob> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('请选 JPG、PNG 或 WebP 图片，暂不支持 HEIC。')
   if (file.size > MAX_IMAGE) throw new Error('单张照片不能超过 15MB。')
-  const image = await createImageBitmap(file)
+  // A file that is damaged, or that the gallery listed and can no longer hand over, is refused by the browser in its own language.
+  const image = await createImageBitmap(file).catch((error: unknown) => { throw new Error('这张图片读取不了，请换一张。', { cause: error }) })
   try {
     if (!image.width || !image.height || image.width * image.height > 36_000_000) throw new Error('照片不能超过 3600 万像素。')
     const size = crop ? Math.min(image.width, image.height) : undefined

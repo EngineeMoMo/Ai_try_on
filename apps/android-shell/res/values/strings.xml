@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">衣序</string>
+    <!-- Shown in place of the app when it cannot be shown at all. -->
+    <string name="old_web_view">手机里的系统网页组件太旧（版本 %1$d），衣序打不开。请更新系统，或者在应用商店里更新“Android System WebView”，再打开衣序。</string>
+    <string name="no_web_view">这台手机没有可用的系统网页组件，衣序打不开。</string>
+    <string name="broken">页面出了问题。请把衣序关掉，再打开一次。</string>
+    <string name="no_camera">没有找到相机应用</string>
+    <string name="no_picker">没有找到选文件的应用</string>
+    <string name="no_share">没有分享出去，请再试一次</string>
+</resources>
