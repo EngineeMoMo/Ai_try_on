@@ -247,13 +247,13 @@ YIXU_LOCAL_MODEL_HTTP_HOSTS=host.docker.internal
 <tr><td>2 方式一，加模型：一次真实试穿</td><td>跑过，23 秒出图</td></tr>
 <tr><td>2 方式二：构建镜像、启动、健康检查、口令校验、删掉容器再建后数据还在</td><td>跑过，用的是单独的项目名、临时数据卷和端口 8012</td></tr>
 <tr><td>2 方式二，加模型：容器连电脑上的模型，一次真实试穿</td><td>跑过，22 秒出图</td></tr>
-<tr><td>2 方式二的 2.4：更新基础镜像</td><td><strong>没有跑</strong>。只确认了这台电脑能连上 ghcr.io</td></tr>
+<tr><td>2 方式二的 2.4：更新基础镜像</td><td>2026-12-29 跑过：新的基础镜像一次下载成功，在它上面重新构建、启动检查过，见 <a href="verification.html">验收记录</a></td></tr>
 <tr><td>3 Tailscale</td><td><strong>没有跑</strong>，这台电脑没有装 Tailscale</td></tr>
 <tr><td>4 手机上使用、添加到主屏幕</td><td><strong>没有跑</strong>，需要真机</td></tr>
 <tr><td>6 开通 FASHN：密钥文件和额度生效，照片试穿变成可用，估价 1 credit，没有同意云处理的提交被拒绝，额度是 0 时不可用</td><td>2026-12-28 跑过，两种方式各一次，用的是<strong>假密钥</strong>，没有向 FASHN 发任何请求。密钥文件故意存成带 BOM 的格式，也能读对</td></tr>
 <tr><td>6.4 页面上选 FASHN 以后的样子</td><td>2026-12-28 在浏览器里看过，额度 5 和额度 0 各一次，用的是假密钥，页面没有向衣序以外的地址发请求。页面是把“试穿服务”预先设成 FASHN 打开的，<strong>没有用手在选择器里点选</strong></td></tr>
 <tr><td>6.5 真实的 FASHN 请求、扣费、对账</td><td><strong>没有跑</strong>，要真实的账号和付费</td></tr>
-<tr><td>更新到新版本、换口令</td><td>这次没有跑。Docker 的升级和回滚 2026-11-18 练习过，见 <a href="docker-deployment.html#升级">Docker 部署手册</a></td></tr>
+<tr><td>更新到新版本、换口令</td><td>这次没有跑。Docker 的升级和回滚 2026-11-18 练习过，见 <a href="docker-deployment.html#升级">Docker 部署手册</a>。换口令 2026-12-29 按方式二的写法跑过一次，用的是 GitHub 上打包的镜像：旧口令马上失效，新口令能用，数据还在；方式一的没有跑</td></tr>
 </tbody>
 </table></div>
 <p>没有跑过的几步，第一次做时请按第 5 节的验收清单逐项确认，哪一步不对，把提示的原文告诉我。口令不要发出来。</p>

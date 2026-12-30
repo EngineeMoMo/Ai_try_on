@@ -67,6 +67,7 @@
 <tr><td>对真实 S3 兼容服务（云厂商或 MinIO）读写</td><td>❌ <strong>未实测</strong>：拉不到 MinIO 镜像；只有 AWS 官方签名向量、botocore 交叉核对、和会校验签名的假服务测试</td></tr>
 <tr><td>构建里的 Node 阶段（在容器里构建网页应用）</td><td>✅ <strong>2026-12-28 已实测</strong>：这台机器连不上 Docker Hub，用的是 Docker 官方镜像放在 Amazon ECR Public 上的那一份（<code>public.ecr.aws/docker/library/node:22-slim</code> 和 <code>python:3.12-slim</code>）。从一份只有会提交的文件的干净副本构建成功，容器里构建出的首页和本机构建的逐字节相同</td></tr>
 <tr><td><strong>（2026-12-28）</strong> 从镜像仓库拉取来部署和更新：<code>YIXU_IMAGE</code> 指向仓库里的镜像，从镜像里取出 compose 文件，<code>pull</code> 加 <code>up -d --no-build</code> 更新后容器换成新镜像、数据还在</td><td>✅ 已实测（用本机临时搭的镜像仓库）。<strong>2026-12-29</strong> 仓库改成公开以后，GitHub 上的自动打包跑通了，镜像是公开的，不登录就能拉取；从 GitHub 拉下来的镜像在本机启动正常。用令牌登录（镜像是私有的时才要）<strong>没有实测</strong></td></tr>
+<tr><td><strong>（2026-12-29）</strong> GitHub 上打包的镜像（提交 <code>db528dc</code>）拉到本机运行：里面的程序、网页应用和配置文件与仓库逐个文件相同；api 与 worker healthy，非 root、只读、端口只在回环；浏览器端到端对着容器跑主流程 14 步 + 搭配 8 步 + 自动抠图 10 步；在浏览器里用口令连上服务；程序自己退出后容器自动重新启动；换口令后旧口令失效；从上一个版本（<code>31f2c46</code>）用 <code>pull</code> 加 <code>up -d --no-build</code> 更新，数据和口令还在，浏览器拿到新版本</td><td>✅ 已实测，浏览器测试 32 步全部通过（单独的项目名和临时数据卷，测完已删除；Docker Desktop，不是真的服务器）</td></tr>
 <tr><td>Tailscale Serve 给手机提供 HTTPS</td><td>❌ 未实测（没有安装 Tailscale）</td></tr>
 <tr><td>Caddy 覆盖文件</td><td>❌ 未实测（拉不到 <code>caddy</code> 镜像）；只校验了 compose 语法</td></tr>
 <tr><td>真机访问、PWA 安装</td><td>❌ 未实测</td></tr>
