@@ -7,6 +7,7 @@ import { accessoryKind, cycle, lookFromIds, lookGarments, lookIds, pickable, ran
 import { wardrobe } from '../src/stores/wardrobe'
 import { openInStudio, resetStudio, studio } from '../src/stores/studio'
 import { dateKey } from '../src/domain/outfits'
+import { CATALOG_GARMENTS } from '../src/domain/catalog'
 
 const state = (): WardrobeState => { const s = demoState(); s.garments.forEach((g) => { g.seasons = ['春', '夏', '秋', '冬'] }); return s }
 const g = (s: WardrobeState, id: string): Garment => s.garments.find((x) => x.id === id)!
@@ -98,33 +99,49 @@ describe('挑选范围与换一件', () => {
 describe('搭配检查', () => {
   it('洗护中、已收起、想买的会作为问题提示，想买的说明还不能安排', () => {
     const s = state(); g(s, 'demo-garment-0').availability = 'laundry'; g(s, 'demo-garment-3').availability = 'stored'; g(s, 'demo-garment-7').collection = 'wishlist'
-    const { problems } = reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-7'], s.garments))
-    expect(problems).toHaveLength(3)
-    expect(problems.some((p) => p.includes('洗护'))).toBe(true)
-    expect(problems.some((p) => p.includes('收起'))).toBe(true)
-    expect(problems.some((p) => p.includes('还没买') && p.includes('不能安排'))).toBe(true)
+    const { problems, saving } = reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-7'], s.garments))
+    expect(problems).toEqual(['鞋履还没买', '上装在洗护中', '下装已收起'])
+    expect(saving).toEqual(['鞋履还没买，不能安排哪天穿', '上装在洗护中', '下装已收起'])
+  })
+  it('几件一样的合成一句，说有几件；名字再长，人台旁边的每一句也短', () => {
+    const s = state(); s.settings.season = '夏'; s.settings.seasonSetOn = dateKey(); s.settings.temperature = 30; s.settings.temperatureSetOn = dateKey()
+    s.garments.forEach((one) => { one.name = '名'.repeat(80); one.collection = 'wishlist'; one.seasons = ['冬'] })
+    const look = lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6', 'demo-garment-7', 'demo-garment-8'], s.garments)
+    const { problems, notes, missing, saving } = reviewLook(s, look)
+    expect(problems).toEqual(['有 5 件还没买']); expect(saving).toEqual(['有 5 件还没买，不能安排哪天穿'])
+    expect(notes).toContain('有 5 件不是夏季的')
+    for (const slot of [['demo-garment-0'], ['demo-garment-3', 'demo-garment-6'], ['demo-garment-8']]) {
+      const one = reviewLook(s, lookFromIds(slot, s.garments))
+      for (const words of [...one.problems, ...one.notes, ...one.missing]) expect(words.length, words).toBeLessThanOrEqual(10)
+    }
+    for (const words of [...problems, ...notes, ...missing]) expect(words.length, words).toBeLessThanOrEqual(10)
+  })
+  it('用到内置款式时，保存前说明它们会加入想买；人台旁边只说有几件', () => {
+    const look = lookFromIds([...CATALOG_GARMENTS.slice(0, 1), ...CATALOG_GARMENTS.filter((one) => one.category === 'shoes').slice(0, 1)].map((one) => one.id), [...CATALOG_GARMENTS])
+    const review = reviewLook(state(), look)
+    expect(review.problems).toEqual([]); expect(review.notes).toContain('有 2 件内置款式'); expect(review.saving).toEqual(['有 2 件内置款式，保存时会加入想买'])
   })
   it('缺少什么如实说：没有上装、下装、鞋', () => {
     const s = state()
-    expect(reviewLook(s, lookFromIds(['demo-garment-8'], s.garments)).missing).toEqual(['没选上装', '没选下装', '没选鞋'])
+    expect(reviewLook(s, lookFromIds(['demo-garment-8'], s.garments)).missing).toEqual(['没选上装、下装、鞋'])
     expect(reviewLook(s, lookFromIds(['demo-garment-5', 'demo-garment-7'], s.garments)).missing).toEqual([])
   })
   it('颜色冲突和协调都会说明；已知冲突如红配绿', () => {
     const s = state(); g(s, 'demo-garment-0').color = '红色'; g(s, 'demo-garment-3').color = '绿色'
-    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes.some((n) => n.includes('颜色对比强'))).toBe(true)
+    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes).toContain('上装和下装撞色')
     expect(reviewLook(s, lookFromIds(['demo-garment-4', 'demo-garment-2'], s.garments)).notes).toContain('颜色协调')
   })
   it('气温提示：冷天没外套、热天有外套', () => {
     const s = state()
     s.settings.temperature = 8; s.settings.temperatureSetOn = dateKey()
-    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes.some((n) => n.includes('加一件外套'))).toBe(true)
+    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3'], s.garments)).notes).toContain('8℃，加件外套')
     s.settings.temperature = 30
-    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6'], s.garments)).notes.some((n) => n.includes('可能热'))).toBe(true)
+    expect(reviewLook(s, lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6'], s.garments)).notes).toContain('30℃，穿外套可能热')
   })
   it('不是当季的衣物会提示；空搭配没有任何提示', () => {
     const s = state(); s.settings.season = '夏'; s.settings.seasonSetOn = dateKey(); g(s, 'demo-garment-1').seasons = ['冬']
     expect(reviewLook(s, lookFromIds(['demo-garment-1'], s.garments)).notes.some((n) => n.includes('不是夏季'))).toBe(true)
-    expect(reviewLook(s, {})).toEqual({ problems: [], notes: [], missing: [] })
+    expect(reviewLook(s, {})).toEqual({ problems: [], notes: [], missing: [], saving: [] })
   })
 })
 

@@ -32,6 +32,7 @@ from .vault import build_vault
 from .webfiles import CompressedFiles
 
 mimetypes.add_type('application/manifest+json', '.webmanifest')
+mimetypes.add_type('image/webp', '.webp')  # Not in Python's own table (3.12); without it the pictures go out as "some file".
 
 # API replies are data, never documents: nothing may load or run from them.
 API_CSP = "default-src 'none'; frame-ancestors 'none'; sandbox"

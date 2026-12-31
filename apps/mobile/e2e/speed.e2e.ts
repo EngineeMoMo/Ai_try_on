@@ -1,7 +1,7 @@
 import { launchBrowser } from './browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type Locator, type Page } from 'playwright-core'
-import { button, field, nav, reload, settings, sheet, started } from './app'
+import { button, closeSheet, field, nav, reload, settings, sheet, started } from './app'
 import { solidPng } from './png'
 import { startServer, type Server } from './server'
 import { openWardrobe, type Piece } from './wardrobe'
@@ -164,6 +164,52 @@ describe('切换标签回来还在原来的地方', () => {
     await nav(page, '今天'); await nav(page, '试衣间')
     await page.locator('.fitting-item').first().waitFor()
     expect((await chosen()).join()).toContain('衣服56')
+    await page.context().close()
+  })
+
+  it('选几件的时候往下滑，取消以后还在那里；重新打开以后开关一个窗口，页面不会自己滚走；从一项设置退回来，列表还在原处', async () => {
+    const page = await open(many)
+    // The wheel runs on for a moment, even where the page has already ended, and would move the next page a little too.
+    const down = async (far: number) => { await page.mouse.move(150, 300); await page.mouse.wheel(0, far); await page.waitForTimeout(500) }
+    await nav(page, '衣橱')
+    await page.locator('.finder uni-button', { hasText: '选择' }).click()
+    await down(900)
+    // Which card is at a given height: the bar for choosing goes away, so the number in the browser may change, what one looks at may not.
+    const lookedAt = () => page.evaluate(() => (document.elementFromPoint(80, 420)?.closest('.garment-card') as HTMLElement | null)?.innerText.trim())
+    const card = await lookedAt()
+    expect(card).toBeTruthy()
+    await button(page, '取消').click()
+    await page.waitForTimeout(400)
+    expect(await scrolled(page)).toBeGreaterThan(800)
+    expect(await lookedAt()).toBe(card)
+
+    // Loaded again far down in the page, it begins at the top, and stays there when a sheet closes.
+    await page.reload(); await started(page)
+    expect(await scrolled(page)).toBe(0)
+    await nav(page, '衣橱')
+    await page.locator('.garment-card .card-open').first().click(); await page.locator('.modal').waitFor()
+    await closeSheet(page)
+    await page.waitForTimeout(300)
+    expect(await scrolled(page)).toBe(0)
+
+    // A low window, where the list of settings and the setting are both longer than the screen.
+    await page.setViewportSize({ width: 320, height: 420 })
+    await nav(page, '我的')
+    await down(40)
+    const list = await scrolled(page)
+    expect(list).toBeGreaterThan(30)
+    for (const back of [() => page.goBack(), () => page.locator('.profile-page .page-bar uni-button').first().click()]) {
+      const cell = (await page.locator('.profile-list .cell', { hasText: '试穿服务' }).boundingBox())!
+      await page.mouse.click(cell.x + cell.width / 2, cell.y + cell.height / 2) // A click on the element would first move the page a little.
+      await page.locator('.profile-page .title').waitFor()
+      expect(await scrolled(page)).toBe(0)
+      await down(600)
+      expect(await scrolled(page)).toBeGreaterThan(list + 30)
+      await back()
+      await page.locator('.person').waitFor()
+      await page.waitForTimeout(300)
+      expect(await scrolled(page)).toBe(list)
+    }
     await page.context().close()
   })
 

@@ -37,6 +37,8 @@ page, :root {
   --shadow: 0 6px 24px #00000026, 0 0 0 1px #0000000a;
   --edge: 40px;
   --bar: 76px;
+  /* The height of a notice that stays above everything while the page scrolls. What sticks to the top stands below it (index.vue sets it). */
+  --pinned: 0px;
   color: var(--ink);
   background: var(--white);
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;

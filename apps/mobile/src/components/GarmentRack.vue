@@ -55,7 +55,7 @@ function endSearch() { searching.value = false; query.value = '' }
   </view>
 </template>
 <style scoped>
-.rack-tools { position: sticky; top: var(--bar); z-index: 10; display: flex; align-items: center; min-height: 48px; margin-bottom: 8px; background: var(--white); }
+.rack-tools { position: sticky; top: calc(var(--bar) + var(--pinned)); z-index: 10; display: flex; align-items: center; min-height: 48px; margin-bottom: 8px; background: var(--white); }
 .kinds { position: relative; flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 24px; mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } .kinds::-webkit-scrollbar { display: none; } .kinds .chip:first-child { margin-left: 0; padding-left: 0; } .kinds .chip { flex-shrink: 0; }
 .rack-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 16px 12px; padding-bottom: 24px; }
 .rack-item { display: block; width: 100%; text-align: left; }

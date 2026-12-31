@@ -98,24 +98,29 @@ export interface LookReview {
   problems: string[]
   /** Plain observations about colour and weather. */
   notes: string[]
-  /** Slots that would normally be filled but are empty. */
+  /** The places that would normally have something on but are empty, in one sentence. */
   missing: string[]
+  /** What there is to know before it is saved: the same facts with what follows from them. The window for saving has room for that, the figure has not. */
+  saving: string[]
 }
+
+/** The words stand next to the clothes, so they are short whatever a piece is called: one piece goes by its place on the figure, several are counted. */
+const who = (pieces: Garment[]) => (pieces.length > 1 ? `有 ${pieces.length} 件` : SLOT_LABELS[slotOf(pieces[0]!)])
 
 export function reviewLook(state: WardrobeState, look: Look): LookReview {
   const items = lookGarments(look, [...state.garments, ...CATALOG_GARMENTS])
-  const review: LookReview = { problems: [], notes: [], missing: [] }
+  const review: LookReview = { problems: [], notes: [], missing: [], saving: [] }
   if (!items.length) return review
   const { season, temperature, cold, hot } = conditions(state.settings)
-  for (const g of items) {
-    if (isCatalogId(g.id)) continue
-    if (g.collection === 'wishlist') review.problems.push(`「${g.name}」还没买，不能安排哪天穿`)
-    else if (g.availability === 'laundry') review.problems.push(`「${g.name}」在洗护中`)
-    else if (g.availability === 'stored') review.problems.push(`「${g.name}」已收起`)
-    if (!inSeason(g, season)) review.notes.push(`「${g.name}」不是${season}季的衣服`)
-  }
-  const borrowed = items.filter((g) => isCatalogId(g.id)).length
-  if (borrowed) review.notes.push(`有 ${borrowed} 件内置款式，保存时会加入想买`)
+  const mine = items.filter((g) => !isCatalogId(g.id)), builtIn = items.length - mine.length
+  const problem = (pieces: Garment[], what: string, so = '') => { if (pieces.length) { review.problems.push(who(pieces) + what); review.saving.push(who(pieces) + what + so) } }
+  const wished = mine.filter((g) => g.collection === 'wishlist'), bought = mine.filter((g) => g.collection !== 'wishlist')
+  problem(wished, '还没买', '，不能安排哪天穿')
+  problem(bought.filter((g) => g.availability === 'laundry'), '在洗护中')
+  problem(bought.filter((g) => g.availability === 'stored'), '已收起')
+  const untimely = mine.filter((g) => !inSeason(g, season))
+  if (untimely.length) review.notes.push(`${who(untimely)}不是${season}季的`)
+  if (builtIn) { review.notes.push(`有 ${builtIn} 件内置款式`); review.saving.push(`有 ${builtIn} 件内置款式，保存时会加入想买`) }
   const core = (['outer', 'top', 'dress', 'bottom', 'shoes'] as const).map((slot) => items.find((g) => slotOf(g) === slot)).filter((g): g is Garment => !!g)
   let worst: [Garment, Garment, number] | null = null
   let best = Infinity
@@ -124,13 +129,12 @@ export function reviewLook(state: WardrobeState, look: Look): LookReview {
     best = Math.min(best, score)
     if (!worst || score < worst[2]) worst = [core[i]!, core[j]!, score]
   }
-  if (worst && worst[2] < 0) review.notes.push(`「${worst[0].name}」和「${worst[1].name}」颜色对比强`)
+  if (worst && worst[2] < 0) review.notes.push(`${who([worst[0]])}和${who([worst[1]])}撞色`)
   else if (core.length >= 2 && best >= 1) review.notes.push('颜色协调')
   const hasOuter = !!look.outer
-  if (cold && !hasOuter) review.notes.push(`${temperature !== null ? `${temperature}℃` : '天冷'}，可以加一件外套`)
+  if (cold && !hasOuter) review.notes.push(`${temperature !== null ? `${temperature}℃` : '天冷'}，加件外套`)
   if (hot && hasOuter) review.notes.push(`${temperature !== null ? `${temperature}℃` : '天热'}，穿外套可能热`)
-  if (!look.dress && !look.top) review.missing.push('没选上装')
-  if (!look.dress && !look.bottom) review.missing.push('没选下装')
-  if (!look.shoes) review.missing.push('没选鞋')
+  const empty = [!look.dress && !look.top && '上装', !look.dress && !look.bottom && '下装', !look.shoes && '鞋'].filter(Boolean)
+  if (empty.length) review.missing.push(`没选${empty.join('、')}`)
   return review
 }

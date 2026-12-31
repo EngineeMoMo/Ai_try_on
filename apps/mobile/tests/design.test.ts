@@ -98,6 +98,25 @@ describe('文字的写法', () => {
   })
 })
 
+describe('固定在顶上的提示', () => {
+  it('页面里停在顶部的部分都给它让出地方：位置里都有 --pinned', () => {
+    const heads: string[] = [], forgotten: string[] = []
+    for (const file of sources.filter((name) => /\.(vue|css)$/.test(name))) {
+      for (const [, selector, block] of read(file).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const top = block!.match(/(?:^|[;\s])top:\s*([^;]+)/)?.[1]
+        // A head is what sticks to the top, or what counts its place from the bar of the page.
+        if (top === undefined || !(/position:\s*sticky/.test(block!) || top.includes('var(--bar)'))) continue
+        const name = `${file} ${selector!.trim()}`
+        if (name.endsWith('.update-banner')) { expect(top.trim()).toBe('0'); continue }
+        heads.push(name)
+        if (!top.includes('var(--pinned)')) forgotten.push(name)
+      }
+    }
+    expect(forgotten).toEqual([])
+    expect(heads.length).toBeGreaterThanOrEqual(8)
+  })
+})
+
 describe('旧手机也认得的样式', () => {
   /**
    * Writing a property twice lets an old browser keep the first value when it does not know the second. That only works while the

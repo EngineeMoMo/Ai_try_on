@@ -34,12 +34,14 @@ body .uni-input-placeholder, body .uni-textarea-placeholder { color: var(--hint)
 .bottom-nav { display: none; }
 .offline-banner, .demo-banner, .update-banner { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px var(--edge); font-size: 13px; background: var(--warn-soft); color: var(--warn-ink); }
 .demo-banner, .update-banner { background: var(--ink); color: var(--white); }
+/* It stays in sight wherever one has scrolled to, and all that sticks to the top makes room for it (--pinned). */
+.update-banner { position: sticky; top: 0; z-index: 25; }
 /* Both at once are rare; a line keeps them apart then. */
-.update-banner + .demo-banner { border-top: 1px solid var(--wash); }
+.demo-banner + .update-banner { box-shadow: 0 -1px 0 var(--wash); }
 .demo-banner button, .update-banner button { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 28px; padding: 0 12px; border-radius: 6px; background: var(--wash); font-weight: 600; white-space: nowrap; }
 
 /* ---- the bar at the top of every page ---- */
-.page-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; min-height: var(--bar); background: var(--white); }
+.page-bar { position: sticky; top: var(--pinned); z-index: 20; display: flex; align-items: center; gap: 8px; min-height: var(--bar); background: var(--white); }
 .page-bar .back { margin-left: -10px; }
 .bar-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 24px; }
 .title { font-size: 24px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
@@ -214,6 +216,8 @@ uni-toast .uni-simple-toast__text.uni-simple-toast__text { font-size: 15px; line
   .modal-footer { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .modal-footer > .primary, .modal-footer > .secondary { flex: 1; padding: 0 10px; }
   .demo-banner, .update-banner { justify-content: space-between; }
+  /* Pinned, it is what lies under the clock of the phone. The bar of the page keeps its own room for that, so it moves up behind the notice by as much. */
+  .update-banner { padding-top: calc(8px + env(safe-area-inset-top)); margin-bottom: calc(-1 * env(safe-area-inset-top)); }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes tab-in { from { transform: scale(.8); } }

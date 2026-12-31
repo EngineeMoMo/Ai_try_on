@@ -107,7 +107,7 @@ async function start(camera: boolean) { const id = await addPhotos(collection.va
 </template>
 <style scoped>
 .search-field { max-width: 420px; }
-.finder { position: sticky; top: var(--bar); z-index: 10; display: flex; align-items: center; min-height: 48px; margin: 0 0 12px; background: var(--white); }
+.finder { position: sticky; top: calc(var(--bar) + var(--pinned)); z-index: 10; display: flex; align-items: center; min-height: 48px; margin: 0 0 12px; background: var(--white); }
 .kinds { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .kinds::-webkit-scrollbar { display: none; } .kinds .chip:first-child { margin-left: 0; padding-left: 0; }
 .finder-button { display: inline-flex; align-items: center; gap: 4px; height: 40px; flex-shrink: 0; padding: 0 0 0 14px; font-size: 14px; white-space: nowrap; }
 .finder-button:hover { color: var(--muted); } .finder-button:active { opacity: .6; }
@@ -119,7 +119,7 @@ async function start(camera: boolean) { const id = await addPhotos(collection.va
 .select-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 84px; height: 54px; border-radius: 8px; font-size: 12px; line-height: 1.3; }
 .select-tool:hover { background: var(--tile); } .select-tool:active { opacity: .6; } .select-tool[disabled][disabled]:not([type]) { opacity: 1; color: var(--hint); }
 @media (max-width: 760px) {
-  .finder { margin: 0 -16px 6px; padding: 0 16px 0 0; min-height: 44px; top: calc(var(--bar) + env(safe-area-inset-top)); }
+  .finder { margin: 0 -16px 6px; padding: 0 16px 0 0; min-height: 44px; top: calc(var(--bar) + var(--pinned) + env(safe-area-inset-top)); }
   .kinds { margin: 0; padding: 0 0 0 16px; } .kinds .chip:first-child { margin-left: -9px; padding-left: 9px; }
   .finder-button { height: 40px; padding-left: 10px; font-size: 13px; }
   .active-filters { margin: 0 0 10px; }

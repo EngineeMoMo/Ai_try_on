@@ -31,6 +31,9 @@ export function closeTop(): boolean {
 }
 
 if (inBrowser()) {
+  // The pages look after their own places (pages/index). Left to itself, the browser scrolls whenever the extra entry is used up: to where
+  // the page was before it was loaded again, or to where one began to choose several pieces.
+  history.scrollRestoration = 'manual'
   window.addEventListener('popstate', () => {
     guard = false
     if (stepping) stepping = false; else if (!closeWheel()) closeTop()

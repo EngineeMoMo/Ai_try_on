@@ -76,7 +76,7 @@ describe('打开着的应用', () => {
   it('搭配台的季节和冷热提醒也跟着日历走', () => {
     vi.setSystemTime(new Date('2026-12-23T10:00:00'))
     const state = demoState(); state.garments[0]!.seasons = ['秋']
-    expect(reviewLook(state, { top: 'demo-garment-0', bottom: 'demo-garment-3' }).notes).toEqual(expect.arrayContaining(['「蓝色条纹衬衫」不是冬季的衣服', '天冷，可以加一件外套']))
+    expect(reviewLook(state, { top: 'demo-garment-0', bottom: 'demo-garment-3' }).notes).toEqual(expect.arrayContaining(['上装不是冬季的', '天冷，加件外套']))
     vi.setSystemTime(new Date('2026-07-15T10:00:00'))
     expect(reviewLook(state, { outer: 'demo-garment-6' }).notes).toContain('天热，穿外套可能热')
   })

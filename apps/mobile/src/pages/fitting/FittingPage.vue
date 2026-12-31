@@ -307,8 +307,8 @@ async function deleteSaved(id: string) {
 <style scoped>
 .row-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .row-notice .secondary { flex-shrink: 0; background: var(--white); }
 .fitting { display: grid; grid-template-columns: minmax(300px, 9fr) minmax(0, 13fr); gap: 32px; align-items: start; }
-.canvas-col { position: sticky; top: var(--bar); }
-.canvas { position: relative; height: calc(100vh - var(--bar) - 124px); min-height: 400px; max-height: 720px; background: var(--tile); border-radius: 12px; overflow: hidden; }
+.canvas-col { position: sticky; top: calc(var(--bar) + var(--pinned)); }
+.canvas { position: relative; height: calc(100vh - var(--bar) - var(--pinned) - 124px); min-height: 400px; max-height: 720px; background: var(--tile); border-radius: 12px; overflow: hidden; }
 .canvas-fill { width: 100%; height: 100%; } .result-canvas { user-select: none; -webkit-touch-callout: none; cursor: zoom-in; }
 .person-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 16px 20px 24px; text-align: center; }
 .person-figure { flex: 1; min-height: 0; width: 100%; margin-bottom: 14px; }

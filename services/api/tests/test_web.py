@@ -47,6 +47,17 @@ def test_cache_policy_differs_for_shell_bundles_and_private_api(tmp_path, web):
             assert headers['x-frame-options'] == 'DENY' and headers['x-content-type-options'] == 'nosniff'
 
 
+@pytest.mark.parametrize('name, kind', [
+    ('index.html', 'text/html'), ('app.js', 'javascript'), ('app.css', 'text/css'), ('manifest.webmanifest', 'application/manifest+json'),
+    ('piece.webp', 'image/webp'), ('icon.png', 'image/png'), ('logo.svg', 'image/svg+xml'),
+])
+def test_every_file_of_the_app_says_what_it_is(tmp_path, web, name, kind):
+    # Neither Python nor the Docker image knows .webp by itself, and next to "nosniff" a wrong kind counts.
+    (web / 'assets' / name).write_bytes(b'x' * 40)
+    with client_for(tmp_path, web) as client:
+        assert kind in client.get(f'/assets/{name}').headers['content-type']
+
+
 def test_static_files_do_not_use_up_api_limits_or_fill_the_audit_log(tmp_path, web):
     with client_for(tmp_path, web, rate_limit_per_minute=2) as client:
         assert all(client.get('/').status_code == 200 for _ in range(10))

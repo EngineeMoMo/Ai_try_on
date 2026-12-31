@@ -29,7 +29,8 @@ const pool = computed(() => pickable(data.value, studio.includeWishlist, catalog
 const worn = computed(() => lookIds(studio.look))
 const items = computed(() => lookGarments(studio.look, everything.value))
 const review = computed(() => reviewLook(data.value, studio.look))
-const hints = computed(() => [...review.value.problems, ...review.value.notes, ...review.value.missing])
+/** The most important first: there is only so much room next to the figure, and what does not fit is left out. */
+const hints = computed(() => (worn.value.length ? [...review.value.problems, ...review.value.notes, ...review.value.missing] : ['点衣服穿上']))
 const editing = computed(() => data.value.outfits.find((o) => o.id === studio.outfitId))
 /** The saved outfit, while the stage shows it as it was saved. Once a piece is changed it is a new look that has no name until it is saved. */
 const unchanged = computed(() => (editing.value && sameGarments(studio.look, editing.value.garmentIds) ? editing.value : undefined))
@@ -97,7 +98,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
   <view class="studio">
     <view class="stage-col">
       <MannequinStage class="studio-stage" :look="studio.look" :garments="everything" :active="active" @pick="choose" @swap="swap">
-        <view class="stage-words"><text v-if="editing" class="stage-name">{{ editing.name }}</text><text v-for="hint in hints" :key="hint" class="stage-hint">{{ hint }}</text><text v-if="!worn.length" class="stage-hint">点衣服穿上</text></view>
+        <view class="stage-words"><text v-if="editing" class="stage-name">{{ editing.name }}</text><view class="stage-hints"><text v-for="hint in hints" :key="hint" class="stage-hint">{{ hint }}</text></view></view>
         <view class="stage-tools">
           <button class="stage-tool" :disabled="!past.length" @click="stepBack"><AppIcon name="undo" :size="22" :tone="past.length ? 'ink' : 'faint'" /><text>撤销</text></button>
           <button class="stage-tool" @click="random"><AppIcon name="refresh" :size="22" /><text>随机</text></button>
@@ -115,7 +116,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
     <view class="rack-col"><GarmentRack v-model:kind="kind" :garments="pool" :worn="worn" @pick="pick"><PopMenu label="显示哪些衣服" icon="filter" :items="range" @pick="setRange" /></GarmentRack></view>
   </view>
 
-  <SaveLookSheet v-if="saveOpen" :garment-ids="worn" :name="studio.name" :occasion="studio.occasion" :editing="!!editing" :problems="[...review.problems, ...review.notes.filter((n) => n.includes('内置款式'))]" :busy="saving" @close="saveOpen = false" @save="save" />
+  <SaveLookSheet v-if="saveOpen" :garment-ids="worn" :name="studio.name" :occasion="studio.occasion" :editing="!!editing" :problems="review.saving" :busy="saving" @close="saveOpen = false" @save="save" />
   <ShareLookSheet v-if="shareOpen" :garment-ids="worn" :name="unchanged?.name" @close="shareOpen = false" />
   <ModalSheet v-if="listOpen" title="我的搭配" wide @close="listOpen = false">
     <view v-if="data.outfits.length" class="look-grid"><button v-for="o in data.outfits.slice(0, limit)" :key="o.id" class="look-card" :aria-label="`打开${o.name}`" @click="openSaved(o)"><OutfitBoard :garment-ids="o.garmentIds" compact /><text class="look-name">{{ o.name }}</text><text class="look-about">{{ o.occasion }}，{{ o.garmentIds.length }} 件</text></button></view>
@@ -124,11 +125,14 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
   </ModalSheet>
 </template>
 <style scoped>
-.studio { display: grid; grid-template-columns: minmax(320px, 9fr) minmax(0, 13fr); gap: 32px; align-items: start; }
-.stage-col { position: sticky; top: var(--bar); }
+/* The page leaves 72px free at its end, the stage 32px under itself. With the difference left in, the top of the stage went under the bar of the page at the end of the list. */
+.studio { display: grid; grid-template-columns: minmax(320px, 9fr) minmax(0, 13fr); gap: 32px; align-items: start; margin-bottom: -40px; }
+.stage-col { position: sticky; top: calc(var(--bar) + var(--pinned)); }
 .studio-stage { height: calc(100vh - var(--bar) - var(--banner) - 32px); min-height: 440px; max-height: 820px; padding: 24px 0 64px; border-radius: 12px; }
-.stage-words { position: absolute; left: 14px; top: 12px; z-index: 2; max-width: 46%; pointer-events: none; }
-.stage-name { display: block; margin-bottom: 2px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stage-hint { display: block; font-size: 12px; line-height: 1.6; color: var(--muted); }
+/* The words stand next to the head, where nothing is worn, and end where the shoulders begin: a narrow column of at most four lines, or a name and three. */
+.stage-words { position: absolute; left: 14px; top: 12px; z-index: 2; max-width: 32%; pointer-events: none; }
+.stage-name { display: block; height: 24px; line-height: 24px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-hints { max-height: 6em; overflow: hidden; font-size: 12px; line-height: 1.5; color: var(--muted); } .stage-name + .stage-hints { max-height: 4.5em; } .stage-hint { display: block; }
 .stage-tools { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
 .stage-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 48px; height: 50px; border-radius: 8px; font-size: 11px; line-height: 1.3; }
 .stage-tool:hover { background: var(--fill); } .stage-tool:active { opacity: .6; } button.stage-tool[disabled][disabled]:not([type]) { opacity: 1; color: var(--hint); }
@@ -139,6 +143,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
 .look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
 .look-card { display: block; width: 100%; text-align: left; } .look-name { display: block; margin-top: 8px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .look-about { display: block; font-size: 12px; color: var(--muted); }
 .look-card:active { opacity: .6; }
+@media (max-width: 1180px) { .stage-hints { font-size: 11px; } }
 @media (max-width: 760px) {
   /* The clothes stay in reach under the form: the page itself does not scroll, only the clothes do. */
   .studio { display: flex; flex-direction: column; align-items: stretch; gap: 0; height: calc(100vh - var(--bar) - var(--banner) - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 480px; margin: 0 calc(-1 * var(--edge)) -21px; }
@@ -152,7 +157,7 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
   /* Under the figure there is room for the bar of the piece in hand: over the figure it would cover the shoes, the very piece it may be about. */
   .studio-stage { height: 100%; min-height: 0; max-height: none; padding: 10px 0 62px; border-radius: 0; }
   .rack-col { flex: 0 0 37%; min-height: 0; }
-  .stage-words { left: 16px; top: 10px; max-width: 34%; } .stage-hint { font-size: 11px; line-height: 1.5; }
+  .stage-words { left: 16px; top: 10px; max-width: 34%; }
   .stage-tools { right: 6px; top: 6px; } .stage-tool { height: 46px; }
   .piece-bar { bottom: 10px; } .piece-step { width: 44px; height: 44px; } .piece-name { height: 44px; line-height: 44px; }
   .my-looks { font-size: 14px; } .save-look { min-height: 32px; margin-right: 10px; padding: 0 14px; border-radius: 6px; font-size: 14px; }

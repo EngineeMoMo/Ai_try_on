@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { wardrobe } from '../../stores/wardrobe'
 import { adding } from '../../stores/adding'
 import { ApiError, request, setToken, hasToken, validBaseUrl, MODE_LABELS, type Provider } from '../../platform/api'
@@ -35,8 +35,11 @@ const groups = computed<Page[][]>(() => [
 ])
 const pages = computed(() => [{ id: 'me', name: '个人资料', icon: 'user' as IconName }, ...groups.value.flat()])
 const shown = computed(() => pages.value.find((item) => item.id === props.page) ?? pages.value[0]!)
-const close = () => emit('update:page', '')
-function open(id: string) { emit('update:page', id); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }) }
+/** A setting begins at its top, and the way back leads to where the list was left. */
+let left = 0
+const toPlace = (top: number) => { if (typeof window !== 'undefined') window.scrollTo({ top }) }
+function close() { emit('update:page', ''); void nextTick(() => toPlace(left)) }
+function open(id: string) { if (!props.page && typeof window !== 'undefined') left = window.scrollY; emit('update:page', id); toPlace(0) }
 let release = () => {}
 /** On a phone the back button leads from the setting to the list. */
 watch(() => props.page, (id) => { release(); release = id && typeof window !== 'undefined' && window.innerWidth <= 760 ? holdBack(close) : () => {} }, { immediate: true })
@@ -230,7 +233,7 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
 </template>
 <style scoped>
 .profile { display: grid; grid-template-columns: 300px minmax(0, 560px); gap: 0 56px; align-items: start; }
-.profile-list { position: sticky; top: 0; }
+.profile-list { position: sticky; top: var(--pinned); }
 .person { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px; border-radius: 12px; text-align: left; } .person:hover { background: var(--tile); }
 .avatar { width: 56px; height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--fill); font-size: 22px; font-weight: 600; }
 .person-words { flex: 1; min-width: 0; } .person-name { display: block; font-size: 18px; font-weight: 600; line-height: 1.4; } .person-numbers { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; color: var(--muted); }

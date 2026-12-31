@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core'
-import { addPhotos, button as buttonOn, closeSheet, field as fieldOn, nav, reload, reopen, sheet, started, worn } from './app'
+import { addPhotos, button as buttonOn, closeSheet, field as fieldOn, nav, reload, reopen, sheet, started, still, worn } from './app'
 import { solidPng } from './png'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -89,7 +89,7 @@ describe('搭配（示例衣橱）', () => {
     expect(await places()).toEqual(['帽子', '鞋履'])
     await page.locator('.rack .chip', { hasText: '全部' }).click() // The rack had moved on to the scarves.
     await rack('白色基础 T 恤').click() // In the laundry, but free mixing still allows it, with a warning.
-    await hint('「白色基础 T 恤」在洗护中')
+    await hint('上装在洗护中')
     await page.locator('uni-button[aria-label="下一件上装"]').click() // What was just put on is the one that is chosen.
     expect((await worn(page))[1]).toMatch(/^上装：(?!白色基础 T 恤)/)
     await page.locator('.stage-tool', { hasText: '撤销' }).click()
@@ -152,6 +152,84 @@ describe('搭配（用自己的照片）', () => {
     expect(await pieces()).toBe(2)
     // Each piece shows its photo (a whole-frame colour block has nothing to cut out, so the original is used).
     await expect.poll(async () => page.locator('.stage .piece-img').evaluateAll((els) => els.filter((el) => getComputedStyle(el).backgroundImage.includes('blob:')).length), { timeout: 10_000 }).toBe(2)
+  })
+})
+
+/**
+ * The words on the stage, line by line, and which of them lie on the clothes: their place is photographed with the clothes and without
+ * them, and wherever a letter stands the two pictures have to be the same.
+ */
+async function words(screen: Page): Promise<{ lines: number, onClothes: string[] }> {
+  await still(screen)
+  const hide = await screen.addStyleTag({ content: '.stage-words { visibility: hidden !important; } .piece { filter: none !important; }' })
+  const { room, lines } = await screen.evaluate(() => {
+    const box = document.querySelector('.stage-words')!.getBoundingClientRect()
+    return {
+      room: { x: box.x, y: box.y, width: box.width, height: box.height },
+      lines: [...document.querySelectorAll('.stage-name, .stage-hint')].flatMap((one) => {
+        const text = document.createRange(); text.selectNodeContents(one)
+        return [...text.getClientRects()].filter((line) => line.width && line.top < box.bottom - 1).map((line) => ({ text: one.textContent ?? '', left: line.left - box.x, top: line.top - box.y, right: line.right - box.x, bottom: Math.min(line.bottom, box.bottom) - box.y }))
+      }),
+    }
+  })
+  const dressed = (await screen.screenshot({ clip: room })).toString('base64')
+  const undress = await screen.addStyleTag({ content: '.piece { visibility: hidden !important; }' })
+  const bare = (await screen.screenshot({ clip: room })).toString('base64')
+  for (const style of [hide, undress]) await style.evaluate((one) => (one as unknown as HTMLElement).remove())
+  const onClothes = await screen.evaluate(async ([one, other, places]) => {
+    const dots = async (picture: string) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(picture), (c) => c.charCodeAt(0))])), canvas = new OffscreenCanvas(image.width, image.height), pen = canvas.getContext('2d')!
+      pen.drawImage(image, 0, 0)
+      return pen.getImageData(0, 0, image.width, image.height)
+    }
+    const a = await dots(one), b = await dots(other)
+    return places.filter(({ left, top, right, bottom }) => {
+      for (let y = Math.max(0, Math.floor(top)); y < Math.min(a.height, bottom); y++) for (let x = Math.max(0, Math.floor(left)); x < Math.min(a.width, right); x++) {
+        const at = (y * a.width + x) * 4
+        if ([0, 1, 2].some((c) => Math.abs(a.data[at + c]! - b.data[at + c]!) > 12)) return true
+      }
+      return false
+    }).map((place) => place.text)
+  }, [dressed, bare, lines] as const)
+  return { lines: new Set(lines.map((line) => Math.round(line.top))).size, onClothes }
+}
+
+describe('人台旁边的提示', () => {
+  it('整套都没买、又不合季节时也只有几行，手机、平板和电脑上都不压在衣服上；后果在保存时说', async () => {
+    const own = await browser.newContext({ viewport: { width: 375, height: 812 } }), screen = await own.newPage()
+    await screen.goto(BASE); await started(screen); await nav(screen, '试衣间')
+    for (const name of ['姜黄毛线帽', '蓝灰格纹围巾', '奶白短款羽绒服', '墨绿连帽卫衣', '卡其休闲裤', '棕色切尔西靴', '焦糖色手提包']) await screen.locator('.rack-item', { hasText: name }).click()
+    await screen.locator('.save-look').click()
+    expect(await sheet(screen, '保存搭配').locator('.problem').allInnerTexts()).toEqual(['有 7 件内置款式，保存时会加入想买'])
+    await sheet(screen, '保存搭配').locator('.primary').click()
+    await screen.locator('.stage-hint', { hasText: '有 7 件还没买' }).waitFor()
+    // Out of season, a warm day, two colours that clash, one piece in the laundry and one put away: everything there is to say, at once.
+    await screen.evaluate(() => {
+      const key = 'yixu.wardrobe.v1', state = JSON.parse(localStorage.getItem(key)!), day = new Date(), named = (name: string) => state.garments.find((one: { name: string }) => one.name === name)
+      for (const one of state.garments) one.seasons = ['夏']
+      named('卡其休闲裤').color = '红色'; Object.assign(named('焦糖色手提包'), { collection: 'owned', availability: 'laundry' }); Object.assign(named('姜黄毛线帽'), { collection: 'owned', availability: 'stored' })
+      Object.assign(state.settings, { season: '冬', temperature: 30, temperatureSetOn: [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-') })
+      state.settings.seasonSetOn = state.settings.temperatureSetOn
+      localStorage.setItem(key, JSON.stringify(state))
+    })
+    await reload(screen); await started(screen); await nav(screen, '试衣间')
+    await screen.locator('.my-looks').click(); await screen.locator('.look-card').click()
+    await screen.locator('.stage-hint', { hasText: '有 5 件还没买' }).waitFor()
+    expect((await screen.locator('.stage-hint').allInnerTexts()).slice(0, 5)).toEqual(['有 5 件还没买', '包袋在洗护中', '帽子已收起', '有 7 件不是冬季的', '上装和下装撞色'])
+    await expect.poll(async () => screen.locator('.stage .piece-img').evaluateAll((all) => all.filter((one) => getComputedStyle(one).backgroundImage.includes('blob:')).length), { timeout: 10_000 }).toBe(7)
+    for (const [width, height] of [[320, 568], [360, 800], [412, 915], [768, 1024], [1280, 900], [1280, 620], [1024, 700], [800, 600]] as const) {
+      await screen.setViewportSize({ width, height })
+      const { lines, onClothes } = await words(screen)
+      expect(onClothes, `${width} x ${height}`).toEqual([])
+      expect(lines, `${width} x ${height}`).toBeLessThanOrEqual(4)
+      expect(lines, `${width} x ${height}`).toBeGreaterThanOrEqual(3) // The name of the look and what matters most are there.
+      if (width <= 760) continue
+      // On a wide screen the clothes scroll past the figure: at the very end of the page the words are still below the bar at the top.
+      await screen.evaluate(() => { window.scrollTo(0, 99_999) }); await still(screen)
+      expect(await screen.evaluate(() => Math.round(document.querySelector('.stage')!.getBoundingClientRect().top - document.querySelector('.page-bar')!.getBoundingClientRect().bottom)), `${width} x ${height}, at the end`).toBeGreaterThanOrEqual(0)
+      await screen.evaluate(() => { window.scrollTo(0, 0) })
+    }
+    await own.close()
   })
 })
 

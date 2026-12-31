@@ -191,7 +191,7 @@ self.addEventListener('fetch', () => undefined)`
     await device.close()
   })
 
-  it('电脑上换了新版本：一直开着的应用回到前台时会发现，提示“有新版本”；点“刷新”后用上新版，提示消失', async () => {
+  it('电脑上换了新版本：一直开着的应用回到前台时会发现，提示“有新版本”，往下滑也看得见；点“刷新”后用上新版，提示消失，页面在最上面', async () => {
     const { device, screen } = await phone()
     const notice = () => screen.locator('.update-banner')
     const toFront = () => screen.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
@@ -207,10 +207,33 @@ self.addEventListener('fetch', () => undefined)`
     await notice().waitFor()
     expect(await notice().getAttribute('role')).toBe('status')
     expect(await notice().innerText()).toContain('有新版本')
+    // Far down in a long page it is still the first thing on the screen, and what sticks to the top stands right below it.
+    await nav(screen, '挑衣服'); await screen.locator('.piece-card').first().waitFor()
+    const size = screen.viewportSize()!
+    /** How far each part begins below the end of the one before it; the first one, below the edge of the screen. */
+    const gaps = (parts: string[]) => screen.evaluate((all) => {
+      const boxes = all.map((one) => document.querySelector(one)!.getBoundingClientRect())
+      return boxes.map((box, at) => Math.round(box.top - (at ? boxes[at - 1]!.bottom : 0)))
+    }, parts)
+    const onTop = () => buttonOn(screen, '刷新').evaluate((one) => { const box = one.getBoundingClientRect(); return one.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) })
+    for (const { width, height, parts } of [{ ...size, parts: ['.update-banner', '.page-bar', '.kinds'] }, { width: 1280, height: 700, parts: ['.update-banner', '.page-bar'] }]) {
+      await screen.setViewportSize({ width, height })
+      await screen.evaluate(() => { window.scrollTo(0, 700) })
+      await expect.poll(() => gaps(parts)).toEqual(parts.map(() => 0))
+      expect(await screen.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+      expect(await onTop()).toBe(true)
+    }
+    await screen.setViewportSize(size)
     await buttonOn(screen, '刷新').click()
     await screen.waitForFunction((style) => !!document.querySelector(`link[href="${style}"]`), NEXT_STYLE)
     await opened(screen); await screen.waitForTimeout(800)
     expect(await notice().count()).toBe(0)
+    // The button was pressed far down in the page. The new version begins at the top, and stays there when the first sheet closes.
+    const place = () => screen.evaluate(() => window.scrollY)
+    expect(await place()).toBe(0)
+    await nav(screen, '挑衣服'); await screen.locator('.piece-card').first().click(); await screen.locator('.modal').waitFor()
+    await closeSheet(screen); await screen.waitForTimeout(300)
+    expect(await place()).toBe(0)
     nextBuild = false
     await device.close()
   })
