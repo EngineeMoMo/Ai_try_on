@@ -123,7 +123,7 @@ function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'tod
     <ScheduleSheet v-if="scheduling" :outfit-id="scheduling.id" :day="scheduling.day" @close="scheduling = null" @done="(day) => { scheduling = null; planDay(day) }" />
     <LinkSheet v-if="adding.sheet === 'link'" @close="adding.sheet = ''" @added="added" />
     <CsvImportSheet v-if="adding.sheet === 'table'" @close="adding.sheet = ''" />
-    <UndoBar />
+    <UndoBar :free="tab !== 'fitting' ? '' : fittingMode === 'studio' ? 'left' : 'button'" />
   </view>
 </template>
 <style scoped>

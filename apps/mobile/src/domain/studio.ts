@@ -31,14 +31,14 @@ export function slotOf(garment: Garment): Slot {
   return kind === 'scarf' ? 'neck' : kind === 'hat' ? 'head' : kind === 'belt' ? 'waist' : 'extra'
 }
 
-/** Put a garment on (or take it off if it is already worn). A dress replaces top and bottom, and the other way round. */
-export function wear(look: Look, garment: Garment): Look {
-  const slot = slotOf(garment)
-  const next: Look = { ...look }
-  if (next[slot] === garment.id) { delete next[slot]; return next }
-  next[slot] = garment.id
-  if (slot === 'dress') { delete next.top; delete next.bottom }
-  if (slot === 'top' || slot === 'bottom') delete next.dress
+/** What cannot be worn together: a dress is a top and a skirt in one. */
+const INSTEAD_OF: Partial<Record<Slot, readonly Slot[]>> = { dress: ['top', 'bottom'], top: ['dress'], bottom: ['dress'] }
+const replaces = (slot: Slot, look: Look): Slot[] => (INSTEAD_OF[slot] ?? []).filter((other) => look[other])
+
+/** Hang a piece in its place. What was there goes, and so does what cannot be worn with it. */
+function put(look: Look, garment: Garment): Look {
+  const slot = slotOf(garment), next: Look = { ...look, [slot]: garment.id }
+  for (const other of replaces(slot, look)) delete next[other]
   return next
 }
 
@@ -48,10 +48,32 @@ export function takeOff(look: Look, slot: Slot): Look {
   return next
 }
 
-/** Build a look from saved garment ids. Unknown ids are skipped; if two compete for a slot the later one wins. */
+/**
+ * Put a garment on, or take it off if it is worn already. Changing from a top and trousers into a dress, or back, takes the coat off too:
+ * closed over the new piece it would hide the very thing that was just chosen. It can go on again over it.
+ */
+export function wear(look: Look, garment: Garment): Look {
+  const slot = slotOf(garment)
+  if (look[slot] === garment.id) return takeOff(look, slot)
+  const next = put(look, garment)
+  return replaces(slot, look).length ? takeOff(next, 'outer') : next
+}
+
+/** What had to come off for the piece that was just put on, from the top down. Another one of the same kind is not among it: that one is simply exchanged. */
+export function cameOff(before: Look, after: Look): Slot[] {
+  return SLOTS.filter((slot) => before[slot] && !after[slot])
+}
+
+/** Build a look from garment ids. Unknown ids are skipped; if two compete for a place the later one wins (`leftOut` says which did not make it). */
 export function lookFromIds(ids: string[], garments: Garment[]): Look {
   const byId = new Map(garments.map((g) => [g.id, g]))
-  return ids.reduce<Look>((look, id) => { const g = byId.get(id); return g ? wear(look, g) : look }, {})
+  return ids.reduce<Look>((look, id) => { const g = byId.get(id); return g ? put(look, g) : look }, {})
+}
+
+/** The garments of these that have no place in the look made of them, because another one has it. */
+export function leftOut(ids: string[], garments: Garment[]): Garment[] {
+  const worn = new Set(lookIds(lookFromIds(ids, garments)))
+  return garments.filter((g) => ids.includes(g.id) && !worn.has(g.id))
 }
 
 /** Garment ids in body order, top to bottom: the order a saved outfit lists them in. */
@@ -84,7 +106,7 @@ export function cycle(state: WardrobeState, look: Look, slot: Slot, step = 1, in
   if (!options.length) return look
   const at = options.findIndex((g) => g.id === look[slot])
   const next = options[(at < 0 ? (step > 0 ? 0 : options.length - 1) : (at + step + options.length) % options.length)]!
-  return wear({ ...look, [slot]: undefined } as Look, next)
+  return put(look, next)
 }
 
 /** Start from the daily suggestion, then "换一套" with a different offset. With the built-in pieces, those are suggested like clothes one owns. */

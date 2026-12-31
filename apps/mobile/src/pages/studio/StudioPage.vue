@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Garment, Outfit } from '../../domain/schema'
-import { SLOT_LABELS, cycle, lookGarments, lookIds, pickable, randomLook, reviewLook, sameGarments, slotOf, takeOff, wear, type Look, type Slot } from '../../domain/studio'
+import { SLOT_LABELS, lookGarments, lookIds, pickable, randomLook, reviewLook, sameGarments, slotOf, takeOff, type Slot } from '../../domain/studio'
 import { wardrobe } from '../../stores/wardrobe'
-import { catalogOnRail, studio, resetStudio, openInStudio } from '../../stores/studio'
+import { catalogOnRail, change, everything, leaveStage, openInStudio, putOn, stage, startOver, stepBack, studio, swapOn } from '../../stores/studio'
 import { ensureCutout } from '../../stores/cutouts'
 import { keepPieces } from '../../stores/catalog'
-import { isCatalogId, withCatalog } from '../../domain/catalog'
+import { isCatalogId } from '../../domain/catalog'
 import { messageOf, notify } from '../../platform/utils'
 import { tick } from '../../platform/touch'
 import AppIcon from '../../components/AppIcon.vue'
@@ -23,43 +23,35 @@ import ShowMore from '../../components/ShowMore.vue'
 
 const emit = defineEmits<{ mode: [value: FittingMode], open: [id: string, list: string[]], schedule: [outfitId: string], navigate: [tab: string] }>()
 const data = computed(() => wardrobe.ui.data)
-/** The wardrobe and the built-in pieces together: whatever is on the stage is found here. */
-const everything = computed(() => withCatalog(data.value).garments)
 const pool = computed(() => pickable(data.value, studio.includeWishlist, catalogOnRail.value))
-const worn = computed(() => lookIds(studio.look))
-const items = computed(() => lookGarments(studio.look, everything.value))
-const review = computed(() => reviewLook(data.value, studio.look))
+const worn = computed(() => lookIds(stage.value))
+const items = computed(() => lookGarments(stage.value, everything.value))
+const review = computed(() => reviewLook(data.value, stage.value))
 /** The most important first: there is only so much room next to the figure, and what does not fit is left out. */
 const hints = computed(() => (worn.value.length ? [...review.value.problems, ...review.value.notes, ...review.value.missing] : ['点衣服穿上']))
 const editing = computed(() => data.value.outfits.find((o) => o.id === studio.outfitId))
 /** The saved outfit, while the stage shows it as it was saved. Once a piece is changed it is a new look that has no name until it is saved. */
-const unchanged = computed(() => (editing.value && sameGarments(studio.look, editing.value.garmentIds) ? editing.value : undefined))
+const unchanged = computed(() => (editing.value && sameGarments(stage.value, editing.value.garmentIds) ? editing.value : undefined))
 // Cut each garment out the first time it is put on the stage; until then the original photo is shown.
 watch(worn, (ids) => { ids.forEach((id) => { void ensureCutout(id) }) }, { immediate: true })
-
-/* ---- every change can be taken back, one after the other ---- */
-type Step = Pick<typeof studio, 'look' | 'name' | 'occasion' | 'outfitId'>
-const past = ref<Step[]>([])
-function remember() { past.value = [...past.value.slice(-29), { look: studio.look, name: studio.name, occasion: studio.occasion, outfitId: studio.outfitId }] }
-function change(next: Look) { if (lookIds(next).join() === lookIds(studio.look).join()) return; remember(); studio.look = next }
-function stepBack() { const last = past.value.at(-1); if (last) { past.value = past.value.slice(0, -1); Object.assign(studio, last) } }
+onBeforeUnmount(leaveStage)
 
 /* ---- the piece that is being changed ---- */
 const kind = ref<Slot | 'all'>('all'), active = ref<Slot | ''>('')
-const current = computed(() => active.value ? everything.value.find((g) => g.id === studio.look[active.value as Slot]) : undefined)
+const current = computed(() => active.value ? everything.value.find((g) => g.id === stage.value[active.value as Slot]) : undefined)
 watch(current, (garment) => { if (!garment) active.value = '' })
 const others = computed(() => active.value ? pool.value.filter((g) => slotOf(g) === active.value) : [])
 function choose(slot: Slot | '') { active.value = slot; if (slot) kind.value = slot }
-function pick(garment: Garment) { change(wear(studio.look, garment)); active.value = worn.value.includes(garment.id) ? slotOf(garment) : '' }
-function swap(slot: Slot, step: number) { active.value = slot; change(cycle(data.value, studio.look, slot, step, studio.includeWishlist, catalogOnRail.value)); tick() }
-function takeoff() { if (active.value) change(takeOff(studio.look, active.value)) }
+function pick(garment: Garment) { putOn(garment); active.value = worn.value.includes(garment.id) ? slotOf(garment) : '' }
+function swap(slot: Slot, step: number) { active.value = slot; swapOn(slot, step); tick() }
+function takeoff() { if (active.value) change(takeOff(stage.value, active.value)) }
 let shuffle = 0
 function random() { active.value = ''; change(randomLook(data.value, shuffle++, undefined, catalogOnRail.value)) }
-function startOver() { remember(); active.value = ''; resetStudio() }
+function clear() { active.value = ''; startOver() }
 
 /* ---- which clothes are offered ---- */
 const range = computed<MenuItem[]>(() => [{ id: 'wishlist', label: '显示想买的', checked: studio.includeWishlist }, { id: 'catalog', label: '显示内置款式', checked: catalogOnRail.value }])
-const without = (gone: (id: string) => boolean) => change(Object.fromEntries(Object.entries(studio.look).filter(([, id]) => !gone(id as string))))
+const without = (gone: (id: string) => boolean) => change(Object.fromEntries(Object.entries(stage.value).filter(([, id]) => !gone(id as string))))
 function setRange(id: string) {
   if (id === 'catalog') { studio.includeCatalog = !catalogOnRail.value; if (!studio.includeCatalog) without(isCatalogId) }
   if (id === 'wishlist') {
@@ -79,16 +71,16 @@ async function save(name: string, occasion: Outfit['occasion'], next: 'stay' | '
   try {
     // An outfit can only be made of garments that are in the wardrobe, so built-in pieces go on the wish list first.
     const kept = await keepPieces(worn.value)
-    if (kept.size) { studio.includeWishlist = true; studio.look = Object.fromEntries(Object.entries(studio.look).map(([slot, id]) => [slot, kept.get(id as string) ?? id])) }
-    const update = !!studio.outfitId && next !== 'copy'
+    if (kept.size) { studio.includeWishlist = true; studio.look = Object.fromEntries(Object.entries(stage.value).map(([slot, id]) => [slot, kept.get(id as string) ?? id])) }
+    const update = !!editing.value && next !== 'copy' // One that was deleted meanwhile is saved as a new one.
     const outfit = update ? wardrobe.updateOutfit(studio.outfitId, { name, garmentIds: worn.value, occasion }) : wardrobe.createOutfit(worn.value, name, occasion)
-    studio.outfitId = outfit.id; studio.name = outfit.name; studio.occasion = outfit.occasion; past.value = []
+    studio.outfitId = outfit.id; studio.name = outfit.name; studio.occasion = outfit.occasion; studio.past = []
     saveOpen.value = false
     notify(`${update ? '已保存修改' : '搭配已保存'}${kept.size ? '，内置款式已加入想买' : ''}`)
     if (next === 'plan') emit('schedule', outfit.id)
   } catch (e) { notify(messageOf(e)) } finally { saving.value = false }
 }
-function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); past.value = []; active.value = ''; listOpen.value = false }
+function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); active.value = ''; listOpen.value = false }
 </script>
 <template>
   <PageBar title="试衣间" quiet>
@@ -97,13 +89,13 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); pa
   </PageBar>
   <view class="studio">
     <view class="stage-col">
-      <MannequinStage class="studio-stage" :look="studio.look" :garments="everything" :active="active" @pick="choose" @swap="swap">
+      <MannequinStage class="studio-stage" :look="stage" :garments="everything" :active="active" @pick="choose" @swap="swap">
         <view class="stage-words"><text v-if="editing" class="stage-name">{{ editing.name }}</text><view class="stage-hints"><text v-for="hint in hints" :key="hint" class="stage-hint">{{ hint }}</text></view></view>
         <view class="stage-tools">
-          <button class="stage-tool" :disabled="!past.length" @click="stepBack"><AppIcon name="undo" :size="22" :tone="past.length ? 'ink' : 'faint'" /><text>撤销</text></button>
+          <button class="stage-tool" :disabled="!studio.past.length" @click="stepBack"><AppIcon name="undo" :size="22" :tone="studio.past.length ? 'ink' : 'faint'" /><text>撤销</text></button>
           <button class="stage-tool" @click="random"><AppIcon name="refresh" :size="22" /><text>随机</text></button>
           <button class="stage-tool" :disabled="!items.length" @click="shareOpen = true"><AppIcon name="share" :size="22" :tone="items.length ? 'ink' : 'faint'" /><text>分享</text></button>
-          <button class="stage-tool" :disabled="!items.length && !editing" @click="startOver"><AppIcon :name="editing ? 'plus' : 'delete'" :size="22" :tone="items.length || editing ? 'ink' : 'faint'" /><text>{{ editing ? '新建' : '清空' }}</text></button>
+          <button class="stage-tool" :disabled="!items.length && !editing" @click="clear"><AppIcon :name="editing ? 'plus' : 'delete'" :size="22" :tone="items.length || editing ? 'ink' : 'faint'" /><text>{{ editing ? '新建' : '清空' }}</text></button>
         </view>
         <view v-if="current && active" class="piece-bar" role="group" :aria-label="SLOT_LABELS[active]">
           <button class="piece-step" :aria-label="`上一件${SLOT_LABELS[active]}`" :disabled="others.length < 2" @click="swap(active, -1)"><AppIcon name="back" :size="20" :tone="others.length < 2 ? 'faint' : 'ink'" /></button>

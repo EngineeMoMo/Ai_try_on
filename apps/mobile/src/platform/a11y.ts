@@ -6,7 +6,7 @@
  * browser would give a real control: a role, a place in the tab order, Enter/Space to press, a name for every text box, disabled and
  * checked state, and a live region for the pop-up messages. It runs only in the browser; the native App has its own accessibility layer.
  */
-import { undo, undoOffer } from './undo'
+import { canUndo, takeOffer } from './undo'
 
 const PRESSABLE = 'uni-button, .uni-modal__btn'
 /** The page's structure, so a screen-reader user can jump between the header, the menu, the main content and the headings. */
@@ -133,7 +133,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (!(target instanceof Element)) return
   if (handledKey && event.key !== handledKey) handledKey = ''
   // While something can be taken back, Ctrl+Z does it: the bar is far down in the tab order and does not stay for long. A text field keeps its own.
-  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z' && undoOffer.text && !target.matches('input, textarea')) { event.preventDefault(); undo(); return }
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z' && canUndo() && !target.matches('input, textarea')) { event.preventDefault(); takeOffer(); return }
   if (target.matches('.uni-picker-item')) {
     const items = Array.from(target.parentElement?.querySelectorAll<HTMLElement>('.uni-picker-item') ?? []), at = items.indexOf(target as HTMLElement)
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); items[Math.max(0, Math.min(items.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus() }

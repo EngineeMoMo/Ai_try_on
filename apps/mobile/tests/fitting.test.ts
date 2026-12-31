@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoState } from '../src/domain/demo'
-import { pickForFitting } from '../src/domain/fitting'
+import { gaveWay, pickForFitting } from '../src/domain/fitting'
 import { ApiError, type Job } from '../src/platform/api'
 import { createPoller, finishedSince, isWorking } from '../src/platform/jobPolling'
 import { createSubmissionJournal, type SubmissionBody } from '../src/platform/submission'
@@ -28,6 +28,16 @@ describe('选要试的衣服', () => {
   it('再点一下就取消，另一件不受影响', () => {
     expect(pick([top.id, bottom.id], top)).toEqual([bottom.id])
     expect(pick([bottom.id], bottom)).toEqual([])
+  })
+  it('让出来的是哪几类说得出名字；同一类换一件、再点一下取消都不算', () => {
+    const gone = (before: string[], garment: typeof top, pairs = true) => gaveWay(before, pick(before, garment, pairs), garments)
+    expect(gone([top.id, bottom.id], dress)).toEqual(['上装', '下装'])
+    expect(gone([bottom.id], dress)).toEqual(['下装'])
+    expect(gone([dress.id], top)).toEqual(['连衣裙'])
+    expect(gone([top.id], bottom, false)).toEqual(['上装']) // One at a time: the top cannot stay.
+    expect(gone([top.id], bottom)).toEqual([])
+    expect(gone([top.id, bottom.id], otherTop)).toEqual([])
+    expect(gone([], dress)).toEqual([])
   })
   it('服务一次只能试一件时，永远只选中一件', () => {
     expect(pick([top.id], bottom, false)).toEqual([bottom.id])

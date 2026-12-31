@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoState } from '../src/domain/demo'
 import { defaultState, type Garment, type WardrobeState } from '../src/domain/schema'
-import { accessoryKind, cycle, lookFromIds, lookGarments, lookIds, pickable, randomLook, reviewLook, sameGarments, slotOf, takeOff, wear, type Look } from '../src/domain/studio'
+import { accessoryKind, cameOff, cycle, leftOut, lookFromIds, lookGarments, lookIds, pickable, randomLook, reviewLook, sameGarments, slotOf, takeOff, wear, type Look } from '../src/domain/studio'
 import { wardrobe } from '../src/stores/wardrobe'
-import { openInStudio, resetStudio, studio } from '../src/stores/studio'
+import { addToStudio, change, openInStudio, putOn, resetStudio, stage, stepBack, studio, swapOn } from '../src/stores/studio'
+import { dropUndo, offerUndo, takeOffer, undoOffer } from '../src/platform/undo'
 import { dateKey } from '../src/domain/outfits'
 import { CATALOG_GARMENTS } from '../src/domain/catalog'
 
@@ -47,6 +48,27 @@ describe('穿上与取下', () => {
     look = wear(look, g(s, 'demo-garment-4'))
     expect(look).toEqual({ bottom: 'demo-garment-4', shoes: 'demo-garment-7' })
   })
+  it('换成连衣裙，或者从连衣裙换回来，外套也一起取下；想要再穿上，穿上以后换别的连衣裙不再取下', () => {
+    const s = state(), other: Garment = { ...g(s, 'demo-garment-5'), id: 'other-dress' }
+    const dressed = lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6', 'demo-garment-7', 'demo-garment-9'], s.garments)
+    let look = wear(dressed, g(s, 'demo-garment-5'))
+    expect(look).toEqual({ dress: 'demo-garment-5', shoes: 'demo-garment-7', neck: 'demo-garment-9' })
+    expect(cameOff(dressed, look)).toEqual(['outer', 'top', 'bottom']) // from the top down, as they are named
+    look = wear(look, g(s, 'demo-garment-6'))
+    expect(look).toMatchObject({ dress: 'demo-garment-5', outer: 'demo-garment-6' })
+    expect(wear(look, other)).toMatchObject({ dress: 'other-dress', outer: 'demo-garment-6' })
+    const back = wear(look, g(s, 'demo-garment-0'))
+    expect(back).toEqual({ top: 'demo-garment-0', shoes: 'demo-garment-7', neck: 'demo-garment-9' })
+    expect(cameOff(look, back)).toEqual(['outer', 'dress'])
+  })
+  it('没有冲突时外套不动：同一个部位换一件不算换下，单独取下一件也不带走别的', () => {
+    const s = state(), look = lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6'], s.garments)
+    const other = wear(look, g(s, 'demo-garment-1'))
+    expect(other).toEqual({ top: 'demo-garment-1', bottom: 'demo-garment-3', outer: 'demo-garment-6' })
+    expect(cameOff(look, other)).toEqual([])
+    expect(wear({ outer: 'demo-garment-6' }, g(s, 'demo-garment-5'))).toEqual({ outer: 'demo-garment-6', dress: 'demo-garment-5' })
+    expect(wear(look, g(s, 'demo-garment-0'))).toEqual({ bottom: 'demo-garment-3', outer: 'demo-garment-6' })
+  })
   it('外套、围巾、帽子、包可以叠加，互不影响', () => {
     const s = state()
     const look = lookFromIds(['demo-garment-0', 'demo-garment-3', 'demo-garment-6', 'demo-garment-9', 'demo-garment-10', 'demo-garment-8'], s.garments)
@@ -64,6 +86,13 @@ describe('穿上与取下', () => {
   it('从已保存的搭配还原：未知编号被跳过；同部位冲突时后者生效', () => {
     const s = state()
     expect(lookFromIds(['ghost', 'demo-garment-0', 'demo-garment-1'], s.garments)).toEqual({ top: 'demo-garment-1' })
+  })
+  it('一次放上去几件：外套和连衣裙是一起选的，都穿上；放不下的几件说得出来', () => {
+    const s = state(), ids = ['demo-garment-0', 'demo-garment-3', 'demo-garment-6', 'demo-garment-5']
+    expect(lookFromIds(ids, s.garments)).toEqual({ outer: 'demo-garment-6', dress: 'demo-garment-5' })
+    expect(leftOut(ids, s.garments).map((x) => x.id)).toEqual(['demo-garment-0', 'demo-garment-3'])
+    expect(leftOut(['demo-garment-0', 'demo-garment-1', 'demo-garment-2', 'ghost'], s.garments).map((x) => x.id)).toEqual(['demo-garment-0', 'demo-garment-1'])
+    expect(leftOut(['demo-garment-0', 'demo-garment-3', 'demo-garment-6'], s.garments)).toEqual([])
   })
 })
 
@@ -145,15 +174,25 @@ describe('搭配检查', () => {
   })
 })
 
-describe('保存与编辑搭配（store）', () => {
-  beforeEach(() => {
-    if (wardrobe.ui.demo) wardrobe.endDemo()
-    wardrobe.ui.data = defaultState(); wardrobe.ui.loadingError = ''; wardrobe.ui.initialized = true
-    const store = new Map<string, string>()
-    vi.stubGlobal('uni', { getStorageSync: (k: string) => store.get(k) ?? '', setStorageSync: (k: string, v: string) => store.set(k, v), removeStorageSync: (k: string) => store.delete(k) })
-    wardrobe.ui.data = demoState(); wardrobe.ui.data.plans = []; wardrobe.ui.data.outfits = []; wardrobe.ui.data.wearLogs = []
-    resetStudio()
+const said: string[] = []
+afterEach(() => { dropUndo(); vi.unstubAllGlobals() })
+
+/** The sample clothes as a wardrobe of one's own, and an empty stage. */
+function fresh(): void {
+  if (wardrobe.ui.demo) wardrobe.endDemo()
+  wardrobe.ui.data = defaultState(); wardrobe.ui.loadingError = ''; wardrobe.ui.initialized = true
+  const store = new Map<string, string>()
+  said.length = 0
+  vi.stubGlobal('uni', {
+    getStorageSync: (k: string) => store.get(k) ?? '', setStorageSync: (k: string, v: string) => store.set(k, v), removeStorageSync: (k: string) => store.delete(k),
+    showToast: ({ title }: { title: string }) => said.push(title),
   })
+  wardrobe.ui.data = demoState(); wardrobe.ui.data.plans = []; wardrobe.ui.data.outfits = []; wardrobe.ui.data.wearLogs = []
+  resetStudio(); studio.past = []
+}
+
+describe('保存与编辑搭配（store）', () => {
+  beforeEach(fresh)
   it('更新搭配：换衣物、改名、改场景；日历仍指向它', () => {
     const outfit = wardrobe.createOutfit(['demo-garment-0', 'demo-garment-3'], '旧名字')
     wardrobe.schedule(outfit.id, '2026-12-01')
@@ -175,6 +214,7 @@ describe('保存与编辑搭配（store）', () => {
     openInStudio(outfit.garmentIds, outfit)
     expect(studio).toMatchObject({ name: '试搭', outfitId: outfit.id, includeWishlist: true })
     expect(Object.values(studio.look)).toContain('demo-garment-2')
+    expect(said).toEqual(['同一个部位只能穿一件，有 1 件没穿上']) // Two tops were saved together, and the figure has room for one.
     resetStudio()
     expect(studio.look).toEqual({}); expect(studio.outfitId).toBe('')
   })
@@ -197,12 +237,118 @@ describe('保存与编辑搭配（store）', () => {
   })
   it('分享时只有没改动的保存过的搭配带着名字；改了还没保存的，和没保存过的一样没有名字', () => {
     const page = readFileSync(fileURLToPath(new URL('../src/pages/studio/StudioPage.vue', import.meta.url)), 'utf8')
-    expect(page).toContain('const unchanged = computed(() => (editing.value && sameGarments(studio.look, editing.value.garmentIds) ? editing.value : undefined))')
+    expect(page).toContain('const unchanged = computed(() => (editing.value && sameGarments(stage.value, editing.value.garmentIds) ? editing.value : undefined))')
     expect(page).toContain('<ShareLookSheet v-if="shareOpen" :garment-ids="worn" :name="unchanged?.name" @close="shareOpen = false" />')
     expect(page).not.toContain(':name="editing?.name"')
     // The sheet itself: a picture that arrives after the sheet was closed gets no address, and says nothing.
     const sheet = readFileSync(fileURLToPath(new URL('../src/components/ShareLookSheet.vue', import.meta.url)), 'utf8')
     expect(sheet).toContain("const made = await drawLook(pieces)\n    if (!open) return\n    picture.value = made; shown.value = URL.createObjectURL(made)")
     expect(sheet).toContain('onBeforeUnmount(() => { open = false; if (shown.value) URL.revokeObjectURL(shown.value) })')
+  })
+})
+
+describe('部位冲突时说清楚（store）', () => {
+  beforeEach(fresh)
+  const on = (...numbers: number[]) => { for (const n of numbers) putOn(g(wardrobe.ui.data, `demo-garment-${n}`)) }
+  const piece = (id: string) => CATALOG_GARMENTS.find((one) => one.id === id)!
+
+  it('穿着上装、下装和外套时选连衣裙：旧的换下，写明换下了哪几件，撤销一次全部回来', () => {
+    on(0, 3, 6, 7)
+    expect(undoOffer.text).toBe('') // A coat over a top and trousers: nothing had to go, and the coat itself is there to see.
+    on(5)
+    expect(stage.value).toEqual({ dress: 'demo-garment-5', shoes: 'demo-garment-7' })
+    expect(undoOffer).toMatchObject({ text: '已换下外套、上装和下装', label: '撤销' })
+    takeOffer()
+    expect(stage.value).toEqual({ top: 'demo-garment-0', bottom: 'demo-garment-3', outer: 'demo-garment-6', shoes: 'demo-garment-7' })
+    expect(said).toEqual(['已恢复']); expect(undoOffer.text).toBe('')
+  })
+  it('反过来也一样；自己再点一下取下来的，不用说', () => {
+    on(5, 0)
+    expect(undoOffer.text).toBe('已换下连衣裙')
+    on(0)
+    expect(stage.value).toEqual({}); expect(undoOffer.text).toBe('')
+  })
+  it('接着改别的，这条提示就过时了，马上收起来；人台上的“撤销”仍然一步步退', () => {
+    on(0, 3); on(5)
+    expect(undoOffer.text).toBe('已换下上装和下装')
+    on(7)
+    expect(undoOffer.text).toBe('')
+    stepBack(); expect(stage.value).toEqual({ dress: 'demo-garment-5' })
+    stepBack(); expect(stage.value).toEqual({ top: 'demo-garment-0', bottom: 'demo-garment-3' })
+    on(5); expect(undoOffer.text).toBe('已换下上装和下装')
+    stepBack(); expect(undoOffer.text).toBe('') // Taken back at the figure: there is nothing left for the bar to do.
+  })
+  it('别处的提示（例如刚删掉一件）不会被人台上的改动收走', () => {
+    on(0); wardrobe.undoable(() => undefined)
+    const other = wardrobe.ui.data.garments[8]!
+    offerUndo(`已删除「${other.name}」`, () => undefined)
+    on(3)
+    expect(undoOffer.text).toBe(`已删除「${other.name}」`)
+  })
+  it('能一起穿、但外套盖住了新选的那件：外套留着，提示里可以取下外套，取下算一步', () => {
+    on(6, 0)
+    expect(stage.value).toEqual({ outer: 'demo-garment-6', top: 'demo-garment-0' })
+    expect(undoOffer).toMatchObject({ text: '外套盖住了上装', label: '取下外套' })
+    takeOffer()
+    expect(stage.value).toEqual({ top: 'demo-garment-0' }); expect(said).toEqual([])
+    stepBack()
+    expect(stage.value).toEqual({ outer: 'demo-garment-6', top: 'demo-garment-0' })
+    // Trousers come out below the coat, so there is nothing to say about them; and a coat put on last is seen itself.
+    on(3); expect(undoOffer.text).toBe('')
+    resetStudio(); on(5, 6); expect(undoOffer.text).toBe('')
+  })
+  it('用箭头或者左右滑换下一件也一样：换的是外套里面的那件就说，看得见的不说；只有一件可换时什么都不发生', () => {
+    on(0, 3, 6); expect(undoOffer.text).toBe('')
+    swapOn('top', 1)
+    expect(stage.value).toEqual({ top: 'demo-garment-1', bottom: 'demo-garment-3', outer: 'demo-garment-6' })
+    expect(undoOffer).toMatchObject({ text: '外套盖住了上装', label: '取下外套' })
+    swapOn('bottom', 1); expect(stage.value.bottom).not.toBe('demo-garment-3'); expect(undoOffer.text).toBe('')
+    const steps = studio.past.length; swapOn('outer', 1)
+    expect(stage.value.outer).toBe('demo-garment-6'); expect(studio.past).toHaveLength(steps); expect(undoOffer.text).toBe('')
+  })
+  it('长风衣把短裤和短裙盖住了要说，盖不住的不说', () => {
+    const say = (coat: string, other: string) => { resetStudio(); dropUndo(); putOn(piece(coat)); putOn(piece(other)); return undoOffer.text }
+    expect(say('catalog-beige-trench', 'catalog-denim-shorts')).toBe('外套盖住了下装')
+    expect(say('catalog-beige-trench', 'catalog-caramel-skirt')).toBe('外套盖住了下装')
+    expect(say('catalog-beige-trench', 'catalog-red-dress')).toBe('外套盖住了连衣裙')
+    expect(say('catalog-beige-trench', 'catalog-khaki-chinos')).toBe('')
+    for (const coat of ['catalog-navy-blazer', 'catalog-cream-puffer']) for (const other of ['catalog-denim-shorts', 'catalog-caramel-skirt', 'catalog-khaki-chinos']) expect(say(coat, other), `${coat} ${other}`).toBe('')
+  })
+  it('“去搭配”放上去一件时同样说明；已经穿着的不会被取下', () => {
+    on(0, 3); addToStudio('demo-garment-5')
+    expect(undoOffer.text).toBe('已换下上装和下装')
+    addToStudio('demo-garment-5')
+    expect(stage.value).toEqual({ dress: 'demo-garment-5' })
+  })
+  it('一次放上去的几件里有穿不下的，说有几件；原来没保存的那一套可以撤销回来', () => {
+    on(4, 7)
+    openInStudio(['demo-garment-0', 'demo-garment-1', 'demo-garment-3', 'demo-garment-5'])
+    expect(stage.value).toEqual({ dress: 'demo-garment-5' })
+    expect(said).toEqual(['同一个部位只能穿一件，有 3 件没穿上'])
+    stepBack()
+    expect(stage.value).toEqual({ bottom: 'demo-garment-4', shoes: 'demo-garment-7' })
+    // The same outfit opened twice is not a step of its own.
+    const outfit = wardrobe.createOutfit(['demo-garment-4', 'demo-garment-7'], '通勤')
+    openInStudio(outfit.garmentIds, outfit); const steps = studio.past.length
+    openInStudio(outfit.garmentIds, outfit); expect(studio.past).toHaveLength(steps)
+  })
+  it('删掉了的衣服不再站在人台上，也不会算成换下的；撤销删除后它又回来', () => {
+    on(0, 7)
+    const restore = wardrobe.undoable(() => wardrobe.deleteGarment('demo-garment-0'))
+    expect(stage.value).toEqual({ shoes: 'demo-garment-7' })
+    restore(); expect(stage.value).toEqual({ top: 'demo-garment-0', shoes: 'demo-garment-7' })
+    wardrobe.deleteGarment('demo-garment-0')
+    on(5); expect(undoOffer.text).toBe('')
+    expect(studio.look).toEqual({ dress: 'demo-garment-5', shoes: 'demo-garment-7' })
+  })
+  it('换成示例衣橱或者退出示例，人台从头开始，之前的提示也不能再把旧衣服带回来', () => {
+    on(0, 3); on(5)
+    wardrobe.beginDemo()
+    expect(studio).toMatchObject({ look: {}, name: '', outfitId: '', past: [], includeCatalog: null })
+    takeOffer()
+    expect(said).toEqual(['衣橱已经换过，不能再恢复']); expect(studio.look).toEqual({})
+    on(1); wardrobe.endDemo()
+    expect(studio.look).toEqual({})
+    change({ top: 'demo-garment-1' }); expect(studio.past).toHaveLength(1)
   })
 })

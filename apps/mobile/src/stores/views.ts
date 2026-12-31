@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
-import type { Category, Garment } from '../domain/schema'
+import type { Category, Garment, Outfit } from '../domain/schema'
+import type { Look } from '../domain/studio'
 
 /**
  * Where one was on each page. A page is built anew every time its tab is opened, so what should still be there
@@ -24,9 +25,25 @@ const browseStart = () => ({ category: 'all' as Category | 'all', query: '' })
  */
 const fittingStart = () => ({ who: '', personId: '', picked: [] as string[], source: '' as '' | 'mine' | 'catalog', kind: 'all' as Category | 'all' })
 
+/**
+ * The look that is being put together on the stage (“搭配”). It is not in the wardrobe until somebody saves it; what can be done with it is in
+ * stores/studio.
+ */
+const studioStart = () => ({
+  look: {} as Look, name: '', occasion: '' as Outfit['occasion'] | '',
+  /** Set while editing a saved outfit; empty for a new one. */
+  outfitId: '',
+  /** How the stage looked before each of the last changes, the latest at the end. */
+  past: [] as Array<{ look: Look, name: string, occasion: Outfit['occasion'] | '', outfitId: string }>,
+  includeWishlist: false,
+  /** Whether the built-in pieces hang on the rail too. Null means nobody has chosen yet: they do as long as the wardrobe is empty. */
+  includeCatalog: null as boolean | null,
+})
+
 export const wardrobeView = reactive(wardrobeStart())
 export const browseView = reactive(browseStart())
 export const fittingView = reactive(fittingStart())
+export const studio = reactive(studioStart())
 /** How far down each tab was scrolled when it was left. */
 export const places: Record<string, number> = {}
 
@@ -41,5 +58,6 @@ export function freshView(tab: string): void {
 /** Another wardrobe: nothing that was looked for in the old one says anything about this one. */
 export function forgetViews(): void {
   for (const tab of ['wardrobe', 'browse', 'fitting']) freshView(tab)
+  Object.assign(studio, studioStart())
   for (const tab of Object.keys(places)) delete places[tab]
 }

@@ -3,7 +3,7 @@ import { demoState } from '../src/domain/demo'
 import { dateKey, shiftDay } from '../src/domain/outfits'
 import { defaultState } from '../src/domain/schema'
 import { useSwipe, useZoom, type TouchLike } from '../src/platform/touch'
-import { dropUndo, holdUndo, offerUndo, undo, undoOffer } from '../src/platform/undo'
+import { canUndo, dropUndo, holdUndo, offer, offerUndo, takeOffer, undoOffer } from '../src/platform/undo'
 import { notify } from '../src/platform/utils'
 import { wardrobe } from '../src/stores/wardrobe'
 
@@ -64,17 +64,29 @@ describe('删掉以后可以撤销', () => {
     const calls: string[] = []
     offerUndo('已删除衬衫', () => calls.push('衬衫')); offerUndo('已删除裤子', () => calls.push('裤子'))
     expect(undoOffer.text).toBe('已删除裤子')
-    undo(); undo()
+    takeOffer(); takeOffer()
     expect(calls).toEqual(['裤子']); expect(toasts).toEqual(['已恢复']); expect(undoOffer.text).toBe('')
     offerUndo('已删除鞋', () => calls.push('鞋'))
     vi.advanceTimersByTime(5900); expect(undoOffer.text).toBe('已删除鞋')
     vi.advanceTimersByTime(200); expect(undoOffer.text).toBe('')
-    undo(); expect(calls).toEqual(['裤子']); holdUndo(false); vi.advanceTimersByTime(7000)
+    takeOffer(); expect(calls).toEqual(['裤子']); holdUndo(false); vi.advanceTimersByTime(7000)
     offerUndo('已删除帽子', () => calls.push('帽子'))
     vi.advanceTimersByTime(5000); holdUndo(true); vi.advanceTimersByTime(60_000); expect(undoOffer.text, '鼠标或键盘停在上面时不消失').toBe('已删除帽子')
     holdUndo(false); vi.advanceTimersByTime(5900); expect(undoOffer.text).toBe('已删除帽子'); vi.advanceTimersByTime(200); expect(undoOffer.text).toBe('')
-    offerUndo('已删除包', () => { throw new Error('衣橱已经换过，不能再恢复。') }); undo()
+    offerUndo('已删除包', () => { throw new Error('衣橱已经换过，不能再恢复。') }); takeOffer()
     expect(toasts.at(-1)).toBe('衣橱已经换过，不能再恢复')
+  })
+  it('提示条也可以给别的按钮：Ctrl+Z 只管撤销；过时了可以收回，但收不走后来的一条', () => {
+    const calls: string[] = []
+    offer('外套盖住了上装', '取下外套', () => { calls.push('取下') })
+    expect(undoOffer).toMatchObject({ text: '外套盖住了上装', label: '取下外套' }); expect(canUndo()).toBe(false)
+    takeOffer(); expect(calls).toEqual(['取下']); expect(toasts).toEqual([]) // Nothing came back, so nothing says so.
+    const first = offerUndo('已换下连衣裙', () => { calls.push('连衣裙') })
+    expect(undoOffer.label).toBe('撤销'); expect(canUndo()).toBe(true)
+    const second = offerUndo('已删除衬衫', () => { calls.push('衬衫') })
+    first(); expect(undoOffer.text).toBe('已删除衬衫')
+    second(); expect(undoOffer.text).toBe(''); expect(canUndo()).toBe(false)
+    takeOffer(); expect(calls).toEqual(['取下'])
   })
 })
 

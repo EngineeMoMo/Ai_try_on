@@ -59,7 +59,8 @@ const figures = computed<Figure[]>(() => [
 const figure = computed(() => figures.value.find(f => f.id === who.value) ?? figures.value[0]!)
 const person = computed(() => figure.value.poses.find(p => p.id === personId.value))
 function choose(id: string) { who.value = id; personId.value = figures.value.find(f => f.id === id)?.poses[0]?.id ?? '' }
-const pairs = computed(() => !!capability.value?.pairs)
+/** Whether a top and a bottom go together in one job. Without a service nobody knows yet, so both may be chosen; one that does them one at a time gets the first. */
+const pairs = computed(() => capability.value ? !!capability.value.pairs : mode.value === 'photo_tryon' && !providers.value.length)
 const { chosen, chosenIds } = usePicking(pairs)
 // The clothes are sent without the room around them, which the models would paint onto the person. That is prepared as soon as they are picked.
 watch(chosenIds, ids => { ids.forEach(id => { void ensureCutout(id) }) }, { immediate: true })
@@ -289,7 +290,7 @@ async function deleteSaved(id: string) {
           <button v-if="!figure.sample" class="pose" :aria-label="mode === 'video_tryon' ? '添加视频' : '添加照片'" :disabled="busy" @click="addPerson"><view class="person-thumb person-add daylight"><AppIcon name="plus" tone="muted" /></view></button>
         </view>
       </template>
-      <view class="pick-head"><text class="section-title">{{ mode === 'image_to_video' ? '选试穿照片' : '服饰' }}</text><text v-if="pairs && mode !== 'image_to_video'" class="pick-hint">上装下装可以一起试</text></view>
+      <view class="pick-head"><text class="section-title">{{ mode === 'image_to_video' ? '选试穿照片' : '服饰' }}</text><text v-if="capability && mode !== 'image_to_video'" class="pick-hint">{{ capability.pairs ? '上装下装可以一起试' : '一次试一件' }}</text></view>
       <view v-if="mode === 'image_to_video'" class="field"><picker :range="photoJobs" range-key="id" :disabled="busy" @change="sourceJobId = photoJobs[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ sourceJobId ? '已选好' : '选一张已完成的' }}</view></picker><text v-if="!photoJobs.length" class="panel-note">还没有完成的照片试穿。</text></view>
       <TryOnClothes v-else :pairs="pairs" :busy="busy" />
       <view v-if="providers.length > 1" class="field"><text class="field-label">试穿服务</text><picker :range="providers" range-key="name" :disabled="busy" @change="providerId = providers[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ selectedProvider?.name || '选一个' }}</view></picker><text v-if="selectedProvider" class="panel-note">{{ selectedProvider.price_note }}</text></view>

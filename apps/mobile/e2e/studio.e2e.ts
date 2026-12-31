@@ -68,9 +68,10 @@ describe('搭配（示例衣橱）', () => {
     expect(await page.locator('.rack-item.on').count()).toBe(5)
   })
 
-  it('连衣裙换掉上装和下装；再点一下取下；撤销一步步退回去', async () => {
+  it('连衣裙换掉上装和下装，并说明换下了什么；再点一下取下；撤销一步步退回去', async () => {
     await rack('海军蓝碎花连衣裙').click()
     expect(await places()).toEqual(['帽子', '围巾', '连衣裙', '鞋履'])
+    await page.locator('.undo-bar', { hasText: '已换下上装和下装' }).waitFor()
     await rack('海军蓝碎花连衣裙').click()
     expect(await places()).toEqual(['帽子', '围巾', '鞋履'])
     await hint('没选上装')
@@ -123,6 +124,127 @@ describe('搭配（示例衣橱）', () => {
     await page.locator('.mode-tabs').waitFor()
     expect((await worn(page)).map((label) => label.split('：')[1]).sort()).toEqual([...names].sort())
     expect(names.length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+/** Whether two things on the screen lie on each other. */
+const touching = async (screen: Page, one: string, other: string): Promise<boolean> => {
+  const [a, b] = await Promise.all([one, other].map(async (which) => (await screen.locator(which).boundingBox())!))
+  return a!.x < b!.x + b!.width && b!.x < a!.x + a!.width && a!.y < b!.y + b!.height && b!.y < a!.y + a!.height
+}
+
+describe('穿不到一起的衣服', () => {
+  for (const [name, viewport] of Object.entries({ 手机: { width: 375, height: 812 }, 平板: { width: 800, height: 1000 }, 电脑: { width: 1280, height: 860 } })) {
+    it(`${name}：穿着上装、下装和外套时选连衣裙，旧的换下并说明；外套盖住新选的那件也说，一点就取下`, async () => {
+      const own = await browser.newContext({ viewport }), screen = await own.newPage()
+      const choose = async (...names: string[]) => { for (const one of names) await screen.locator('.rack-item', { hasText: one }).click() }
+      const bar = screen.locator('.undo-bar'), on = async () => (await worn(screen)).map((label) => label.split('：')[0])
+      const says = async (text: string) => { await bar.filter({ hasText: text }).waitFor(); await still(screen); expect(await touching(screen, '.undo-bar', '.piece-bar'), text).toBe(false) }
+      await screen.goto(BASE); await started(screen); await nav(screen, '试衣间')
+      await choose('白色圆领 T 恤', '卡其休闲裤', '米色双排扣风衣', '棕色切尔西靴')
+      expect(await bar.count()).toBe(0)
+      await choose('红色无袖连衣裙')
+      await says('已换下外套、上装和下装')
+      expect(await on()).toEqual(['连衣裙', '鞋履'])
+      await bar.locator('.undo-button').click()
+      expect(await on()).toEqual(['外套', '上装', '下装', '鞋履']); expect(await bar.count()).toBe(0)
+      // Under the coat nothing is seen of another top, whether it is chosen from the list or with the arrows.
+      await choose('蓝白条纹衬衫'); await says('外套盖住了上装')
+      await screen.locator('.piece-bar uni-button[aria-label="下一件上装"]').click(); await says('外套盖住了上装')
+      const tops = await worn(screen); expect(tops[1]).toMatch(/^上装：/); expect(tops[1]).not.toBe('上装：蓝白条纹衬衫')
+      for (let i = 0; i < 2; i++) await screen.locator('.stage-tool', { hasText: '撤销' }).click()
+      expect((await worn(screen))[1]).toBe('上装：白色圆领 T 恤'); expect(await bar.count()).toBe(0)
+      // The coat goes on again over the dress, and stays there when another dress is tried under it.
+      await choose('红色无袖连衣裙', '米色双排扣风衣')
+      expect(await on()).toEqual(['外套', '连衣裙', '鞋履']); expect(await bar.count()).toBe(0)
+      await choose('黑色吊带裙')
+      await says('外套盖住了连衣裙')
+      expect(await worn(screen)).toEqual(['外套：米色双排扣风衣', '连衣裙：黑色吊带裙', '鞋履：棕色切尔西靴'])
+      await bar.locator('.undo-button', { hasText: '取下外套' }).click()
+      expect(await on()).toEqual(['连衣裙', '鞋履'])
+      // Back to trousers: now the dress is the old one.
+      await choose('卡其休闲裤')
+      await says('已换下连衣裙')
+      expect(await on()).toEqual(['下装', '鞋履'])
+      await nav(screen, '今天') // Nobody could tell there what it is about.
+      await bar.waitFor({ state: 'detached', timeout: 2000 })
+      await own.close()
+    })
+  }
+
+  it('在衣橱里选了几件同一个部位的去搭配，说明有几件没穿上；原来没保存的那一套能撤销回来', async () => {
+    const own = await browser.newContext({ viewport: { width: 1280, height: 900 } }), screen = await own.newPage()
+    await screen.goto(BASE); await started(screen); await buttonOn(screen, '看看示例').click(); await nav(screen, '试衣间')
+    await screen.locator('.rack-item', { hasText: '奶白色休闲鞋' }).click()
+    await nav(screen, '衣橱')
+    await screen.locator('.finder uni-button', { hasText: '选择' }).click()
+    for (const name of ['蓝色条纹衬衫', '白色基础 T 恤', '炭灰色垂感长裤', '海军蓝碎花连衣裙']) await screen.locator('.garment-card', { hasText: name }).locator('.card-open').click()
+    await buttonOn(screen, '去搭配').click()
+    await screen.getByText('同一个部位只能穿一件，有 3 件没穿上').first().waitFor()
+    expect(await worn(screen)).toEqual(['连衣裙：海军蓝碎花连衣裙'])
+    await screen.locator('.stage-tool', { hasText: '撤销' }).click()
+    expect(await worn(screen)).toEqual(['鞋履：奶白色休闲鞋'])
+    // Another wardrobe: nothing of the old one stays on the figure, not even unseen, so the next look can be saved at once.
+    await buttonOn(screen, '退出示例').click(); await nav(screen, '今天'); await nav(screen, '试衣间')
+    await screen.locator('.stage-hint', { hasText: '点衣服穿上' }).waitFor()
+    expect.soft(await screen.locator('.stage-tool', { hasText: '撤销' }).getAttribute('disabled')).not.toBeNull()
+    for (const name of ['白色圆领 T 恤', '卡其休闲裤']) await screen.locator('.rack-item', { hasText: name }).click()
+    await screen.locator('.save-look').click(); await sheet(screen, '保存搭配').locator('.primary').click()
+    await screen.locator('.stage-name').waitFor({ timeout: 5000 })
+    await own.close()
+  })
+
+  it('AI 试穿：没有连服务时上装和下装也能一起选；选连衣裙时说明换下了什么，不压在底部的按钮上', async () => {
+    const own = await browser.newContext({ viewport: { width: 375, height: 812 } }), screen = await own.newPage()
+    await screen.goto(BASE); await started(screen); await nav(screen, '试衣间')
+    await screen.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click()
+    await screen.locator('.more-garments').click()
+    const pick = (name: string) => screen.locator('.fitting-item', { hasText: name }).click(), picked = () => screen.locator('.try-on-piece .picked-name').allInnerTexts(), bar = screen.locator('.undo-bar')
+    await pick('卡其休闲裤'); await pick('白色圆领 T 恤')
+    expect(await picked()).toEqual(['白色圆领 T 恤', '卡其休闲裤']); expect(await bar.count()).toBe(0)
+    await pick('红色无袖连衣裙')
+    await bar.filter({ hasText: '已换下上装和下装' }).waitFor(); await still(screen)
+    expect(await picked()).toEqual(['红色无袖连衣裙'])
+    expect(await touching(screen, '.undo-bar', '.generate-button')).toBe(false)
+    await bar.locator('.undo-button').click()
+    expect(await picked()).toEqual(['白色圆领 T 恤', '卡其休闲裤'])
+    await pick('红色无袖连衣裙'); await pick('蓝白条纹衬衫')
+    await bar.filter({ hasText: '已换下连衣裙' }).waitFor()
+    await screen.locator('.mode-tabs .tab', { hasText: '搭配' }).click() // Out of sight, the bar has nothing to say any more.
+    await bar.waitFor({ state: 'detached', timeout: 2000 })
+    await own.close()
+  })
+})
+
+describe('人台上的东西在别处被删掉', () => {
+  it('打开着的搭配在计划里被删，还能存成新的一套；身上的一件被删就不在这一套里了，撤销删除又回来', async () => {
+    const own = await browser.newContext({ viewport: { width: 1280, height: 900 } }), screen = await own.newPage()
+    const save = async (name = '') => {
+      await screen.locator('.save-look').click()
+      if (name) await fieldOn(screen, '搭配名称').fill(name)
+      await sheet(screen, '保存搭配').locator('.primary').click()
+      await screen.locator('.stage-name', { hasText: '散步' }).waitFor({ timeout: 5000 })
+    }
+    await screen.goto(BASE); await started(screen); await buttonOn(screen, '看看示例').click(); await nav(screen, '试衣间')
+    for (const one of ['姜黄毛线帽', '燕麦色针织衫', '靛蓝直筒牛仔裤']) await screen.locator('.rack-item', { hasText: one }).click()
+    await save('散步')
+    await nav(screen, '计划')
+    await screen.locator('.saved-look', { hasText: '散步' }).locator('.icon-button').click(); await screen.locator('.pop-item', { hasText: '删除' }).click()
+    await screen.locator('.undo-bar', { hasText: '已删除「散步」' }).waitFor()
+    await nav(screen, '衣橱')
+    await screen.locator('.finder uni-button', { hasText: '选择' }).click()
+    await screen.locator('.garment-card', { hasText: '姜黄毛线帽' }).locator('.card-open').click()
+    await screen.locator('.select-tool', { hasText: '删除' }).click()
+    await screen.locator('.undo-bar', { hasText: '已删除' }).waitFor()
+    await nav(screen, '试衣间')
+    expect(await worn(screen)).toEqual(['上装：燕麦色针织衫', '下装：靛蓝直筒牛仔裤'])
+    expect(await screen.locator('.stage-name').count()).toBe(0)
+    await screen.locator('.undo-bar .undo-button').click() // What was said about another page still stands here.
+    expect(await worn(screen)).toEqual(['帽子：姜黄毛线帽', '上装：燕麦色针织衫', '下装：靛蓝直筒牛仔裤'])
+    await save()
+    await nav(screen, '计划')
+    expect(await screen.locator('.saved-look', { hasText: '散步' }).count()).toBe(1)
+    await own.close()
   })
 })
 
