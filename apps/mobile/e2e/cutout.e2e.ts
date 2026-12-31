@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core'
-import { addPhotos, button as buttonOn, closeSheet, edit, field, nav, reload, settings, sheet, started } from './app'
+import { addPhotos, button as buttonOn, closeSheet, cutoutShown, edit, field, nav, reload, settings, sheet, started, tapCutout } from './app'
+import { onFloor } from './floor'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const WEB = join(ROOT, 'apps', 'mobile', 'dist', 'build', 'h5')
@@ -65,7 +66,7 @@ const photo = (svg: string, top: string, bottom: string): Promise<string> => pag
   img.src = url!
 }), [`data:image/svg+xml;base64,${readFileSync(join(ROOT, 'apps/mobile/e2e/fixtures/garments', `${svg}.svg`)).toString('base64')}`, top, bottom] as [string, string, string])
 
-const shown = () => page.locator('.checker .photo-fill').evaluate((el) => getComputedStyle(el).backgroundImage)
+const shown = () => cutoutShown(page)
 /** Open the sheet from the garment that is open, and wait for its first result. */
 async function openSheet(): Promise<void> {
   await button('调整抠图').click()
@@ -146,7 +147,7 @@ describe('自动抠图：像手机拍的照片', () => {
     await nav(page, '试衣间')
     await rack('shirt').click()
     await expect.poll(async () => (await garments())[0]!.cutout!.mediaId, { timeout: 10_000 }).not.toBe(before)
-    expect((await garments())[0]!.cutout).toMatchObject({ method: 2, enabled: true, checked: false })
+    expect((await garments())[0]!.cutout).toMatchObject({ method: 3, enabled: true, checked: false })
   })
 
   it('“调整抠图”能打开，并排显示原照片和抠好的样子，并能保存', async () => {
@@ -163,16 +164,11 @@ describe('自动抠图：像手机拍的照片', () => {
 
   it('在两张图上点一下，都会记在照片上点到的地方，并马上重新抠；可以撤销', async () => {
     await openSheet()
-    const tap = async (where: string, x: number, y: number, width: number, height: number) => {
-      const frame = (await page.locator(where).boundingBox())!, scale = Math.min(frame.width / width, frame.height / height), before = await shown()
-      await page.mouse.click(frame.x + frame.width / 2 + (x - 0.5) * width * scale, frame.y + frame.height / 2 + (y - 0.5) * height * scale)
-      await expect.poll(shown, { timeout: 10_000 }).not.toBe(before)
-    }
-    await tap('.photo-frame.original', 0.5, 0.6, 720, 900) // Says that the middle of the shirt is backdrop.
+    await tapCutout(page, 'original', 0.5, 0.6, 720, 900) // Says that the middle of the shirt is backdrop.
     await button('点到的是衣服').click()
-    await tap('.photo-frame.original', 0.05, 0.95, 720, 900) // And that the lower left corner of the photo is garment, so the result now reaches there.
+    await tapCutout(page, 'original', 0.05, 0.95, 720, 900) // And that the lower left corner of the photo is garment, so the result now reaches there.
     await shot('cutout-marks')
-    await tap('.photo-frame.checker', 0.5, 0.2, 580, 740)
+    await tapCutout(page, 'checker', 0.5, 0.2, 580, 740)
     await sheet(page, '调整抠图').locator('uni-button[aria-label="撤销"]').click()
     await save()
     await expect.poll(async () => (await garments())[0]!.cutout!.marks.length, { timeout: 10_000 }).toBe(2)
@@ -221,6 +217,95 @@ describe('自动抠图：像手机拍的照片', () => {
     await nav(page, '试衣间')
     for (const name of ['shirt', 'trousers', 'shoes']) await rack(name).click()
     await expect.poll(async () => page.locator('.stage .piece.cut').count(), { timeout: 10_000 }).toBe(3)
+  })
+
+  /** A photo of a built-in piece on a floor, added as a garment of one's own, with its cut-out on the screen. */
+  async function floorPhoto(piece: string): Promise<void> {
+    await reload(page)
+    await started(page)
+    await addPhotos(page, [{ name: `${piece}.png`, mimeType: 'image/png', buffer: await onFloor(page, piece) }])
+    await closeSheet(page)
+    await edit(page, page.locator('.garment-card', { hasText: piece }))
+    await openSheet()
+  }
+  /**
+   * The cut-out on the screen next to the piece as it lies on the floor, in pixels of the copy that is cut, 480 x 640: how much of the floor in the gaps between
+   * the sleeves and the body is still there, how much of the cloth is gone, and where in the photo the largest gap and the largest rest of floor in one are.
+   */
+  const compare = async (piece: string) => page.evaluate(async ([cut, bare]) => {
+    const width = 480, height = 640, total = width * height
+    const pixels = async (url: string, whole: boolean) => {
+      const image = new Image(), canvas = document.createElement('canvas'); image.src = url; await image.decode()
+      canvas.width = whole ? width : image.naturalWidth; canvas.height = whole ? height : image.naturalHeight
+      const context = canvas.getContext('2d')!; context.imageSmoothingQuality = 'high'; context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+      return { width: canvas.width, height: canvas.height, there: Uint8Array.from({ length: canvas.width * canvas.height }, (_, i) => data[i * 4 + 3]!) }
+    }
+    const truth = (await pixels(`data:image/png;base64,${bare}`, true)).there, part = await pixels(cut, false)
+    // The cut-out only has the part of the photo with the garment. It lies where most of it falls on cloth.
+    let best = -1, left = 0, top = 0
+    for (let y = 0; y <= height - part.height; y++) for (let x = 0; x <= width - part.width; x++) {
+      let same = 0
+      for (let i = 0; i < part.there.length; i += 97) if ((part.there[i]! > 127) === (truth[(y + Math.floor(i / part.width)) * width + x + i % part.width]! > 127)) same++
+      if (same > best) { best = same; left = x; top = y }
+    }
+    const kept = new Uint8Array(total)
+    part.there.forEach((v, i) => { if (v > 127) kept[(top + Math.floor(i / part.width)) * width + left + i % part.width] = 1 })
+    /** The largest patch of the marked pixels, as the one of them that lies deepest. */
+    const largest = (marked: Uint8Array) => {
+      const seen = new Uint8Array(total), beside = (i: number) => [i - 1, i + 1, i - width, i + width]
+      let most: number[] = []
+      for (let start = 0; start < total; start++) {
+        if (!marked[start] || seen[start]) continue
+        const cells = [start]; seen[start] = 1
+        for (const i of cells) for (const j of beside(i)) if (marked[j] && !seen[j]) { seen[j] = 1; cells.push(j) }
+        if (cells.length > most.length) most = cells
+      }
+      let at = most[most.length >> 1] ?? 0
+      for (let inner = most; inner.length;) { at = inner[inner.length >> 1]!; const all = new Set(inner); inner = inner.filter((i) => beside(i).every((j) => all.has(j))) }
+      return { size: most.length, x: (at % width + 0.5) / width, y: (Math.floor(at / width) + 0.5) / height }
+    }
+    const gap = truth.map((v, i) => {
+      const beside = (step: number) => { for (let n = 1; n < 40; n++) if (truth[i + step * n]! > 229) return true; return false }
+      return v < 26 && beside(-1) && beside(1) ? 1 : 0
+    })
+    const floor = gap.map((v, i) => v && kept[i] ? 1 : 0), cloth = truth.reduce((n, v) => n + (v > 229 ? 1 : 0), 0), lost = truth.reduce((n, v, i) => n + (v > 229 && !kept[i] ? 1 : 0), 0)
+    return { floor: floor.reduce((n, v) => n + v, 0), lost: lost / cloth, rest: largest(floor), gap: largest(gap) }
+  }, [(await shown()).slice(5, -2), (await onFloor(page, piece, true)).toString('base64')] as const)
+
+  it('长袖平铺在地板上拍：袖子和衣身之间窄缝里的地板自动去掉，袖子一点没少；点“衣服”能要回来，也能撤销', async () => {
+    await floorPhoto('oat-knit')
+    await shot('cutout-sleeves')
+    const found = await compare('oat-knit')
+    expect(found.gap.size).toBeGreaterThan(200) // There is such a gap in this photo.
+    expect(found.floor).toBeLessThan(30) // Before the gaps were looked for on their own, 569 pixels of floor stayed in and along them.
+    expect(found.lost).toBeLessThan(0.002)
+    await button('点到的是衣服').click()
+    await tapCutout(page, 'original', found.gap.x, found.gap.y, 900, 1200)
+    expect((await compare('oat-knit')).floor).toBeGreaterThan(100)
+    const before = await shown()
+    await sheet(page, '调整抠图').locator('uni-button[aria-label="撤销"]').click()
+    await expect.poll(shown, { timeout: 10_000 }).not.toBe(before)
+    expect((await compare('oat-knit')).floor).toBe(found.floor)
+    await save()
+    await closeSheet(page)
+  })
+
+  it('窄缝里还剩一段时，在上面点一下只去掉那一段，不会连着挖掉袖子', async () => {
+    await floorPhoto('beige-trench') // The boards end in the gaps beside the belt, and their dark joints keep a piece of floor apart on either side.
+    let now = await compare('beige-trench')
+    expect(now.rest.size).toBeGreaterThan(60)
+    for (let tap = 0; tap < 2; tap++) {
+      const before = now
+      await tapCutout(page, 'original', before.rest.x, before.rest.y, 900, 1200)
+      now = await compare('beige-trench')
+      expect(before.floor - now.floor).toBeGreaterThan(60)
+    }
+    await shot('cutout-sleeves-tapped')
+    expect(now.floor).toBeLessThan(30)
+    expect(now.lost).toBeLessThan(0.003) // The same two taps used to take 0.76 % of the coat with them, and 95 pixels of floor were still there.
+    await save()
+    await closeSheet(page)
   })
 
   it('整个流程没有页面错误、控制台错误、失败请求或外部请求', () => {

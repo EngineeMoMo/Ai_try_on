@@ -51,6 +51,14 @@ export async function edit(page: Page, card: Locator): Promise<void> {
   await page.locator('.tool', { hasText: '编辑' }).click()
   await sheet(page, '编辑衣服').waitFor()
 }
+/** What “调整抠图” shows as the result: the address of a picture that is made anew with every change. */
+export const cutoutShown = (page: Page): Promise<string> => page.locator('.checker .photo-fill').evaluate((el) => getComputedStyle(el).backgroundImage)
+/** A tap on one of the two pictures of “调整抠图”, and the wait for the new result: x and y as shares of the picture in that frame, which is `width` x `height`. */
+export async function tapCutout(page: Page, where: 'original' | 'checker', x: number, y: number, width: number, height: number): Promise<void> {
+  const frame = (await page.locator(`.photo-frame.${where}`).boundingBox())!, scale = Math.min(frame.width / width, frame.height / height), before = await cutoutShown(page)
+  await page.mouse.click(frame.x + frame.width / 2 + (x - 0.5) * width * scale, frame.y + frame.height / 2 + (y - 0.5) * height * scale)
+  await page.waitForFunction((was) => getComputedStyle(document.querySelector('.checker .photo-fill')!).backgroundImage !== was, before, { timeout: 10_000 })
+}
 /** Everything that slid or faded in has come to rest: colours and places are only true then. */
 export const still = (page: Page) => page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getComputedTiming().iterations === Infinity))
 /** The clothes on the figure, each as “下装：牛仔裤”. */

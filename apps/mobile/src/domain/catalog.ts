@@ -54,13 +54,13 @@ const ROWS: Row[] = [
   ['red-dress', '红色无袖连衣裙', 'one-pieces', '红色', '#8F1026', ['春', '夏'], ['约会', '正式'], '红色 无袖 连衣裙 收腰', 'red sleeveless sheath dress', .58, .02],
   ['sage-shirt-dress', '豆绿系带衬衫裙', 'one-pieces', '绿色', '#93A696', ['春', '夏', '秋'], ['通勤', '日常'], '豆绿色 衬衫裙 系带', 'sage green belted shirt dress', .66, .08],
   ['navy-blazer', '藏青西装外套', 'outerwear', '蓝色', '#2B3044', ['春', '秋', '冬'], ['通勤', '正式'], '藏青色 西装外套', 'navy blazer', .42, .10],
-  ['beige-trench', '米色双排扣风衣', 'outerwear', '米色', '#C9B69A', ['春', '秋'], ['通勤', '日常'], '米色 双排扣 风衣', 'beige double breasted trench coat', .62, .08],
+  ['beige-trench', '米色双排扣风衣', 'outerwear', '米色', '#C9B699', ['春', '秋'], ['通勤', '日常'], '米色 双排扣 风衣', 'beige double breasted trench coat', .62, .08],
   ['cream-puffer', '奶白短款羽绒服', 'outerwear', '白色', '#E6E4DC', ['冬'], ['日常', '出游'], '奶白色 短款 羽绒服', 'cream short puffer jacket', .37, .15],
   ['white-sneakers', '白色休闲鞋', 'shoes', '白色', '#E1E1DF', ALL, ['日常', '运动', '出游'], '白色 休闲鞋 小白鞋', 'white leather sneakers', 0, 0],
   ['brown-boots', '棕色切尔西靴', 'shoes', '棕色', '#745046', ['秋', '冬'], ['日常', '通勤'], '棕色 切尔西靴', 'brown chelsea boots', 0, 0],
   ['canvas-tote', '帆布托特包', 'bags', '米色', '#E1DACE', ALL, ['日常', '出游'], '帆布 托特包 拼皮', 'canvas tote bag leather trim', 0, 0],
   ['caramel-bag', '焦糖色手提包', 'bags', '棕色', '#AE7153', ALL, ['通勤', '约会'], '焦糖色 手提包 通勤', 'caramel leather handbag', 0, 0],
-  ['plaid-scarf', '蓝灰格纹围巾', 'accessories', '蓝色', '#7E848D', ['秋', '冬'], ['日常', '通勤'], '蓝灰 格纹 羊毛围巾', 'blue grey plaid wool scarf', 0, 0, 'scarf'],
+  ['plaid-scarf', '蓝灰格纹围巾', 'accessories', '蓝色', '#7E848C', ['秋', '冬'], ['日常', '通勤'], '蓝灰 格纹 羊毛围巾', 'blue grey plaid wool scarf', 0, 0, 'scarf'],
   ['mustard-beanie', '姜黄毛线帽', 'accessories', '黄色', '#DEA744', ['秋', '冬'], ['日常', '出游'], '姜黄色 毛线帽 冷帽', 'mustard ribbed beanie', 0, 0, 'hat'],
 ]
 export const CATALOG: readonly CatalogItem[] = ROWS.map(([slug, name, category, color, colorHex, seasons, occasions, zh, en, reach, shoulders, accessory]) => ({

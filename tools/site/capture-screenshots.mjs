@@ -35,9 +35,9 @@ const iso = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString()
 const items = [
   ['蓝色条纹衬衫', 'tops', '蓝色', '#CED6E3', 'stripe-shirt', 239, 200, ['通勤']], ['燕麦色针织衫', 'tops', '米色', '#C5B5A2', 'oat-knit', 329, 150, ['柔软']], ['白色基础 T 恤', 'tops', '白色', '#E7E8EB', 'white-tee', 99, 20, ['基础款']],
   ['墨绿连帽卫衣', 'tops', '绿色', '#3B5647', 'green-hoodie', 259, 90, ['周末']], ['靛蓝直筒牛仔裤', 'bottoms', '蓝色', '#46617F', 'straight-jeans', 299, 120, ['基础款']], ['炭灰色垂感长裤', 'bottoms', '灰色', '#626265', 'charcoal-slacks', 269, 90, ['通勤']],
-  ['海军蓝碎花连衣裙', 'one-pieces', '蓝色', '#161928', 'navy-tea-dress', 469, 200, []], ['米色风衣', 'outerwear', '米色', '#C9B69A', 'beige-trench', 599, 170, []], ['奶白短款羽绒服', 'outerwear', '白色', '#E6E4DC', 'cream-puffer', 529, 60, []],
+  ['海军蓝碎花连衣裙', 'one-pieces', '蓝色', '#161928', 'navy-tea-dress', 469, 200, []], ['米色风衣', 'outerwear', '米色', '#C9B699', 'beige-trench', 599, 170, []], ['奶白短款羽绒服', 'outerwear', '白色', '#E6E4DC', 'cream-puffer', 529, 60, []],
   ['奶白色休闲鞋', 'shoes', '白色', '#E1E1DF', 'white-sneakers', 329, 60, []], ['焦糖色通勤包', 'bags', '棕色', '#AE7153', 'caramel-bag', 399, 45, []],
-  ['蓝灰格纹围巾', 'accessories', '蓝色', '#7E848D', 'plaid-scarf', 189, 40, [], 'scarf'], ['姜黄毛线帽', 'accessories', '黄色', '#DEA744', 'mustard-beanie', 129, 35, [], 'hat'],
+  ['蓝灰格纹围巾', 'accessories', '蓝色', '#7E848C', 'plaid-scarf', 189, 40, [], 'scarf'], ['姜黄毛线帽', 'accessories', '黄色', '#DEA744', 'mustard-beanie', 129, 35, [], 'hat'],
 ]
 const at = (name) => { const index = items.findIndex((item) => item[0] === name); if (index < 0) throw new Error(name); return `g${index}` }
 const looks = {
@@ -55,7 +55,7 @@ const state = {
   ]),
   garments: items.map(([name, category, color, colorHex, piece, price, age, tags, accessory], i) => ({
     id: `g${i}`, name, category, mediaId: `m${i}`, color, colorHex, seasons: ['春', '秋', '冬'], occasions: ['日常', '通勤'], availability: 'ready', collection: 'owned', shoppingStatus: 'purchased',
-    accessory: accessory ?? 'other', cutout: { mediaId: `c${i}`, quality: 'good', tolerance: 50, background: null, marks: [], enabled: true, tryOn: true, checked: true, method: 2 }, tags, catalogId: `catalog-${piece}`, brand: '', size: 'M', price, location: i < 6 ? '衣柜左侧' : '衣柜右侧', note: '', productUrl: '', favorite: [0, 6, 9].includes(i), createdAt: iso(-age), updatedAt: iso(-age),
+    accessory: accessory ?? 'other', cutout: { mediaId: `c${i}`, quality: 'good', tolerance: 50, background: null, marks: [], enabled: true, tryOn: true, checked: true, method: 3 }, tags, catalogId: `catalog-${piece}`, brand: '', size: 'M', price, location: i < 6 ? '衣柜左侧' : '衣柜右侧', note: '', productUrl: '', favorite: [0, 6, 9].includes(i), createdAt: iso(-age), updatedAt: iso(-age),
   })),
   outfits: Object.entries(looks).map(([id, [name, occasion]]) => ({ id, name, garmentIds: pieces(id), occasion, note: '', createdAt: iso(-30) })),
   plans: [[0, 'o1'], [1, 'o3'], [2, 'o2'], [4, 'o1']].map(([offset, outfitId]) => ({ id: `p${offset}`, date: day(offset), outfitId, occasion: looks[outfitId][1], note: '' })),

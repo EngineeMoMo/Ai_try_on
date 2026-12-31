@@ -46,6 +46,13 @@ describe('官网可以单独发布', () => {
     expect(readdirSync(join(SITE, 'assets', 'shots')).filter((name) => !name.endsWith('.webp'))).toEqual([])
   })
 
+  it('首页上的衣服图就是应用里的内置抠图（不一致时运行 npm run build，再运行 node tools/site/capture-screenshots.mjs）', () => {
+    const app = fileURLToPath(new URL('../src/static/catalog/', import.meta.url)), site = join(SITE, 'assets', 'garments')
+    const cuts = (folder: string) => readdirSync(folder).filter((name) => name.endsWith('-cut.webp')).sort()
+    expect(cuts(site)).toEqual(cuts(app))
+    expect(cuts(app).filter((name) => !readFileSync(join(site, name)).equals(readFileSync(join(app, name))))).toEqual([])
+  })
+
   it('标题的锚点和 GitHub 上的一样，重名的往后编号', () => {
     const taken = new Map<string, number>()
     expect(anchor('在线支付（Stripe Checkout，可选，默认关闭）', taken)).toBe('在线支付stripe-checkout可选默认关闭')

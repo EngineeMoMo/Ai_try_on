@@ -24,7 +24,7 @@ const { wardrobe } = await import('../src/stores/wardrobe')
 const { cutoutState, ensureCutout, needsCutout, tryOnPictureId } = await import('../src/stores/cutouts')
 
 const asset = (id: string, kind: MediaAsset['kind'] = 'garment'): MediaAsset => ({ id, kind, storage: 'indexeddb', path: id, mime: kind === 'cutout' ? 'image/png' : 'image/jpeg', size: 1000, createdAt: new Date().toISOString(), name: id })
-const META = { quality: 'good' as const, tolerance: 50, background: null, marks: [], enabled: true, tryOn: true, checked: false, method: 2 }
+const META = { quality: 'good' as const, tolerance: 50, background: null, marks: [], enabled: true, tryOn: true, checked: false, method: 3 }
 let storage: Map<string, string>
 beforeEach(async () => {
   if (wardrobe.ui.demo) wardrobe.endDemo()
@@ -104,7 +104,7 @@ describe('自动抠图什么时候做', () => {
     expect(cutoutState.working[garmentId()]).toBe(true)
     await settle(first); await second
     expect(made).toEqual(['photo-1'])
-    expect(wardrobe.ui.data.garments[0]!.cutout).toMatchObject({ mediaId: 'auto-1', enabled: true, checked: false, method: 2 })
+    expect(wardrobe.ui.data.garments[0]!.cutout).toMatchObject({ mediaId: 'auto-1', enabled: true, checked: false, method: 3 })
     expect(cutoutState.working[garmentId()]).toBeUndefined()
     expect(needsCutout(garmentId())).toBe(false)
   })
@@ -114,7 +114,7 @@ describe('自动抠图什么时候做', () => {
     expect(wardrobe.ui.data.garments[0]!.cutout).toMatchObject({ quality: 'poor', enabled: false })
   })
   it('旧方法自动做的重做一次；自己调过的、决定过用不用的，不去动它', async () => {
-    const old = { ...META, method: 1 }
+    const old = { ...META, method: 2 }
     await wardrobe.setCutout(garmentId(), asset('cut-1', 'cutout'), old); expect(needsCutout(garmentId())).toBe(true)
     await wardrobe.setCutout(garmentId(), asset('cut-2', 'cutout'), { ...old, tolerance: 60 }); expect(needsCutout(garmentId())).toBe(false)
     await wardrobe.setCutout(garmentId(), asset('cut-3', 'cutout'), { ...old, background: [240, 240, 240] }); expect(needsCutout(garmentId())).toBe(false)

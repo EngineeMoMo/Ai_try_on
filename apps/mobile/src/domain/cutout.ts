@@ -1,3 +1,4 @@
+import { findGaps, gapAt, type Pointed } from './gaps'
 import { separate, study, type Studied, type Tap } from './graphcut'
 
 /**
@@ -10,7 +11,7 @@ import { separate, study, type Studied, type Tap } from './graphcut'
  */
 
 /** Goes up whenever the automatic method gets so much better that earlier results are worth making again. */
-export const CUTOUT_METHOD = 2
+export const CUTOUT_METHOD = 3
 
 export interface RgbaImage { data: Uint8ClampedArray | Uint8Array, width: number, height: number }
 export type Rgb = [number, number, number]
@@ -225,8 +226,21 @@ function tapped(smooth: Float32Array, width: number, height: number, marks: read
   })
 }
 
-/** What only depends on the photo, which is most of the work. */
-interface Seen { lab: Float32Array, smooth: Float32Array, ring: number[], studied: Studied }
+/**
+ * How sure it has to be that a tap means a narrow gap. The more of the cloth the division would take instead, the less it has to be; but when a
+ * gap went already for a tap this close to it (a share of the photo's longer side), it has to be a good deal surer.
+ */
+const SURE = 0.6, CLOTH = 2, MORE = 0.6, AGAIN = 0.05
+
+/** What only depends on the photo, which is most of the work, and what came out for the taps so far: with every further tap all is made again. */
+interface Seen { lab: Float32Array, smooth: Float32Array, ring: number[], studied: Studied, known: Map<string, unknown> }
+function once<T>({ known }: Seen, key: string, make: () => T): T {
+  if (known.has(key)) return known.get(key) as T
+  if (known.size > 100) known.clear()
+  const value = make()
+  known.set(key, value)
+  return value
+}
 let last: { image: RgbaImage, seen: Seen } | null = null
 
 /** Somebody who taps on a photo or moves the slider has the same one cut again and again, so the latest is remembered. */
@@ -235,15 +249,47 @@ function look({ data, width, height }: RgbaImage): Seen {
   const total = width * height, lab = new Float32Array(total * 3), rim = new Uint8Array(total), ring = ringIndices(width, height)
   for (let i = 0; i < total; i++) { const [l, a, b] = toLab(data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!); lab[i * 3] = l; lab[i * 3 + 1] = a; lab[i * 3 + 2] = b }
   for (const i of ring) rim[i] = 1
-  const seen = { lab, smooth: blurLab(lab, width, height, 2), ring, studied: study(data, width, height, rim) }
+  const seen = { lab, smooth: blurLab(lab, width, height, 2), ring, studied: study(data, width, height, rim), known: new Map() }
   last = { image: { data: data.slice(), width, height }, seen }
   return seen
 }
 
 export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutResult {
-  const { width, height, data } = image, total = width * height, { lab, smooth, ring, studied } = look(image)
-  const taps = tapped(smooth, width, height, options.marks ?? [])
-  const { side: foreground, doubtful } = separate(studied, Math.min(100, Math.max(0, options.tolerance ?? 50)) / 50 - 1, taps)
+  const { width, height, data } = image, total = width * height, seen = look(image), { lab, smooth, ring, studied } = seen
+  const taps = tapped(smooth, width, height, options.marks ?? []), push = Math.min(100, Math.max(0, options.tolerance ?? 50)) / 50 - 1
+  const name = (of: readonly Tap[], by = push) => [by, ...of.flatMap((tap) => [tap.keep, tap.pixels[0]])].join()
+  const divided = (of: readonly Tap[], by = push) => once(seen, `side ${name(of, by)}`, () => separate(studied, by, of))
+  const without = (list: number[][], tap: Tap) => { const back = new Set(tap.pixels); return list.filter((cells) => !cells.some((i) => back.has(i))) }
+  const reach = AGAIN * Math.max(width, height), near = (i: number, j: number) => Math.hypot(i % width - j % width, Math.floor(i / width) - Math.floor(j / width)) <= reach
+
+  // The taps one after the other, each on the picture that the ones before it have left. Backdrop in a narrow gap, as between a sleeve and the
+  // body, is too small for the division: a tap on it means that gap alone, and not the cloth under the rest of the finger. What only looks a
+  // little like a gap goes when nobody has tapped there before. Whoever taps there again wants more to go, and that takes the division.
+  const rest: Tap[] = []
+  let pointed: Array<Pointed & { at: number }> = []
+  const gapsNow = () => {
+    // The gaps that nobody pointed at stay the same, unless the taps have changed the picture a lot. They are always looked for in what the
+    // middle strength leaves: the strength only tells how sure it has to be, so that more of it does not bring a gap back.
+    const { side } = divided(rest), { side: before } = divided([]), moved = side.reduce((n, v, i) => n + (v === before[i] ? 0 : 1), 0), from = moved > total * 0.05 ? rest : []
+    const found = once(seen, `gaps ${name(from)}`, () => findGaps(studied, divided(from, 0).side, push)), marks = new Uint8Array(total)
+    for (const cells of rest.filter((tap) => tap.keep).reduce(without, found).concat(pointed.map((gap) => gap.cells))) for (const i of cells) marks[i] = 1
+    return marks
+  }
+  for (const [n, tap] of taps.entries()) {
+    if (tap.keep) { const left = new Set(without(pointed.map((gap) => gap.cells), tap)); pointed = pointed.filter((gap) => left.has(gap.cells)) }
+    else {
+      const gaps = gapsNow(), { side } = divided(rest), at = tap.pixels[0]!, here = pointed.find((gap) => gap.cells.includes(at)), again = pointed.filter((gap) => gap === here || near(gap.at, at)).length
+      if (gaps[at]) { if (!here || here.sure >= MORE * again || here.cells.length > reach * reach) continue } // Gone already, and not just a speck of something that is still there.
+      else {
+        const usual = () => { const { side: next } = divided([...rest, tap]); return [...side.keys()].filter((i) => side[i] && !next[i] && !gaps[i]) }
+        const gap = once(seen, `gap ${name(taps.slice(0, n + 1))}`, () => gapAt(studied, side, gaps, at, usual))
+        if (gap.cells.length && (again ? gap.sure >= MORE * again : gap.sure + CLOTH * gap.cloth >= SURE)) { pointed.push({ ...gap, at }); continue }
+      }
+    }
+    rest.push(tap)
+  }
+  const { side, doubtful } = divided(rest), gaps = gapsNow(), foreground = side.map((v, i) => gaps[i] ? 0 : v)
+
   // The colours of the backdrop, from the part of the rim that turned out to be backdrop: the garment may lie against the edge of the photo.
   const around = ring.filter((i) => !foreground[i]), clusters = backdropClusters(lab, around.length ? around : ring)
   /** The parts somebody tapped, by their label. */
@@ -262,6 +308,7 @@ export function cutout(image: RgbaImage, options: CutoutOptions = {}): CutoutRes
   ;({ labels } = components(foreground, 0, width, height))
   const enclosed = new Uint8Array(total), reached = chosen(false, labels)
   for (const i of ring) if (!foreground[i]) reached.add(labels[i]!)
+  for (let i = 0; i < total; i++) if (gaps[i]) reached.add(labels[i]!)
   for (let i = 0; i < total; i++) {
     if (foreground[i] || reached.has(labels[i]!)) continue
     foreground[i] = 1

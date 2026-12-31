@@ -8,32 +8,27 @@
  *
  * Without --from the pictures are read from .cache/imagegen/chosen/<set>, one <name>.png each. The cut-out is made by the app's own
  * cut-out (apps/mobile/src/domain/cutout.ts) in a browser, in the steps of apps/mobile/src/platform/cutout.ts, so a built-in piece is
- * cut out the way a photo of one's own is, on a copy 640 wide or high (--working; the cut-out is tuned for that size and on larger
- * copies leaves backdrop between a sleeve and the body). The photo is then framed around the piece the cut-out found, so that every piece
- * fills its picture alike however large the model drew it. Prints how good each cut-out is, the garment's colour (of its lighter
- * and of its darker half) and where its shoulders begin; apps/mobile/src/domain/catalog.ts has the colour that describes the piece and,
- * for tops, dresses and coats, the shoulders. Writes a sheet of all of them (<from>/sheet.jpg, or --sheet) to look at.
+ * cut out the way a photo of one's own is, on a copy 640 wide or high (--working; the cut-out is tuned for that size). The photo is then
+ * framed around the piece the cut-out found, so that every piece fills its picture alike however large the model drew it. Prints how good
+ * each cut-out is, the garment's colour (of its lighter and of its darker half) and where its shoulders begin;
+ * apps/mobile/src/domain/catalog.ts has the colour that describes the piece and, for tops, dresses and coats, the shoulders. Writes a
+ * sheet of all of them (<from>/sheet.jpg, or --sheet) to look at.
  *
  * A picture that changes arrives one opening late on a device that used the app before: the first time, the service worker of the build
  * before (apps/mobile/public/sw.js) still hands out the file it stored under that name. A new file name avoids that, which is why the
  * photos are called <name>-photo.webp and not <name>.webp as the drawings before them were.
  *
- * Where the cut-out keeps something that is not the piece (the backdrop inside the loop of a scarf, a shadow under a shoe), somebody
- * would tap it away in the app. tools/assets/pictures.taps.json has those taps: under "taps", for a picture's name, the places [x, y]
- * as shares of its width and height.
+ * Where the cut-out keeps something that is not the piece (the backdrop inside the loop of a scarf, the narrow end of a gap between a
+ * sleeve and the body, a shadow under a shoe), somebody would tap it away in the app. tools/assets/pictures.taps.json has those taps: under
+ * "taps", for a picture's name, the places [x, y] as shares of its width and height, in the order in which they are tapped.
  *
- * Where a sleeve hangs close to the body, the cut-out keeps the narrow end of the backdrop between them, and a tap does not help: tried
- * on the striped top and next to the cuff of the grey joggers, it took the ends of the sleeves and half a cuff with it, and no strength
- * of the cut-out removes them. Such a place is wiped by hand, which the app has no tool for. Under "wipes" the same file has, for a
- * picture's name, the places [x, y, r]: from the point x, y, whatever of the finished cut-out hangs together with it within r (a share
- * of the picture's longer side) and has its colour, a little lighter or darker. The point has to lie well inside what is to go: on its
- * edge the colour is half the garment's, and the garment goes too. x and y are shares of the picture's width and height, like a tap's;
- * the line printed for every piece says where in the picture its cut-out lies, to work them out from a place in the cut-out.
- * --marks reads the taps and wipes from another file, to try some without touching that one.
- * What is thinner than three pixels stays, or the lines between the stripes of a striped top would go as well. The thin end of a gap is
- * such a line too, and on a dark piece it shows. For a plain piece whose cloth is far from the backdrop's colour a place can have a
- * fourth number, [x, y, r, part]: then whatever hangs together with the place and is at least that part backdrop (0.35: a good third,
- * the rest cloth) goes as well, however thin.
+ * What a tap cannot take without the garment (the backdrop behind the pull tabs of the boots, the shadow next to one cuff of the grey
+ * joggers) is wiped by hand, which the app has no tool for. Under "wipes" the same file has, for a picture's name, the places [x, y, r]:
+ * from the point x, y, whatever of the finished cut-out hangs together with it within r (a share of the picture's longer side) and has its
+ * colour, a little lighter or darker. The point has to lie well inside what is to go: on its edge the colour is half the garment's, and
+ * the garment goes too. What is thinner than three pixels stays. x and y are shares of the picture's width and height, like a tap's; the
+ * line printed for every piece says where in the picture its cut-out lies, to work them out from a place in the cut-out. --marks reads the
+ * taps and wipes from another file, to try some without touching that one.
  */
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
@@ -105,53 +100,34 @@ function enlarged(bitmap, result, soft, larger, scale) {
  * Wipes from the finished cut-out what hangs together with each place and has its colour: the same tint (HUE apart at most, in Lab)
  * and not much darker or lighter. A line of that colour which merely runs past (where two stripes meet, the rim of a button) is
  * thinner than three pixels and stays; the pixels along the edge of what goes are part backdrop and go with it.
- *
- * A place with a part also takes what is a mixture: between the place's colour and the cloth's (the middle colour of what is kept
- * around the place and is not of its colour), at least that part of the way to the place's, and no more than ASIDE off the line between
- * the two. That is the thin end of a gap, where no pixel is backdrop alone. The cloth has to be APART from the backdrop for that.
- *
- * The places are given in the cut-out's own pixels: [x, y, how far, part]. Returns how many pixels went.
+ * The places are given in the cut-out's own pixels: [x, y, how far]. Returns how many pixels went.
  */
-const HUE = 5, DARKER = 20, LIGHTER = 25, APART = 25, ASIDE = 12
+const HUE = 5, DARKER = 20, LIGHTER = 25
 function wipe(canvas, places) {
   const { width, height } = canvas, context = canvas.getContext('2d'), picture = context.getImageData(0, 0, width, height), data = picture.data, total = width * height
   const lab = (i) => toLab(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]), kept = (i) => data[i * 4 + 3] > 0
   const near = (i, test) => { const x = i % width, y = (i - x) / width; return [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, y > 0 ? i - width : -1, y < height - 1 ? i + width : -1].map((j) => j >= 0 && test[j]) }
-  const alike = new Uint8Array(total), partly = new Uint8Array(total)
-  for (const [px, py, far, part] of places) {
+  const alike = new Uint8Array(total)
+  for (const [px, py, far] of places) {
     const cx = Math.floor(px), cy = Math.floor(py), start = cy * width + cx
     if (cx < 0 || cx >= width || cy < 0 || cy >= height || !kept(start)) continue // The cut-out has let go of this place by itself, as it may after the picture was made anew.
-    const [L, A, B] = lab(start)
-    const spread = (test) => {
-      const reached = new Uint8Array(total), todo = [start]
-      reached[start] = 1
-      while (todo.length) {
-        const i = todo.pop(), x = i % width, y = (i - x) / width
-        for (const [xx, yy] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-          const j = yy * width + xx
-          if (xx < 0 || xx >= width || yy < 0 || yy >= height || reached[j] || !kept(j) || Math.hypot(xx - cx, yy - cy) > far || !test(lab(j))) continue
-          reached[j] = 1; todo.push(j)
-        }
+    const [L, A, B] = lab(start), reached = new Uint8Array(total), todo = [start]
+    reached[start] = 1
+    while (todo.length) {
+      const i = todo.pop(), x = i % width, y = (i - x) / width
+      alike[i] = 1
+      for (const [xx, yy] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        const j = yy * width + xx
+        if (xx < 0 || xx >= width || yy < 0 || yy >= height || reached[j] || !kept(j) || Math.hypot(xx - cx, yy - cy) > far) continue
+        const [l, a, b] = lab(j)
+        if (Math.hypot(a - A, b - B) > HUE || l < L - DARKER || l > L + LIGHTER) continue
+        reached[j] = 1; todo.push(j)
       }
-      return reached
     }
-    const own = spread(([l, a, b]) => Math.hypot(a - A, b - B) <= HUE && l >= L - DARKER && l <= L + LIGHTER)
-    for (let i = 0; i < total; i++) if (own[i]) alike[i] = 1
-    if (!part) continue
-    const cloth = [[], [], []]
-    for (let y = Math.max(0, Math.floor(cy - far)); y <= Math.min(height - 1, Math.ceil(cy + far)); y++) for (let x = Math.max(0, Math.floor(cx - far)); x <= Math.min(width - 1, Math.ceil(cx + far)); x++) {
-      const i = y * width + x
-      if (own[i] || data[i * 4 + 3] < 255 || Math.hypot(x - cx, y - cy) > far) continue
-      lab(i).forEach((value, at) => cloth[at].push(value))
-    }
-    const [l0, a0, b0] = cloth.map((values) => values.sort((p, q) => p - q)[values.length >> 1] ?? 0), d = [L - l0, A - a0, B - b0], apart = Math.hypot(...d)
-    if (apart < APART) throw new Error('A place with a part needs cloth that is far from the backdrop in colour; here they are only ' + apart.toFixed(0) + ' apart.')
-    const mixed = spread(([l, a, b]) => { const p = [l - l0, a - a0, b - b0], t = (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / (apart * apart); return t >= part && Math.hypot(p[0] - t * d[0], p[1] - t * d[1], p[2] - t * d[2]) <= ASIDE })
-    for (let i = 0; i < total; i++) if (mixed[i]) partly[i] = 1
   }
   const core = alike.map((v, i) => v && near(i, alike).every(Boolean) ? 1 : 0), thick = core.map((v, i) => v || (alike[i] && near(i, core).some(Boolean)) ? 1 : 0)
   let gone = 0
-  for (let i = 0; i < total; i++) if (kept(i) && (partly[i] || thick[i] || near(i, thick).some(Boolean))) { data[i * 4 + 3] = 0; gone++ }
+  for (let i = 0; i < total; i++) if (kept(i) && (thick[i] || near(i, thick).some(Boolean))) { data[i * 4 + 3] = 0; gone++ }
   if (gone) context.putImageData(picture, 0, 0)
   return gone
 }
@@ -166,8 +142,8 @@ window.garment = async (base64, tolerance, working, marks, wipes) => {
   const larger = bitmap.width / image.width, scale = Math.min(larger, FINISHED_SIZE / Math.max(result.width, result.height))
   const finished = scale > 1 ? enlarged(bitmap, result, soft.canvas, larger, scale) : soft.canvas
   const size = fitWithin(finished.width, finished.height, CUT_SIDE), cut = finished.width > size.width ? scaled(finished, size.width, size.height) : finished
-  // What is wiped by hand, on the finished cut-out: a narrow gap is wider there than on the small copy, and its colours are the photo's.
-  const across = cut.width / result.width, wiped = wipes.length ? wipe(cut, wipes.map(([x, y, r, part]) => [(x * width - result.x) * across, (y * height - result.y) * cut.height / result.height, r * Math.max(width, height) * across, part])) : -1
+  // What is wiped by hand, on the finished cut-out: a small place is larger there than on the copy it was cut out on, and its colours are the photo's.
+  const across = cut.width / result.width, wiped = wipes.length ? wipe(cut, wipes.map(([x, y, r]) => [(x * width - result.x) * across, (y * height - result.y) * cut.height / result.height, r * Math.max(width, height) * across])) : -1
   // Its colour: the average of the lighter half of it, which is the cloth where the light falls on it and not its folds, buttons and
   // shadows; and of the darker half, which is the colour to go by when the piece is striped or printed on a pale ground.
   const dots = cut.getContext('2d').getImageData(0, 0, cut.width, cut.height).data, light = (i) => dots[i] * 0.299 + dots[i + 1] * 0.587 + dots[i + 2] * 0.114, solid = []
@@ -200,7 +176,7 @@ window.sheet = async (entries, across) => {
 }
 `
 
-/** What somebody would tap in the app to tell the cut-out "this is backdrop" (the hole in a looped scarf, the shadow under a shoe), and what is wiped by hand. */
+/** What somebody would tap in the app to tell the cut-out "this is backdrop" (the hole in a looped scarf, the end of a gap beside a sleeve, the shadow under a shoe), and what is wiped by hand. */
 const marked = JSON.parse(await readFile(marksFile ? resolve(marksFile) : join(root, 'tools/assets/pictures.taps.json'), 'utf8')), wipes = marked.wipes ?? {}
 const taps = Object.fromEntries(Object.entries(marked.taps ?? {}).map(([name, places]) => [name, places.map(([x, y]) => ({ x, y, keep: false }))]))
 const bundle = await build({ stdin: { contents: page$, resolveDir: root, loader: 'ts' }, bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error' })

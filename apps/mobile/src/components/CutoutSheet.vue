@@ -101,7 +101,7 @@ const refuse = () => finish(() => garment.value?.cutout ? wardrobe.useCutout(pro
   <ModalSheet title="调整抠图" wide @close="emit('close')">
     <view v-if="error" class="notice error">{{ error }}</view>
     <template v-else>
-      <text class="panel-copy">选好是背景还是衣服，再点图上不对的地方。</text>
+      <text class="panel-copy">选好是背景还是衣服，再点图上不对的地方。没去干净就再点一下。</text>
       <view class="chips tools" role="group" aria-label="点到的地方是什么">
         <button class="chip" :class="{ selected: !keep }" :aria-pressed="!keep" @click="keep = false">点到的是背景</button>
         <button class="chip" :class="{ selected: keep }" :aria-pressed="keep" @click="keep = true">点到的是衣服</button>

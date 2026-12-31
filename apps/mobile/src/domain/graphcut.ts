@@ -137,8 +137,9 @@ export function minCut(stride: number, net: Int32Array, link: Int32Array): Uint8
 }
 
 /** The colours of one side: a few blurred spots in colour space, each with its own shape and share. */
-class Palette {
-  private readonly mean = new Float64Array(SPOTS * 3)
+export class Palette {
+  readonly mean = new Float64Array(SPOTS * 3)
+  readonly part = new Float64Array(SPOTS)
   private readonly shape = new Float64Array(SPOTS * 6)
   private readonly height = new Float64Array(SPOTS)
 
@@ -160,6 +161,7 @@ class Palette {
     const own = tapped.length ? TAPPED : 0
     for (let k = 0; k < SPOTS; k++) {
       const s = k * 10, n = sum[s + 9]!
+      this.part[k] = total ? n / total : 0
       if (!n) { this.height[k] = 0; continue }
       const r = sum[s]! / n, g = sum[s + 1]! / n, b = sum[s + 2]! / n
       // Even a perfectly flat colour is given a little spread, so that a photo's noise does not count as another colour.
@@ -171,15 +173,17 @@ class Palette {
       this.height[k] = (k === COLOURS ? own : n / total * (1 - own)) / Math.sqrt(size)
     }
   }
-  private spotValue(k: number, r: number, g: number, b: number): number {
+  /** How strongly spot `k` stands for a colour. What is further away than `limit` counts as nothing at all, which saves working it out. */
+  private spotValue(k: number, r: number, g: number, b: number, limit = Infinity): number {
     if (!this.height[k]) return 0
     const x = r - this.mean[k * 3]!, y = g - this.mean[k * 3 + 1]!, z = b - this.mean[k * 3 + 2]!, s = k * 6
-    return this.height[k]! * Math.exp(-0.5 * (x * (this.shape[s]! * x + 2 * (this.shape[s + 1]! * y + this.shape[s + 2]! * z)) + y * (this.shape[s + 3]! * y + 2 * this.shape[s + 4]! * z) + this.shape[s + 5]! * z * z))
+    const away = x * (this.shape[s]! * x + 2 * (this.shape[s + 1]! * y + this.shape[s + 2]! * z)) + y * (this.shape[s + 3]! * y + 2 * this.shape[s + 4]! * z) + this.shape[s + 5]! * z * z
+    return away > limit ? 0 : this.height[k]! * Math.exp(-0.5 * away)
   }
   /** How badly a colour fits this side: 0 is perfect, MOST is "never seen here". */
   misfit(r: number, g: number, b: number): number {
     let value = 0
-    for (let k = 0; k < SPOTS; k++) value += this.spotValue(k, r, g, b)
+    for (let k = 0; k < SPOTS; k++) value += this.spotValue(k, r, g, b, 150)
     return Math.min(MOST, -Math.log(value + 1e-30))
   }
   closest(r: number, g: number, b: number): number {
@@ -190,7 +194,7 @@ class Palette {
 }
 
 /** Sort a side's pixels into a few groups of similar colour, to start its palette with. Always the same for the same picture. */
-function group(rgb: Float32Array, side: Uint8Array, which: number, spot: Uint8Array): void {
+export function group(rgb: Float32Array, side: Uint8Array, which: number, spot: Uint8Array): void {
   const all: number[] = []
   for (let i = 0; i < side.length; i++) if (side[i] === which) all.push(i)
   if (!all.length) return
@@ -227,7 +231,7 @@ function shrink(data: Uint8ClampedArray | Uint8Array, width: number, height: num
 }
 
 /** What it costs to separate each pixel from its right, lower, lower-right and lower-left neighbour: much between similar pixels, little across an edge. */
-function linkStrength(rgb: Float32Array, w: number, h: number): (i: number, j: number, diagonal: boolean) => number {
+export function linkStrength(rgb: Float32Array, w: number, h: number): (i: number, j: number, diagonal: boolean) => number {
   const difference = (i: number, j: number) => (rgb[i * 3]! - rgb[j * 3]!) ** 2 + (rgb[i * 3 + 1]! - rgb[j * 3 + 1]!) ** 2 + (rgb[i * 3 + 2]! - rgb[j * 3 + 2]!) ** 2
   let sum = 0, n = 0
   for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const i = y * w + x; sum += difference(i, i + 1) + difference(i, i + w); n += 2 }
@@ -235,8 +239,8 @@ function linkStrength(rgb: Float32Array, w: number, h: number): (i: number, j: n
   return (i, j, diagonal) => EDGE * Math.exp(-scale * difference(i, j)) * (diagonal ? Math.SQRT1_2 : 1)
 }
 
-/** Divide the pixels with `open[i]`; all others keep their side. */
-function divide(rgb: Float32Array, w: number, h: number, side: Uint8Array, open: Uint8Array, garment: Palette, backdrop: Palette, lean: number, strength: ReturnType<typeof linkStrength>): Uint8Array {
+/** Divide the pixels with `open[i]`; all others keep their side. `cost` says how much more it costs to call a pixel garment than to call it backdrop. */
+export function divide(w: number, h: number, side: Uint8Array, open: Uint8Array, cost: (i: number) => number, strength: ReturnType<typeof linkStrength>): Uint8Array {
   const stride = w + 2, net = new Int32Array(stride * (h + 2)), link = new Int32Array(net.length * 8)
   const connect = (i: number, x: number, y: number, dx: number, dy: number, d: number) => {
     if (x + dx < 0 || x + dx >= w || y + dy >= h) return
@@ -248,15 +252,18 @@ function divide(rgb: Float32Array, w: number, h: number, side: Uint8Array, open:
   }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x
-    if (open[i]) {
-      const r = rgb[i * 3]!, g = rgb[i * 3 + 1]!, b = rgb[i * 3 + 2]!
-      net[(y + 1) * stride + x + 1] = Math.round((backdrop.misfit(r, g, b) - garment.misfit(r, g, b) - lean) * UNITS)
-    }
+    if (open[i]) net[(y + 1) * stride + x + 1] = Math.round(-cost(i) * UNITS)
     connect(i, x, y, 1, 0, 0); connect(i, x, y, 0, 1, 2); connect(i, x, y, 1, 1, 4); connect(i, x, y, -1, 1, 6)
   }
   const cut = minCut(stride, net, link), next = new Uint8Array(w * h)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; next[i] = open[i] ? cut[(y + 1) * stride + x + 1]! : side[i]! }
   return next
+}
+
+/** How much worse the colour of a pixel fits the garment than the backdrop. `lean` is added to it. */
+const costOf = (rgb: Float32Array, garment: Palette, backdrop: Palette, lean = 0) => (i: number): number => {
+  const r = rgb[i * 3]!, g = rgb[i * 3 + 1]!, b = rgb[i * 3 + 2]!
+  return garment.misfit(r, g, b) - backdrop.misfit(r, g, b) + lean
 }
 
 /** Marks every pixel that has pixels of both sides within `reach`. */
@@ -281,7 +288,7 @@ function settle(rgb: Float32Array, w: number, h: number, start: Uint8Array, open
   group(rgb, side, 1, spot); group(rgb, side, 0, spot)
   garment.learn(rgb, side, 1, spot); backdrop.learn(rgb, side, 0, spot)
   for (let round = 0; round < ROUNDS; round++) {
-    const next = divide(rgb, w, h, side, open, garment, backdrop, 0, strength)
+    const next = divide(w, h, side, open, costOf(rgb, garment, backdrop), strength)
     let moved = 0
     for (let i = 0; i < side.length; i++) if (side[i] !== next[i]) moved++
     side = next
@@ -380,7 +387,7 @@ function amend(rgb: Float32Array, w: number, h: number, found: Uint8Array, taps:
     group(rgb, side, 1, spot); group(rgb, side, 0, spot)
     garment.learn(rgb, side, 1, spot, keep ? cells : []); backdrop.learn(rgb, side, 0, spot, keep ? [] : cells)
     // Everything on the other side may now change over, but only what hangs together with the tapped place does.
-    const cut = divide(rgb, w, h, side, side.map((v, i) => v !== want && !fixed[i] ? 1 : 0), garment, backdrop, 0, strength), todo = cells.slice()
+    const cut = divide(w, h, side, side.map((v, i) => v !== want && !fixed[i] ? 1 : 0), costOf(rgb, garment, backdrop), strength), todo = cells.slice()
     while (todo.length) {
       const i = todo.pop()!, x = i % w
       for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < side.length && side[j] !== want && cut[j] === want) { side[j] = want; todo.push(j) }
@@ -440,7 +447,7 @@ export function study(data: Uint8ClampedArray | Uint8Array, width: number, heigh
 export function separate({ width, height, rgb: full, strength: fullStrength, by, small: { rgb, w, h, strength }, best, doubtful }: Studied, push = 0, taps: readonly Tap[] = []): Separation {
   const cell = (x: number, y: number) => Math.floor(y / by) * w + Math.floor(x / by), lean = push ? costOfPush(rgb, best, push) : 0
   let { side, open, garment, backdrop } = best
-  if (lean) side = divide(rgb, w, h, side, open, garment, backdrop, lean, strength)
+  if (lean) side = divide(w, h, side, open, costOf(rgb, garment, backdrop, lean), strength)
   if (taps.length) {
     doubtful = false // Somebody has pointed out what is what.
     const amended = amend(rgb, w, h, side, taps.map(({ keep, pixels }) => ({ keep, cells: [...new Set(pixels.map((i) => cell(i % width, Math.floor(i / width))))] })), strength)
@@ -453,5 +460,5 @@ export function separate({ width, height, rgb: full, strength: fullStrength, by,
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) large[y * width + x] = side[cell(x, y)]!
   const close = nearLine(large, width, height, by + 2)
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (!open[cell(x, y)]) close[y * width + x] = 0
-  return { side: divide(full, width, height, large, close, garment, backdrop, lean, fullStrength), doubtful }
+  return { side: divide(width, height, large, close, costOf(full, garment, backdrop, lean), fullStrength), doubtful }
 }
