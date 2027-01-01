@@ -7,7 +7,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type AndroidDevice, type Page } from 'playwright-core'
 import { NORMAL, ORIGIN, PACKAGE, SERIAL, WINDOW, adb, attach, fileOnDevice, freshApp, inFront, kept, night, root, sha256, sleep, until } from './android'
-import { button, field, nav, settings, sheet, started } from './app'
+import { button, closeSheet, field, nav, settings, sheet, started } from './app'
+import { misfits } from './fits'
 import { solidPng } from './png'
 import { openWardrobe } from './wardrobe'
 
@@ -139,6 +140,30 @@ describe.skipIf(!SERIAL)('安卓应用：装在设备上的那一个', () => {
     adb('shell', 'settings', 'put', 'system', 'user_rotation', '0')
     await until('the screen upright', async () => !(await wide()), 30_000)
     expect(await marked()).toBe(true)
+  })
+
+  it('在手机里把字体调到最大，页面马上跟着变，没有重新打开；几个最挤的页面没有放不下的字', async () => {
+    await mark()
+    const set = (scale: string) => adb('shell', 'settings', 'put', 'system', 'font_scale', scale), told = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--text')), faults: string[] = []
+    const look = async (place: string) => { await sleep(400); for (const fault of await misfits(page)) faults.push(`${place}：${fault}`) }
+    expect(await told()).toBe('1')
+    try {
+      set('2.0') // Since Android 14 the settings go up to twice; before that up to 1.3, and the number is taken all the same.
+      await until('letters twice as large', async () => await told() === '2')
+      await nav(page, '试衣间'); await page.locator('.rack-item', { hasText: '米色风衣' }).waitFor(); await look('搭配')
+      await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click(); await page.locator('.fitting-item').first().waitFor(); await look('AI 试穿')
+      await page.locator('.mode-tabs .tab', { hasText: '搭配' }).click()
+      await nav(page, '衣橱'); await page.locator('.garment-card').first().waitFor(); await look('衣橱')
+      await page.locator('.garment-card .card-open').first().click(); await page.locator('.tool').first().waitFor(); await look('一件衣服')
+      const bar = await page.locator('.modal-footer').evaluate((el) => ({ bottom: Math.round(el.getBoundingClientRect().bottom), screen: innerHeight }))
+      expect(bar.bottom).toBe(bar.screen)
+      await closeSheet(page)
+      await nav(page, '今天'); await page.locator('.to-plan').click(); await page.locator('.day').first().waitFor(); await look('计划')
+    } finally { set('1.0') }
+    await until('letters as before', async () => await told() === '1')
+    expect(faults).toEqual([])
+    expect(await marked()).toBe(true)
+    await nav(page, '试衣间')
   })
 
   it('外壳按原样收下文件，名字里的路径去掉，不认识的票不收', async () => {

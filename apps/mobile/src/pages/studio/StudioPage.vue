@@ -122,20 +122,21 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); ac
 .stage-col { position: sticky; top: calc(var(--bar) + var(--pinned)); }
 .studio-stage { height: calc(100vh - var(--bar) - var(--banner) - 32px); min-height: 440px; max-height: 820px; padding: 24px 0 64px; border-radius: 12px; }
 /* The words stand next to the head, where nothing is worn, and end where the shoulders begin: a narrow column of at most four lines, or a name and three. */
-.stage-words { position: absolute; left: 14px; top: 12px; z-index: 2; max-width: 32%; pointer-events: none; }
-.stage-name { display: block; height: 24px; line-height: 24px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stage-hints { max-height: 6em; overflow: hidden; font-size: 12px; line-height: 1.5; color: var(--muted); } .stage-name + .stage-hints { max-height: 4.5em; } .stage-hint { display: block; }
+.stage-words { position: absolute; left: 14px; top: 12px; z-index: 2; width: 32%; pointer-events: none; }
+.stage-name { display: block; font-size: calc(15px * var(--bar-text)); line-height: 1.6; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A hint the column has no room for goes on into a second one, which is not seen: it is there as a whole or not at all, however large the letters are. */
+.stage-hints { display: flex; flex-flow: column wrap; align-content: flex-start; max-height: 72px; overflow: hidden; font-size: calc(12px * var(--bar-text)); line-height: 1.5; color: var(--muted); } .stage-name + .stage-hints { max-height: 54px; } .stage-hint { flex-shrink: 0; width: 100%; }
 .stage-tools { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
-.stage-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 48px; height: 50px; border-radius: 8px; font-size: 11px; line-height: 1.3; }
+.stage-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 48px; height: 50px; border-radius: 8px; font-size: calc(11px * var(--bar-text)); line-height: 1.3; }
 .stage-tool:hover { background: var(--fill); } .stage-tool:active { opacity: .6; } button.stage-tool[disabled][disabled]:not([type]) { opacity: 1; color: var(--hint); }
 .piece-bar { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 12; display: flex; align-items: center; width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 0 2px; background: var(--white); border-radius: 8px; box-shadow: 0 2px 12px #0000001f; animation: appear .15s; }
 .piece-step { width: 40px; height: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; } .piece-step:hover { background: var(--tile); } .piece-step:active { opacity: .5; }
-.piece-name { min-width: 0; max-width: 168px; height: 42px; padding: 0 4px; font-size: 14px; line-height: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.piece-name { display: flex; align-items: center; min-width: 0; max-width: 168px; height: 42px; padding: 0 4px; font-size: calc(14px * var(--bar-text)); } .piece-name text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .piece-off { position: relative; margin-left: 5px; } .piece-off::before { content: ''; position: absolute; left: -3px; top: 12px; bottom: 12px; width: 1px; background: var(--line); }
 .look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
 .look-card { display: block; width: 100%; text-align: left; } .look-name { display: block; margin-top: 8px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .look-about { display: block; font-size: 12px; color: var(--muted); }
 .look-card:active { opacity: .6; }
-@media (max-width: 1180px) { .stage-hints { font-size: 11px; } }
+@media (max-width: 1180px) { .stage-hints { max-height: 66px; font-size: calc(11px * var(--bar-text)); } .stage-name + .stage-hints { max-height: 50px; } }
 @media (max-width: 760px) {
   /* The clothes stay in reach under the form: the page itself does not scroll, only the clothes do. */
   .studio { display: flex; flex-direction: column; align-items: stretch; gap: 0; height: calc(100vh - var(--bar) - var(--banner) - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 480px; margin: 0 calc(-1 * var(--edge)) -21px; }
@@ -149,10 +150,10 @@ function openSaved(outfit: Outfit) { openInStudio(outfit.garmentIds, outfit); ac
   /* Under the figure there is room for the bar of the piece in hand: over the figure it would cover the shoes, the very piece it may be about. */
   .studio-stage { height: 100%; min-height: 0; max-height: none; padding: 10px 0 62px; border-radius: 0; }
   .rack-col { flex: 0 0 37%; min-height: 0; }
-  .stage-words { left: 16px; top: 10px; max-width: 34%; }
+  .stage-words { left: 16px; top: 10px; width: 34%; }
   .stage-tools { right: 6px; top: 6px; } .stage-tool { height: 46px; }
-  .piece-bar { bottom: 10px; } .piece-step { width: 44px; height: 44px; } .piece-name { height: 44px; line-height: 44px; }
-  .my-looks { font-size: 14px; } .save-look { min-height: 32px; margin-right: 10px; padding: 0 14px; border-radius: 6px; font-size: 14px; }
+  .piece-bar { bottom: 10px; } .piece-step { width: 44px; height: 44px; } .piece-name { height: 44px; }
+  .my-looks { font-size: calc(14px * var(--bar-text)); } .save-look { min-height: 32px; margin-right: 10px; padding: 0 14px; border-radius: 6px; font-size: calc(14px * var(--bar-text)); }
   .look-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
 }
 </style>

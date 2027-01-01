@@ -130,7 +130,7 @@ const removeAccount = async () => {
 .mode-chips { margin: 2px 0 14px; }
 .note { display: block; margin-top: 12px; line-height: 1.7; }
 .who { margin-bottom: 12px; }
-.account-name { font-size: 17px; font-weight: 600; }
+.account-name { min-width: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; } .who .secondary { flex-shrink: 0; }
 .plan-card { background: var(--tile); border-radius: 12px; padding: 10px 16px 14px; margin-bottom: 20px; }
 .plan-state { font-weight: 600; }
 .block-title { display: block; margin: 16px 0 4px; }

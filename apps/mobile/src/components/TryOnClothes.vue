@@ -62,7 +62,7 @@ const adjusting = ref('')
 @media (max-width: 760px) {
   .sources .chip { min-height: 32px; } .pick-tools { row-gap: 6px; }
   .fitting-garments { display: flex; gap: 8px; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; } .fitting-garments::-webkit-scrollbar { display: none; }
-  .fitting-item { flex: 0 0 92px; } .fitting-name { margin-top: 4px; font-size: 12px; }
+  .fitting-item { flex: 0 0 92px; } .fitting-name { margin-top: 4px; font-size: calc(12px * var(--bar-text)); }
   .picked { margin-top: 14px; padding-top: 12px; }
 }
 </style>

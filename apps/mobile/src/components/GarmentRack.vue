@@ -71,6 +71,6 @@ function endSearch() { searching.value = false; query.value = '' }
   .rack-tools { position: static; min-height: 44px; margin: 0; padding: 0 4px 0 16px; flex-shrink: 0; }
   .kinds { margin-left: -9px; padding-left: 9px; } .kinds .chip:first-child { margin-left: -9px; padding-left: 9px; }
   .rack-list { flex: 1; min-height: 0; overflow-y: auto; align-content: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; padding: 2px 16px 12px; overscroll-behavior: contain; }
-  .rack-photo, .on .rack-photo::after { border-radius: 6px; } .rack-name { margin-top: 3px; font-size: 11px; } .rack-photo .availability-tag { font-size: 10px; padding: 0 5px; } .worn-mark { right: 4px; top: 4px; width: 18px; height: 18px; }
+  .rack-photo, .on .rack-photo::after { border-radius: 6px; } .rack-name { margin-top: 3px; font-size: calc(11px * var(--bar-text)); } .rack-photo .availability-tag { font-size: calc(10px * var(--bar-text)); padding: 0 5px; } .worn-mark { right: 4px; top: 4px; width: 18px; height: 18px; }
 }
 </style>

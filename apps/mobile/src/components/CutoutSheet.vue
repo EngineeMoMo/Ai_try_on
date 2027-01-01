@@ -107,7 +107,7 @@ const refuse = () => finish(() => garment.value?.cutout ? wardrobe.useCutout(pro
       <view class="chips tools" role="group" aria-label="点到的地方是什么">
         <button class="chip" :class="{ selected: !keep }" :aria-pressed="!keep" @click="keep = false">点到的是背景</button>
         <button class="chip" :class="{ selected: keep }" :aria-pressed="keep" @click="keep = true">点到的是衣服</button>
-        <button v-if="marks.length" class="icon-button" aria-label="撤销" :disabled="saving" @click="undo"><AppIcon name="undo" :size="22" /></button>
+        <button class="icon-button" :class="{ unused: !marks.length }" aria-label="撤销" :disabled="saving || !marks.length" @click="undo"><AppIcon name="undo" :size="22" /></button>
       </view>
       <view class="cutout-layout">
         <view>
@@ -127,6 +127,8 @@ const refuse = () => finish(() => garment.value?.cutout ? wardrobe.useCutout(pro
 </template>
 <style scoped>
 .tools { align-items: center; margin-bottom: 16px; }
+/* Nothing to take back yet: its place is kept, so that the photos do not move away under the finger after the first tap. */
+.unused { visibility: hidden; }
 .cutout-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 14px; }
 .photo-frame { position: relative; height: 380px; border-radius: 8px; overflow: hidden; cursor: crosshair; touch-action: manipulation; }
 .photo-frame.original { background: var(--tile); }

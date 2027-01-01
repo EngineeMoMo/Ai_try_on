@@ -132,8 +132,10 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
           <PopMenu label="更多" :items="more" up start @pick="pickMore"><template #default="{ open }"><button class="tool" aria-label="更多" aria-haspopup="menu" :aria-expanded="open"><AppIcon name="more" :size="22" /><text>更多</text></button></template></PopMenu>
         </template>
       </view>
-      <button :class="canTryOn ? 'secondary' : 'primary'" @click="emit('studio', garment.id)">去搭配</button>
-      <button v-if="canTryOn" class="primary" @click="emit('fitting', garment.id)">AI 试穿</button>
+      <view class="ways">
+        <button :class="canTryOn ? 'secondary' : 'primary'" @click="emit('studio', garment.id)">去搭配</button>
+        <button v-if="canTryOn" class="primary" @click="emit('fitting', garment.id)">AI 试穿</button>
+      </view>
     </template>
   </ModalSheet>
 </template>
@@ -158,12 +160,14 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
 .numbers { display: flex; flex-wrap: wrap; gap: 10px 32px; margin-top: 18px; }
 .number { display: block; font-size: 20px; font-weight: 600; line-height: 1.3; } .number-label { display: block; font-size: 12px; color: var(--muted); }
 .facts { margin-top: 18px; border-top: 1px solid var(--line); }
-.fact { display: flex; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--line); } .fact-label { flex-shrink: 0; width: 32px; color: var(--muted); } .fact-value { min-width: 0; overflow-wrap: anywhere; }
+.fact { display: flex; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--line); } .fact-label { flex-shrink: 0; white-space: nowrap; color: var(--muted); } .fact-value { min-width: 0; overflow-wrap: anywhere; }
 .block { display: block; margin: 24px 0 10px; } .visit { width: 100%; margin-top: 18px; }
 .worn-with { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; } .worn-with::-webkit-scrollbar { display: none; }
 .worn-look { width: 148px; flex-shrink: 0; text-align: left; } .worn-name { display: block; margin-top: 4px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tools { display: flex; gap: 4px; margin-right: auto; }
-.tool { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 48px; height: 44px; border-radius: 6px; font-size: 11px; line-height: 1.3; gap: 1px; white-space: nowrap; }
+/* The two ways on stay together: where there is no room for them next to the tools they get a row of their own. */
+.ways { display: flex; gap: 8px; }
+.tool { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 48px; height: 44px; padding: 0 4px; border-radius: 6px; font-size: calc(11px * var(--bar-text)); line-height: 1.3; gap: 1px; } .tool text { white-space: nowrap; }
 .tool:hover { background: var(--tile); } .tool:active { opacity: .6; }
 @media (max-width: 760px) {
   .view { display: block; margin: -8px -16px 0; padding: 0; }
@@ -173,6 +177,7 @@ const visit = () => run(() => openLink(garment.value!.productUrl))
   .zoom { right: 4px; top: calc(4px + env(safe-area-inset-top)); width: 44px; height: 44px; background: none; }
   .words { padding: 14px 16px 8px; } .name-row { padding-right: 0; } .view-name { font-size: 20px; } .like { margin-right: -10px; }
   .numbers { margin-top: 12px; } .facts { margin-top: 14px; }
-  .tools { gap: 0; margin-right: 4px; } .tool { min-width: 44px; }
+  .tools { gap: 0; padding-right: 4px; } .tool { min-width: 44px; }
+  .ways { flex: 1 1 auto; } .ways > uni-button { flex: 1; min-width: min-content; padding: 0 10px; }
 }
 </style>

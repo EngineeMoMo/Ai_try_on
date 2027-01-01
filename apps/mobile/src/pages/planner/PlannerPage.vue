@@ -98,15 +98,15 @@ function more(outfit: Outfit, id: string) { if (id === 'open') emit('studio', ou
     <view class="section-heading"><text class="section-title">我的搭配</text></view>
     <view class="saved-grid"><view v-for="o in data.outfits.slice(0, limit)" :key="o.id" class="saved-look">
       <button class="saved-open" :aria-label="`打开${o.name}`" @click="emit('studio', o.id)"><OutfitBoard :garment-ids="o.garmentIds" compact /></button>
-      <view class="saved-caption"><view class="saved-text"><text class="saved-name">{{ o.name }}</text><text class="small muted">{{ o.occasion }}</text></view><button class="secondary small reach" :aria-label="`安排${o.name}`" @click="emit('schedule', o.id, selected)">安排</button><PopMenu :label="`${o.name}，更多`" up :items="MORE" @pick="more(o, $event)" /></view>
+      <view class="saved-caption"><view class="saved-text"><text class="saved-name">{{ o.name }}</text><text class="small muted">{{ o.occasion }}</text></view><view class="saved-tools"><button class="secondary small reach" :aria-label="`安排${o.name}`" @click="emit('schedule', o.id, selected)">安排</button><PopMenu :label="`${o.name}，更多`" up :items="MORE" @pick="more(o, $event)" /></view></view>
     </view></view>
     <ShowMore v-if="data.outfits.length > limit" :key="limit" :rest="data.outfits.length - limit" unit="套" @more="limit += PART" />
   </template>
   <ShareLookSheet v-if="sharing" :garment-ids="sharing.garmentIds" :name="sharing.name" @close="sharing = null" />
 </template>
 <style scoped>
-.calendar-bar { display: flex; align-items: center; min-height: 44px; margin-bottom: 4px; }
-.views { margin: 0 auto 0 14px; gap: 8px; } .views .chip { min-height: 30px; padding: 0 12px; font-size: 13px; }
+.calendar-bar { display: flex; align-items: center; min-height: 44px; margin-bottom: 4px; } .calendar-bar .section-title { font-size: calc(17px * var(--bar-text)); white-space: nowrap; }
+.views { margin: 0 auto 0 14px; gap: 8px; } .views .chip { min-height: 30px; padding: 0 12px; font-size: calc(13px * var(--bar-text)); }
 .calendar-window { overflow: hidden; touch-action: pan-y; }
 .calendar-days { transition: transform .2s cubic-bezier(.2, 0, 0, 1); }
 .from-right { animation: from-right .24s cubic-bezier(.2, 0, 0, 1); } .from-left { animation: from-left .24s cubic-bezier(.2, 0, 0, 1); }
@@ -122,10 +122,11 @@ function more(outfit: Outfit, id: string) { if (id === 'open') emit('studio', ou
 .no-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--tile); border-radius: 8px; } .no-plan .secondary { background: var(--white); }
 .saved-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px 16px; }
 .saved-look { position: relative; min-width: 0; } .saved-open { display: block; width: 100%; }
-.saved-caption { display: flex; align-items: center; gap: 4px; margin-top: 8px; } .saved-caption :deep(.pop-button .icon-button) { width: 32px; height: 34px; }
-.saved-text { flex: 1; min-width: 0; } .saved-text > * { display: block; } .saved-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-caption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; } .saved-caption :deep(.pop-button .icon-button) { width: 32px; height: 34px; }
+/* There is room for a name of four letters next to the buttons, or they stand under it. */
+.saved-text { flex: 1 1 calc(56px * var(--text)); min-width: 0; } .saved-tools { display: flex; align-items: center; gap: 4px; } .saved-text > * { display: block; } .saved-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) {
-  .calendar-bar .icon-button:last-child { margin-right: -12px; }
+  .calendar-bar .icon-button:last-child { margin-right: -12px; } .calendar-bar .section-title { font-size: calc(16px * var(--bar-text)); }
   .day-look { min-height: 44px; padding: 2px 2px 0; }
   .plans { display: block; } .plan { gap: 14px; } .plan + .plan { margin-top: 14px; } .plan-look { width: 148px; } .plan-name { font-size: 16px; }
   .saved-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; } .saved-caption .small.secondary { min-height: 30px; padding: 0 10px; }

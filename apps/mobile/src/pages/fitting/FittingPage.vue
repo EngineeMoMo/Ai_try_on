@@ -293,7 +293,7 @@ async function deleteSaved(id: string) {
       <view class="pick-head"><text class="section-title">{{ mode === 'image_to_video' ? '选试穿照片' : '服饰' }}</text><text v-if="capability && mode !== 'image_to_video'" class="pick-hint">{{ capability.pairs ? '上装下装可以一起试' : '一次试一件' }}</text></view>
       <view v-if="mode === 'image_to_video'" class="field"><picker :range="photoJobs" range-key="id" :disabled="busy" @change="sourceJobId = photoJobs[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ sourceJobId ? '已选好' : '选一张已完成的' }}</view></picker><text v-if="!photoJobs.length" class="panel-note">还没有完成的照片试穿。</text></view>
       <TryOnClothes v-else :pairs="pairs" :busy="busy" />
-      <view v-if="providers.length > 1" class="field"><text class="field-label">试穿服务</text><picker :range="providers" range-key="name" :disabled="busy" @change="providerId = providers[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ selectedProvider?.name || '选一个' }}</view></picker><text v-if="selectedProvider" class="panel-note">{{ selectedProvider.price_note }}</text></view>
+      <view v-if="providers.length > 1" class="field provider"><text class="field-label">试穿服务</text><picker :range="providers" range-key="name" :disabled="busy" @change="providerId = providers[Number($event.detail.value)]?.id ?? ''"><view class="field-select">{{ selectedProvider?.name || '选一个' }}</view></picker><text v-if="selectedProvider" class="panel-note">{{ selectedProvider.price_note }}</text></view>
       <button v-if="!figure.sample" class="check-row" role="checkbox" :aria-checked="subjectConsent" :disabled="busy" @click="subjectConsent = !subjectConsent"><view class="check-box" :class="{ checked: subjectConsent }"><AppIcon v-if="subjectConsent" name="check" :size="14" tone="white" /></view><text>照片里的人已同意用来试穿</text></button>
       <button v-if="selectedProvider?.location === 'cloud'" class="check-row" role="checkbox" :aria-checked="cloudConsent" :disabled="busy" @click="cloudConsent = !cloudConsent"><view class="check-box" :class="{ checked: cloudConsent }"><AppIcon v-if="cloudConsent" name="check" :size="14" tone="white" /></view><text>同意把这次的图片发送给 {{ selectedProvider.name }}，并了解它的保留政策</text></button>
       <view v-if="blocked" class="notice warning row-notice"><text>{{ blocked }}</text><button v-if="!providers.length && !wardrobe.ui.demo" class="secondary small" @click="emit('navigate', 'service')">去连接</button></view>
@@ -318,18 +318,18 @@ async function deleteSaved(id: string) {
 .canvas-state { position: absolute; left: 12px; right: 12px; bottom: 34px; display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 8px 0 16px; background: var(--white); border-radius: 8px; box-shadow: 0 2px 12px #0000001f; overflow: hidden; }
 .working-line { position: absolute; left: 0; bottom: 0; width: 40%; height: 2px; background: var(--ink); animation: working 1.4s ease-in-out infinite; }
 @keyframes working { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-.canvas-actions { display: flex; gap: 8px; margin-top: 12px; } .canvas-actions > uni-button { flex: 1; }
+.canvas-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .canvas-actions > uni-button { flex: 1; min-width: min-content; padding: 0 10px; }
 .strip { display: flex; gap: 10px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; } .strip::-webkit-scrollbar { display: none; }
 .figure, .pose { flex-shrink: 0; text-align: center; } .figure:active, .pose:active { opacity: .6; }
-.figure-face { position: relative; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 8px; overflow: hidden; }
+.figure-face { position: relative; width: 60px; height: 60px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 8px; overflow: hidden; }
 .figure.selected .figure-face::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 8px; }
-.strip-name { display: block; max-width: 60px; margin-top: 4px; font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.person-thumb { position: relative; width: 60px; height: 80px; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 6px; overflow: hidden; }
+.strip-name { display: block; max-width: calc(60px * var(--text)); margin-top: 4px; font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-thumb { position: relative; width: 60px; height: 80px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 6px; overflow: hidden; }
 .person-thumb.selected::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 6px; }
 /* As on the clothes below: at night the frame stands on a dark page and cannot be seen, the mark lies on the light picture. */
 .chosen-mark { position: absolute; right: 4px; top: 4px; z-index: 1; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ink); }
-.pick-head { display: flex; align-items: baseline; gap: 10px; min-height: 40px; padding-top: 8px; } .pick-hint { font-size: 12px; color: var(--muted); }
-.go { margin-top: 8px; background: var(--white); } .generate-button { width: 100%; min-height: 48px; font-size: 16px; }
+.pick-head { display: flex; align-items: baseline; gap: 10px; min-height: 40px; padding: 8px 0 6px; } .pick-head .section-title { flex-shrink: 0; } .pick-hint { font-size: 12px; color: var(--muted); }
+.provider { margin-top: 16px; } .go { margin-top: 8px; background: var(--white); } .generate-button { width: 100%; min-height: 48px; font-size: calc(16px * var(--bar-text)); }
 @media (max-width: 760px) {
   .fitting { display: block; }
   .row-notice { margin-top: 8px; }

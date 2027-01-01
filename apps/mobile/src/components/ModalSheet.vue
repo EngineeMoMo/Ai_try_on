@@ -81,9 +81,12 @@ defineExpose({ close: () => close() })
 .close-wide { display: flex; } .close-phone { display: none; }
 @media (max-width: 760px) {
   .modal.full { height: 100%; max-height: none; border-radius: 0; animation-name: page-in; }
+  /* A page of its own: its buttons stand at the bottom of the screen, also where there is little to read above them. */
+  .full .modal-content { flex: 1; }
   .modal-backdrop.leaving .modal.full { transform: translateX(100%); }
   .full .modal-close { right: auto; left: 4px; top: calc(4px + env(safe-area-inset-top)); }
-  .full .close-wide { display: none; } .full .close-phone { display: flex; }
+  /* What is read below the photo is pushed through under the arrow: it stands on a ground of its own. */
+  .full .close-wide { display: none; } .full .close-phone { display: flex; padding: 6px; border-radius: 50%; background: #ffffffe6; }
 }
 @keyframes page-in { from { transform: translateX(100%); } }
 </style>

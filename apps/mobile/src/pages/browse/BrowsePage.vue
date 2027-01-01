@@ -49,7 +49,7 @@ function addLink() { const id = addFromLink(query.value); if (id) { query.value 
 .about { display: block; margin-top: 36px; text-align: center; font-size: 12px; color: var(--muted); }
 @media (max-width: 760px) {
   .kinds { position: sticky; top: calc(var(--bar) + var(--pinned) + env(safe-area-inset-top)); z-index: 10; margin-bottom: 6px; background: var(--white); }
-  .wish-word { display: none; } .wish-count { position: absolute; right: 4px; top: 3px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--brand); color: var(--white); font-size: 11px; line-height: 16px; text-align: center; }
+  .wish-word { display: none; } .wish-count { position: absolute; right: 4px; top: 3px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--brand); color: var(--white); font-size: calc(11px * var(--bar-text)); line-height: calc(16px * var(--bar-text)); text-align: center; }
   .pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 8px; } .pieces :deep(.garment-name) { font-size: 14px; }
 }
 </style>

@@ -60,5 +60,5 @@ async function confirm() {
 .agreement-copy { display: block; line-height: 1.7; margin: 4px 0 12px; }
 .agreement-section { margin: 22px 0; }
 .agreement-check, .agreement-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.agreement-check { min-height: 44px; margin: 14px 0; }
+.agreement-check { flex-wrap: nowrap; min-height: 44px; margin: 14px 0; }
 </style>

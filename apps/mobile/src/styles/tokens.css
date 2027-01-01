@@ -31,6 +31,7 @@ page, :root {
   --error-ink: #a51d12;
   --error-soft: #fdefed;
   --toast: #2b2b2bf2;
+  --toast-ink: #ffffff;
   --wash: #ffffff26;
   --press: #00000010;
   --swatch-edge: #0000002e;
@@ -45,6 +46,15 @@ page, :root {
   font-size: 15px;
   line-height: 1.5;
 }
+
+/*
+ * A phone with a large font size enlarges the letters in the App and the height of their lines, up to twice, and nothing else (platform/textSize.ts
+ * measures by how much and sets these two):
+ * --text: letters are so many times as large as written. A height that letters have to fit into is made larger with it.
+ * --bar-text: what a font size is multiplied with where there is no more room: in the bars, on the stage, under small pictures. Letters grow to
+ * 1.3 times there and no further, as they do in the bars of other apps. Everything that is there to be read grows all the way.
+ */
+:root { --text: 1; --bar-text: 1; }
 
 /* The night follows the device. Only in the browser: the App's own frame (status bar, native dialogs) stays light, and so does its page. */
 /* #ifdef H5 */
@@ -75,6 +85,7 @@ page, :root {
     --error-ink: #ffaaa2;
     --error-soft: #3a1714;
     --toast: #3d3d3df2;
+    --toast-ink: #ffffff;
     --wash: #0000001f;
     --press: #ffffff1a;
     --swatch-edge: #ffffff3d;
@@ -120,6 +131,7 @@ page, :root {
     --error-ink: #a51d12;
     --error-soft: #fdefed;
     --toast: #2b2b2bf2;
+    --toast-ink: #ffffff;
     --wash: #ffffff26;
     --press: #00000010;
     --swatch-edge: #0000002e;
@@ -128,5 +140,48 @@ page, :root {
   }
   /* A light sheet that is itself a button: its dark frame for the keyboard is drawn inside it, outside it would stand on the dark page unseen. */
   .daylight:focus-visible { outline-offset: -2px; }
+}
+
+/*
+ * High contrast: the contrast themes of Windows. Left to itself a browser takes every ground and shadow away then and writes everything in one
+ * colour, and with that the colours of the clothes, what is chosen and where a button ends are gone. So the app does it itself: each of its
+ * colours becomes one of the few colours of the theme. What is light on dark by day is turned around in the same places, the colour of a
+ * piece of clothing stays what it is, and what only a grey ground told from the page gets an edge (at the end of app.css).
+ */
+@media (forced-colors: active) {
+  page, :root, .raised, .modal, uni-modal .uni-modal, .uni-picker-container .uni-picker-custom {
+    forced-color-adjust: none;
+    --ink: CanvasText;
+    --ink-hover: CanvasText;
+    --muted: CanvasText;
+    --hint: GrayText;
+    --faint: GrayText;
+    --ring: CanvasText;
+    --line: CanvasText;
+    --rule: CanvasText;
+    --tile: Canvas;
+    --fill: Canvas;
+    --fill-hover: Canvas;
+    --track: Canvas;
+    --page: Canvas;
+    --white: Canvas;
+    --brand: CanvasText;
+    --brand-deep: CanvasText;
+    --success: CanvasText;
+    --ok-ink: CanvasText;
+    --ok-soft: Canvas;
+    --warn-ink: CanvasText;
+    --warn-soft: Canvas;
+    --error-ink: CanvasText;
+    --error-soft: Canvas;
+    --toast: CanvasText;
+    --toast-ink: Canvas;
+    --wash: transparent;
+    --press: transparent;
+    --swatch-edge: CanvasText;
+    --shadow: 0 0 0 1px CanvasText;
+  }
+  /* On a dark theme clothes keep their light sheet as they do at night, and what stands on it is written in full black. */
+  .daylight { --muted: var(--ink); }
 }
 /* #endif */

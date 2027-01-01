@@ -17,22 +17,22 @@ uni-checkbox .uni-checkbox-input.uni-checkbox-input-disabled { background-color:
    Here a field has the colours of the box it sits in, so that is taken back; the hint keeps the colour of the page as well. */
 body uni-input, body uni-textarea { background-color: transparent; color: inherit; }
 body .uni-input-placeholder, body .uni-textarea-placeholder { color: var(--hint); }
+body .uni-input-placeholder { max-width: 100%; text-overflow: ellipsis; }
 /* An icon is a stencil: the colour of its place shows through, by day and by night (AppIcon.vue). */
 .app-icon { display: inline-block; flex-shrink: 0; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
-@media (forced-colors: active) { .app-icon { forced-color-adjust: none; background-color: CanvasText !important; } }
 
 /* ---- the frame: places on the left of a wide screen, at the bottom of a phone ---- */
 .app-shell { min-height: 100vh; padding-left: 208px; }
 .side { position: fixed; left: 0; top: 0; bottom: 0; z-index: 30; width: 208px; padding: 26px 14px 20px; display: flex; flex-direction: column; background: var(--white); border-right: 1px solid var(--line); overflow-y: auto; }
 .brand { display: flex; align-items: center; align-self: flex-start; height: 44px; margin: 0 0 22px 12px; }
 .main-nav { display: flex; flex-direction: column; gap: 4px; }
-.nav-item { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 8px; font-size: 16px; white-space: nowrap; }
+.nav-item { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 8px; font-size: calc(16px * var(--bar-text)); white-space: nowrap; }
 .nav-item:hover { background: var(--tile); }
 .nav-item.active { font-weight: 600; background: var(--tile); }
 .row { display: flex; align-items: center; gap: 12px; }
 .main { max-width: 1240px; margin: 0 auto; padding: 0 var(--edge) 72px; }
 .bottom-nav { display: none; }
-.offline-banner, .demo-banner, .update-banner { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px var(--edge); font-size: 13px; background: var(--warn-soft); color: var(--warn-ink); }
+.offline-banner, .demo-banner, .update-banner { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px var(--edge); font-size: calc(13px * var(--bar-text)); background: var(--warn-soft); color: var(--warn-ink); }
 .demo-banner, .update-banner { background: var(--ink); color: var(--white); }
 /* It stays in sight wherever one has scrolled to, and all that sticks to the top makes room for it (--pinned). */
 .update-banner { position: sticky; top: 0; z-index: 25; }
@@ -45,6 +45,7 @@ body .uni-input-placeholder, body .uni-textarea-placeholder { color: var(--hint)
 .page-bar .back { margin-left: -10px; }
 .bar-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 24px; }
 .title { font-size: 24px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.page-bar .title { font-size: calc(24px * var(--bar-text)); } .page-bar .text-button, .page-bar .primary { font-size: calc(15px * var(--bar-text)); }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 40px; margin: 32px 0 10px; }
 .section-title { font-size: 17px; font-weight: 600; line-height: 1.5; }
 .section-more { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; color: var(--muted); font-size: 14px; white-space: nowrap; }
@@ -74,32 +75,33 @@ button.primary[disabled][disabled]:not([type]), button.secondary[disabled][disab
 .reach::before, .primary.small::before, .secondary.small::before, .danger.small::before, .text-button.small::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .between { justify-content: space-between; }
-.pill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; background: var(--fill); color: var(--ink); font-size: 12px; line-height: 1.6; }
+.pill { display: inline-flex; flex-shrink: 0; align-items: center; padding: 1px 6px; white-space: nowrap; border-radius: 4px; background: var(--fill); color: var(--ink); font-size: 12px; line-height: 1.6; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; padding: 0 14px; border-radius: 6px; background: var(--tile); color: var(--ink); font-size: 14px; white-space: nowrap; transition: background .15s, color .15s; }
 .chip:hover { background: var(--fill); }
 .chip.selected { background: var(--ink); color: var(--white); }
 /* Words in a row instead of boxes: for looking through one kind after the other. */
 .chips.plain { gap: 0 4px; }
-.chips.plain .chip { background: none; padding: 0 10px; color: var(--muted); font-size: 15px; }
+.chips.plain .chip { background: none; padding: 0 10px; color: var(--muted); font-size: calc(15px * var(--bar-text)); }
 .chips.plain .chip:first-child { margin-left: -10px; }
 .chips.plain .chip:hover { color: var(--ink); }
 .chips.plain .chip.selected { color: var(--ink); font-weight: 600; }
 .tabs { display: flex; gap: 32px; }
-.tab { position: relative; min-height: 48px; margin: 0 -6px; padding: 0 6px; display: flex; align-items: center; color: var(--muted); font-size: 16px; white-space: nowrap; }
+.tab { position: relative; min-height: 48px; margin: 0 -6px; padding: 0 6px; display: flex; align-items: center; color: var(--muted); font-size: calc(16px * var(--bar-text)); white-space: nowrap; }
 .tab:hover { color: var(--ink); }
 .tab::before { content: ''; position: absolute; left: 50%; bottom: 3px; width: 20px; height: 3px; margin-left: -10px; border-radius: 2px; background: var(--ink); transform: scaleX(0); transition: transform .2s cubic-bezier(.2, 0, 0, 1); }
 .tab.active { color: var(--ink); font-weight: 600; }
 .tab.active::before { transform: none; }
-.count { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+.count { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px; } .tab .count { font-size: calc(12px * var(--bar-text)); }
 .search-field { display: flex; align-items: center; gap: 8px; height: 40px; border-radius: 8px; background: var(--tile); padding: 0 12px; flex: 1; min-width: 0; }
-.search-field input { flex: 1; min-width: 0; height: 24px; font-size: 15px; }
+.search-field input { flex: 1; min-width: 0; height: 32px; font-size: calc(15px * var(--bar-text)); }
 .search-clear { width: 28px; height: 28px; margin-right: -6px; display: inline-flex; align-items: center; justify-content: center; }
 .field { margin-bottom: 18px; }
 .field-label { display: block; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
 .field-input, .field-textarea, .field-select { width: 100%; background: var(--tile); border-radius: 8px; padding: 10px 12px; min-height: 44px; font-size: 15px; }
-.field-input { height: 44px; }
-.field-textarea { height: 88px; }
+/* Half of a field is the room around its letters, the other half grows with them. */
+.field-input { height: calc(22px + 22px * var(--text)); }
+.field-textarea { height: calc(20px + 68px * var(--text)); }
 .field-select { position: relative; padding-right: 32px; }
 .field-select::after { content: ''; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
@@ -158,20 +160,24 @@ button.cell:active { background: var(--fill); }
 uni-modal .uni-modal { width: 300px; max-width: calc(100% - 56px); border-radius: 12px; background: var(--white); color: var(--ink); animation: modal-in .16s cubic-bezier(.2, 0, 0, 1) backwards; }
 uni-modal .uni-modal__hd { padding: 24px 24px 0; }
 uni-modal .uni-modal__title { font-size: 17px; font-weight: 600; line-height: 1.45; }
-uni-modal .uni-modal__bd { min-height: 0; padding: 8px 24px 24px; font-size: 15px; line-height: 1.55; color: var(--muted); }
-uni-modal .uni-modal__ft { font-size: 16px; line-height: 50px; }
+uni-modal .uni-modal__bd { min-height: 0; max-height: calc(100vh - 230px); padding: 8px 24px 24px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+uni-modal .uni-modal__ft { font-size: 16px; line-height: 1.5; } uni-modal .uni-modal__btn { padding: 13px 0; }
 uni-modal .uni-modal__ft::after, uni-modal .uni-modal__btn::after { color: var(--rule); border-color: var(--rule); }
 uni-modal .uni-modal__btn:active { background: var(--tile); }
 uni-modal .uni-modal__btn_primary { font-weight: 600; }
 uni-toast .uni-sample-toast.uni-sample-toast { max-width: min(300px, calc(100% - 64px)); padding: 11px 18px; background: var(--toast); border-radius: 8px; animation: appear .15s; }
-uni-toast .uni-simple-toast__text.uni-simple-toast__text { font-size: 15px; line-height: 1.5; -webkit-line-clamp: 5; }
+uni-toast .uni-simple-toast__text.uni-simple-toast__text { color: var(--toast-ink); font-size: 15px; line-height: 1.5; -webkit-line-clamp: 5; }
 .uni-picker-container .uni-picker-custom.uni-picker-custom { background: var(--white); border-radius: 16px 16px 0 0; overflow: hidden; box-shadow: none; }
 .uni-picker-container .uni-picker-content.uni-picker-content, .uni-picker-container .uni-picker-select.uni-picker-select { background: var(--white); }
 .uni-picker-container .uni-picker-header.uni-picker-header { height: 52px; } .uni-picker-container .uni-picker-header.uni-picker-header::after { border-bottom-color: var(--line); transform: none; }
-.uni-picker-container .uni-picker-action.uni-picker-action { font-size: 16px; line-height: 52px; padding: 0 16px; }
+/* uni-app gives these lines a height in px, and that grows with the letters while the row they stand in does not: it is taken back by as much. */
+.uni-picker-container .uni-picker-action.uni-picker-action { font-size: calc(16px * var(--bar-text)); line-height: calc(52px / var(--text)); padding: 0 16px; }
 .uni-picker-container .uni-picker-action.uni-picker-action-cancel { color: var(--muted); } .uni-picker-container .uni-picker-action.uni-picker-action-confirm { color: var(--ink); font-weight: 600; }
-.uni-picker-container .uni-picker-item.uni-picker-item { color: var(--ink); }
-.uni-selector-select .uni-picker-item.uni-picker-item { height: 42px; line-height: 42px; padding: 0 16px; font-size: 15px; text-align: left; } .uni-selector-select .uni-picker-item.uni-picker-item:hover { background: var(--tile); }
+.uni-picker-container .uni-picker-item.uni-picker-item { color: var(--ink); font-size: calc(16px * var(--bar-text)); line-height: calc(34px / var(--text)); }
+/* The rows above and below the chosen one fade away. uni-app lays a white veil over them, and that was a white block in the dark: here the rows themselves grow faint. */
+.uni-picker-container .uni-picker-view-mask.uni-picker-view-mask { background: none; } .uni-picker-container .uni-picker-view-indicator.uni-picker-view-indicator::before, .uni-picker-container .uni-picker-view-indicator.uni-picker-view-indicator::after { border-color: var(--rule); }
+.uni-picker-container uni-picker-view-column { -webkit-mask-image: linear-gradient(transparent, rgba(0, 0, 0, .45) 102px, black 102px, black calc(100% - 102px), rgba(0, 0, 0, .45) calc(100% - 102px), transparent); mask-image: linear-gradient(transparent, rgba(0, 0, 0, .45) 102px, black 102px, black calc(100% - 102px), rgba(0, 0, 0, .45) calc(100% - 102px), transparent); }
+.uni-selector-select .uni-picker-item.uni-picker-item { height: auto; line-height: 1.6; padding: 9px 16px; font-size: 15px; text-align: left; } .uni-selector-select .uni-picker-item.uni-picker-item:hover { background: var(--tile); }
 .uni-selector-select .uni-picker-item.uni-picker-item.selected { font-weight: 600; background: var(--tile); }
 @media (min-width: 500px) and (min-height: 500px) { .uni-picker-container .uni-picker-custom.uni-picker-custom { border-radius: 12px; box-shadow: var(--shadow); } }
 
@@ -180,7 +186,7 @@ uni-toast .uni-simple-toast__text.uni-simple-toast__text { font-size: 15px; line
   .side { width: 84px; padding: 20px 8px; align-items: center; }
   .brand { align-self: center; margin: 0 0 16px; }
   .main-nav { align-self: stretch; }
-  .nav-item { flex-direction: column; justify-content: center; gap: 3px; height: 60px; padding: 0; font-size: 12px; }
+  .nav-item { flex-direction: column; justify-content: center; gap: 3px; height: 60px; padding: 0; font-size: calc(12px * var(--bar-text)); }
 }
 @media (max-width: 1000px) { page, :root { --edge: 24px; } }
 @media (max-width: 760px) {
@@ -190,19 +196,20 @@ uni-toast .uni-simple-toast__text.uni-simple-toast__text { font-size: 15px; line
   .main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .page-bar { margin: 0 calc(-1 * var(--edge)); padding: env(safe-area-inset-top) 6px 0 var(--edge); gap: 0; }
   .page-bar .icon-button:hover { background: none; }
-  .title { font-size: 18px; }
+  .title { font-size: 18px; } .page-bar .title { font-size: calc(18px * var(--bar-text)); }
   .section-heading { margin: 22px 0 6px; } .section-title { font-size: 16px; }
-  .garment-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 6px; }
+  /* Three next to each other, and two where the letters are so large that a name of five would not fit. */
+  .garment-grid { grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 13px) / 3), calc(66px * var(--text))), 1fr)); gap: 14px 6px; }
   .garment-picture { border-radius: 6px; } .garment-name { margin-top: 5px; font-size: 12px; } .garment-meta { font-size: 12px; } .availability-tag { font-size: 11px; padding: 1px 6px; border-radius: 0 6px 0 0; }
   .bottom-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 35; background: var(--white); border-top: 1px solid var(--line); padding: 0 2px env(safe-area-inset-bottom); }
-  .bottom-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 54px; font-size: 11px; line-height: 1.3; color: var(--muted); }
+  .bottom-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 54px; font-size: calc(11px * var(--bar-text)); line-height: 1.3; color: var(--muted); }
   .bottom-nav button.active { color: var(--ink); font-weight: 600; }
   .bottom-nav button.active .app-icon { animation: tab-in .22s cubic-bezier(.2, 0, 0, 1); }
   .chip { min-height: 34px; padding: 0 12px; font-size: 13px; }
   .chips.one-line { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--edge)); padding: 0 calc(var(--edge) + 12px) 0 var(--edge); scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
   .chips.one-line::-webkit-scrollbar { display: none; }
   .chips.one-line .chip { flex-shrink: 0; }
-  .chips.plain .chip { min-height: 44px; padding: 0 9px; font-size: 14px; } .chips.plain .chip:first-child { margin-left: -9px; }
+  .chips.plain .chip { min-height: 44px; padding: 0 9px; font-size: calc(14px * var(--bar-text)); } .chips.plain .chip:first-child { margin-left: -9px; }
   .tabs { gap: 26px; } .tab { min-height: 44px; }
   .notice { margin-bottom: 12px; }
   .empty { padding: 48px 20px; }
@@ -214,11 +221,30 @@ uni-toast .uni-simple-toast__text.uni-simple-toast__text { font-size: 15px; line
   .modal-heading::before { content: ''; position: absolute; left: 50%; top: 6px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--rule); }
   .modal-content { padding: 8px 16px 20px; }
   .modal-footer { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
-  .modal-footer > .primary, .modal-footer > .secondary { flex: 1; padding: 0 10px; }
+  /* Never narrower than their words: two long ones that do not fit next to each other stand one above the other. */
+  .modal-footer > .primary, .modal-footer > .secondary { flex: 1; min-width: min-content; padding: 0 10px; }
   .demo-banner, .update-banner { justify-content: space-between; }
   /* Pinned, it is what lies under the clock of the phone. The bar of the page keeps its own room for that, so it moves up behind the notice by as much. */
   .update-banner { padding-top: calc(8px + env(safe-area-inset-top)); margin-bottom: calc(-1 * env(safe-area-inset-top)); }
 }
+@media (max-width: 340px) { .tabs { gap: 14px; } }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes tab-in { from { transform: scale(.8); } }
+/* High contrast (tokens.css): grey grounds are gone, and what they told from the page is told from it by an edge. Chosen things are dark on light turned around, as they always are. */
+@media (forced-colors: active) {
+  .secondary, .danger, .chip, .pill, .search-field, .field-input, .field-textarea, .field-select, .notice, .cells, .meter, .avatar, .day-choice, .shop-link, .found, .start, .no-plan, .plan-card, .recovery-code, .issue { box-shadow: inset 0 0 0 1px var(--line); }
+  button.primary[disabled][disabled]:not([type]), button.secondary[disabled][disabled]:not([type]) { box-shadow: inset 0 0 0 1px var(--hint); }
+  .demo-banner button, .update-banner button, .undo-button { box-shadow: inset 0 0 0 1px currentColor; }
+  .undo-bar, uni-toast .uni-sample-toast { box-shadow: 0 0 0 1px var(--toast-ink); }
+  uni-slider .uni-slider-handle-wrapper { box-shadow: 0 0 0 1px var(--line); } uni-slider .uni-slider-thumb { box-shadow: 0 0 0 2px var(--ink); }
+  .offline-banner { box-shadow: inset 0 -1px 0 var(--line); }
+  /* Words in a row have no box, and the place one is at had nothing but its grey ground. */
+  .chips.plain .chip { box-shadow: none; } .chips.plain .chip.selected { box-shadow: inset 0 -2px 0 var(--ink); }
+  .nav-item.active, .uni-selector-select .uni-picker-item.selected { box-shadow: inset 0 0 0 2px var(--ink); }
+  /* An empty place, where a picture would be. */
+  .add-one, .person-add, .figure-face, .photo-empty, .asset-missing { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
+  /* What lies over the page or over a picture, in place of the soft shadow it has otherwise. */
+  .modal, uni-modal .uni-modal, .piece-bar, .canvas-state, .working, .two-pictures { box-shadow: 0 0 0 1px var(--ink) !important; }
+  .uni-picker-container uni-picker-view-column { -webkit-mask-image: none; mask-image: none; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

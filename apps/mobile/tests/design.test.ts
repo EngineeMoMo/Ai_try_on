@@ -40,6 +40,12 @@ describe('一套颜色', () => {
   it('深色模式只在浏览器里：App 的状态栏和系统对话框不跟着变，页面也保持浅色', () => {
     expect(daySheet.trimEnd().endsWith('/* #ifdef H5 */')).toBe(true); expect(nightSheet.trimEnd().endsWith('/* #endif */')).toBe(true)
   })
+  it('高对比度下每种颜色都换成系统给的颜色，一个也不漏；白天和深色的主题都用这一份', () => {
+    const at = nightSheet.indexOf('@media (forced-colors: active)'), day = said(part(daySheet, 'page, :root')), given = said(part(nightSheet.slice(at), 'page, :root'))
+    expect(at).toBeGreaterThan(nightSheet.indexOf('.daylight')) // Of two rules that fit alike the later one counts, and a dark contrast theme is also a dark look.
+    for (const name of [...day.keys()].filter((name) => /^#|^0 /.test(day.get(name)!))) expect(given.get(name), `高对比度没有 ${name}`).toMatch(/^(CanvasText|Canvas|GrayText|transparent|0 0 0 1px CanvasText)$/)
+    expect(part(nightSheet.slice(at), 'page, :root')).toContain('forced-color-adjust: none') // Or else the browser puts its own colours over these.
+  })
   it('用到的样式变量都有定义', () => {
     const known = new Set(sources.flatMap((file) => [...read(file).matchAll(/--([a-z-]+)'?:/g)].map((m) => m[1]!)))
     for (const file of sources) expect([...read(file).matchAll(/var\(--([a-z-]+)\)/g)].map((m) => m[1]!).filter((name) => !known.has(name)), file).toEqual([])

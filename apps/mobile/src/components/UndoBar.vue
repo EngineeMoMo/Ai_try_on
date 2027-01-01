@@ -18,7 +18,7 @@ function reach(on: boolean) { focus = on; holdUndo(mouse || focus) }
 </template>
 <style scoped>
 .undo-place { position: fixed; left: 0; right: 0; bottom: 28px; z-index: 70; display: flex; justify-content: center; pointer-events: none; }
-.undo-bar { display: flex; align-items: center; gap: 20px; max-width: calc(100% - 24px); min-height: 46px; padding: 0 6px 0 16px; background: var(--toast); color: #fff; border-radius: 8px; pointer-events: auto; animation: undo-in .2s cubic-bezier(.2, 0, 0, 1); }
+.undo-bar { display: flex; align-items: center; gap: 20px; max-width: calc(100% - 24px); min-height: 46px; padding: 0 6px 0 16px; background: var(--toast); color: var(--toast-ink); border-radius: 8px; pointer-events: auto; animation: undo-in .2s cubic-bezier(.2, 0, 0, 1); }
 .undo-text { min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .undo-button { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 6px; background: #ffffff24; font-size: 14px; font-weight: 600; }
 .undo-button:active { opacity: .6; }

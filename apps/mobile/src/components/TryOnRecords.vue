@@ -24,6 +24,6 @@ const emit = defineEmits<{ view: [job: Job], cancel: [job: Job], resume: [job: J
 
 <style scoped>
 .job-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-.job-words { min-width: 0; } .job-name { display: flex; align-items: center; gap: 8px; } .job-line { display: block; font-size: 13px; }
+.job-words { min-width: 0; } .job-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .job-line { display: block; font-size: 13px; }
 .job-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 </style>

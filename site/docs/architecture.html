@@ -61,7 +61,7 @@
 <li><code>platform/cutout.ts</code> 在 640 像素的小图上找轮廓，再按原照片的清晰度出图（最长 1200 像素）。计算放在后台线程 <code>cutoutWorker.ts</code> 里，浏览器不支持时才在页面里算。方法明显变好时提高 <code>CUTOUT_METHOD</code>，没有手动调过的旧抠图会在下次用到时重做。</li>
 <li><code>stores/cutouts.ts</code> 的 <code>tryOnPictureId()</code> 决定试穿发送哪一张：抠图能用就发抠图，否则发原照片。透明的图片在 <code>photoForUpload()</code> 里先铺到白底上。</li>
 </ul>
-<p>界面颜色只有 <code>styles/tokens.css</code> 一处定义，图标和 uni-app 控件用的常量在 <code>styles/palette.ts</code>，由测试保证一致。界面图标是 <code>components/icons.ts</code> 里的路径，<code>AppIcon.vue</code> 按需要的颜色画出来。图片由 <code>tools/assets/</code> 里的脚本生成：<code>generate-pictures.py</code> 和 <code>prepare-pictures.mjs</code>（内置款式和示例模特，见 <a href="pictures.html">内置图片的来源和重做方法</a>）、<code>create-icons.mjs</code>（应用图标）。设计规则见 <a href="product.html">产品说明</a> 的“交互和视觉”。</p>
+<p>界面颜色只有 <code>styles/tokens.css</code> 一处定义，图标和 uni-app 控件用的常量在 <code>styles/palette.ts</code>，由测试保证一致。手机把字体调大时，<code>platform/textSize.ts</code> 量出字大了多少，写成样式里用的两个数。界面图标是 <code>components/icons.ts</code> 里的路径，<code>AppIcon.vue</code> 按需要的颜色画出来。图片由 <code>tools/assets/</code> 里的脚本生成：<code>generate-pictures.py</code> 和 <code>prepare-pictures.mjs</code>（内置款式和示例模特，见 <a href="pictures.html">内置图片的来源和重做方法</a>）、<code>create-icons.mjs</code>（应用图标）。设计规则见 <a href="product.html">产品说明</a> 的“交互和视觉”。</p>
 <p>手势、返回和撤销各有一处实现：</p>
 <ul>
 <li><code>platform/touch.ts</code> 的 <code>useSwipe()</code> 是所有左右滑的地方用的同一段代码：先分清手指是横着走还是竖着走，竖着走就让页面照常滚动；快速一划或拉过一段距离才算数，到头了会弹回来。</li>

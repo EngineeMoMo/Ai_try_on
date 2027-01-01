@@ -16,5 +16,4 @@ const hook = stencil(true), words = stencil(false)
 .brand-mark { position: relative; display: block; flex-shrink: 0; }
 .brand-part { position: absolute; inset: 0; background-color: var(--ink); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 .brand-part.hook { background-color: var(--brand); }
-@media (forced-colors: active) { .brand-part { forced-color-adjust: none; background-color: CanvasText; } }
 </style>

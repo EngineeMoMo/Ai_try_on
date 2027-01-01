@@ -32,7 +32,7 @@ function save() { try { wardrobe.schedule(props.outfitId, day.value, occasion.va
 <style scoped>
 .which { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; } .which-look { width: 112px; flex-shrink: 0; } .which-words { min-width: 0; } .which-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .days { display: flex; gap: 6px; overflow-x: auto; margin: 0 -24px; padding: 2px 24px; scrollbar-width: none; } .days::-webkit-scrollbar { display: none; }
-.day-choice { flex: 0 0 48px; height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; background: var(--tile); }
+.day-choice { flex-shrink: 0; min-width: 48px; min-height: 66px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; background: var(--tile); }
 .day-word { font-size: 12px; line-height: 1.4; } .day-figure { font-size: 17px; font-weight: 600; line-height: 1.35; }
 .day-dot { width: 4px; height: 4px; margin-top: 2px; border-radius: 50%; } .day-dot.busy { background: currentColor; }
 .day-choice.selected { background: var(--ink); color: var(--white); }

@@ -68,14 +68,14 @@ const numbers = computed(() => [
 .usage-text { flex: 1; min-width: 0; } .usage-text > * { display: block; } .usage-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mix-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 48px; }
 .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; }
-.bar-label { width: 46px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-label { width: calc(46px * var(--text)); flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-track { flex: 1; height: 8px; }
 .bar-fill { height: 100%; background: var(--ink); border-radius: 2px; } .bar-fill.cloth { box-shadow: inset 0 0 0 1px var(--swatch-edge); }
-.bar-count { width: 24px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar-count { min-width: 24px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 1050px) { .mix-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .stats { padding-top: 10px; }
-  .stat-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .stat-value { font-size: 24px; }
+  .stat-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .stat-value { font-size: calc(24px * var(--bar-text)); }
   .stat-lists { grid-template-columns: 1fr; }
 }
 </style>

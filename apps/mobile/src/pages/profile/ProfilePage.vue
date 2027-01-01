@@ -167,7 +167,7 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
         <view class="person-words"><text class="person-name">{{ wardrobe.ui.data.settings.displayName || '设置昵称' }}</text><view class="person-numbers"><text v-for="text in numbers" :key="text">{{ text }}</text></view></view>
         <AppIcon name="right" :size="18" tone="faint" />
       </button>
-      <view v-for="(group, i) in groups" :key="i" class="cells"><button v-for="item in group" :key="item.id" class="cell" :class="{ active: shown.id === item.id }" :aria-current="shown.id === item.id ? 'true' : undefined" @click="open(item.id)"><AppIcon :name="item.icon" :size="22" /><text class="cell-main">{{ item.name }}</text><text v-if="item.value" class="cell-value">{{ item.value }}</text><AppIcon name="right" :size="18" tone="faint" /></button></view>
+      <view v-for="(group, i) in groups" :key="i" class="cells"><button v-for="item in group" :key="item.id" class="cell" :class="{ active: shown.id === item.id }" :aria-current="shown.id === item.id ? 'true' : undefined" @click="open(item.id)"><AppIcon :name="item.icon" :size="22" /><view class="cell-words"><text class="cell-main">{{ item.name }}</text><text v-if="item.value" class="cell-value">{{ item.value }}</text></view><AppIcon name="right" :size="18" tone="faint" /></button></view>
     </view>
 
     <view class="profile-page">
@@ -209,8 +209,8 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
         <text v-if="wardrobe.ui.demo" class="panel-copy">示例衣橱不占空间。</text>
         <template v-else-if="audit">
           <view class="cells inset">
-            <view v-if="usage" class="cell"><text class="cell-main">已用空间</text><text class="cell-value">{{ formatBytes(usage.usage) }}，可用 {{ formatBytes(Math.max(0, usage.quota - usage.usage)) }}</text></view>
-            <view class="cell"><text class="cell-main">没用到的照片</text><text class="cell-value">{{ leftovers }} 份{{ audit.unusedBytes ? `，${formatBytes(audit.unusedBytes)}` : '' }}</text></view>
+            <view v-if="usage" class="cell"><view class="cell-words"><text class="cell-main">已用空间</text><text class="cell-value">{{ formatBytes(usage.usage) }}，可用 {{ formatBytes(Math.max(0, usage.quota - usage.usage)) }}</text></view></view>
+            <view class="cell"><view class="cell-words"><text class="cell-main">没用到的照片</text><text class="cell-value">{{ leftovers }} 份{{ audit.unusedBytes ? `，${formatBytes(audit.unusedBytes)}` : '' }}</text></view></view>
             <view v-if="!isApp() && pwa.persisted !== null" class="cell"><view class="cell-main"><text class="line">防止浏览器自动清除</text></view><text v-if="pwa.persisted" class="cell-value">已开启</text><button v-else class="secondary small" @click="persist">开启</button></view>
           </view>
           <text class="panel-note">换掉照片或删除衣服以后，旧照片可能还留着。</text>
@@ -239,7 +239,9 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
 .person { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px; border-radius: 12px; text-align: left; } .person:hover { background: var(--tile); }
 .avatar { width: 56px; height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--fill); font-size: 22px; font-weight: 600; }
 .person-words { flex: 1; min-width: 0; } .person-name { display: block; font-size: 18px; font-weight: 600; line-height: 1.4; } .person-numbers { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; color: var(--muted); }
-.profile-list .cells { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); border-radius: 0; } .profile-list .cell { padding: 0 12px; border-radius: 8px; } .profile-list .cell + .cell::before { display: none; } .profile-list .cell-value { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-list .cells { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); border-radius: 0; } .profile-list .cell { padding: 0 12px; border-radius: 8px; } .profile-list .cell + .cell::before { display: none; } .profile-list .cell-value { max-width: calc(120px * var(--text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What a setting is at stands next to its name, and under it where there is no room. */
+.cell-words { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-width: 0; } .cell-words .cell-main { flex: none; max-width: 100%; }
 .active { background: var(--tile); }
 .form .field { max-width: 440px; } .line { display: block; }
 .inset { margin-top: 20px; background: var(--tile); } .inset .secondary { background: var(--white); }
@@ -247,6 +249,7 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
 .form > .section-title { display: block; margin-top: 8px; } .form > .section-title + .panel-copy { margin-bottom: 18px; }
 .people { display: flex; flex-wrap: wrap; gap: 12px; } .one { width: 112px; text-align: center; } .one-photo { display: flex; align-items: center; justify-content: center; width: 112px; height: 150px; background: var(--tile); border-radius: 8px; overflow: hidden; }
 @media (max-width: 1100px) { .profile { grid-template-columns: 260px minmax(0, 1fr); gap: 0 32px; } }
+@media (min-width: 761px) and (forced-colors: active) { .active { box-shadow: inset 0 0 0 2px var(--ink); } .profile-list .cells { box-shadow: none; } }
 @media (max-width: 760px) {
   .profile { display: block; }
   .profile-page, .profile.inside .profile-list { display: none; }
@@ -256,7 +259,7 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
   .person { padding: 14px 16px 20px; border-radius: 0; background: var(--white); } .avatar { width: 60px; height: 60px; }
   .profile-list .cells { margin: 10px 12px 0; padding: 0; border: 0; border-radius: 12px; } .profile-list .cell { padding: 0 12px 0 14px; border-radius: 0; } .profile-list .cell + .cell::before { display: block; left: 48px; }
   .active { background: none; } .person.active { background: var(--white); }
-  .form { padding-top: 8px; } .form .field { max-width: none; } .form > .primary { width: 100%; } .form .actions > uni-button { flex: 1; }
+  .form { padding-top: 8px; } .form .field { max-width: none; } .form > .primary { width: 100%; } .form .actions > uni-button { flex: 1; min-width: min-content; padding: 0 10px; }
 }
 @keyframes next-page { from { transform: translateX(30%); opacity: 0; } }
 </style>

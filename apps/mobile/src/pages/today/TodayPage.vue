@@ -82,7 +82,7 @@ async function start(camera: boolean) { const id = await addPhotos('owned', came
 <style scoped>
 .today-grid { display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); gap: 0 36px; align-items: start; }
 .today-controls { display: flex; align-items: center; gap: 4px 18px; min-height: 44px; margin-bottom: 6px; }
-.context-chip { display: inline-flex; align-items: center; gap: 3px; min-height: 40px; font-size: 15px; white-space: nowrap; }
+.context-chip { display: inline-flex; align-items: center; gap: 3px; min-height: 40px; font-size: calc(15px * var(--bar-text)); white-space: nowrap; }
 .context-chip:hover { color: var(--muted); } .context-chip:active { opacity: .6; }
 .another { margin-left: auto; }
 .today-info { padding-top: 50px; }
@@ -92,7 +92,7 @@ async function start(camera: boolean) { const id = await addPhotos('owned', came
 .look-piece:hover { background: var(--tile); }
 .look-thumb { width: 54px; height: 64px; flex-shrink: 0; background: var(--tile); border-radius: 6px; overflow: hidden; }
 .look-words { min-width: 0; } .look-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .look-kind { display: block; font-size: 13px; color: var(--muted); }
-.today-actions { display: flex; gap: 8px; margin-top: 16px; } .today-actions > uni-button { flex: 1; }
+.today-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .today-actions > uni-button { flex: 1; min-width: min-content; padding: 0 10px; }
 .start { margin-top: 24px; padding: 18px 20px; background: var(--tile); border-radius: 12px; } .start-copy { display: block; margin-bottom: 14px; font-size: 14px; } .start .secondary { background: var(--white); }
 .day-look { width: 100%; padding: 4px 4px 0; min-height: 46px; } .day-look :deep(.outfit-board) { border-radius: 6px; aspect-ratio: 1; }
 .shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 16px; }
@@ -100,11 +100,11 @@ async function start(camera: boolean) { const id = await addPhotos('owned', came
 @media (max-width: 1000px) { .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); } .today-grid { gap: 0 24px; } }
 @media (max-width: 760px) {
   .today-grid { display: block; }
-  .today-controls { min-height: 44px; margin: 0; } .context-chip { min-height: 44px; font-size: 14px; }
+  .today-controls { min-height: 44px; margin: 0; } .context-chip { min-height: 44px; font-size: calc(14px * var(--bar-text)); }
   .today-info { padding-top: 10px; display: flex; flex-direction: column; }
   .today-actions { order: 1; margin-top: 12px; } .look-pieces { order: 2; } .start { order: 3; margin-top: 18px; padding: 16px; }
   .look-pieces { display: flex; gap: 8px; margin: 16px calc(-1 * var(--edge)) 0; padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; } .look-pieces::-webkit-scrollbar { display: none; }
-  .look-piece { display: block; flex: 0 0 72px; padding: 0; } .look-thumb { width: 72px; height: 92px; } .look-name { margin-top: 4px; font-size: 12px; } .look-kind { display: none; }
+  .look-piece { display: block; flex: 0 0 72px; padding: 0; } .look-thumb { width: 72px; height: 92px; } .look-name { margin-top: 4px; font-size: calc(12px * var(--bar-text)); } .look-kind { display: none; }
   .day-look { min-height: 40px; padding: 2px 2px 0; }
   .shelf { display: flex; gap: 8px; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; } .shelf::-webkit-scrollbar { display: none; } .shelf-item { flex: 0 0 116px; }
 }

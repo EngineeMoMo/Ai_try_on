@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { onBackPress } from '@dcloudio/uni-app'
 import { wardrobe } from '../../stores/wardrobe'
 import type { Outfit } from '../../domain/schema'
@@ -53,6 +53,24 @@ const renew = () => { void renewPieces() }
 watch([() => vault.lastSyncAt, () => pwa.takeovers], renew)
 onBackPress(() => closeTop())
 
+/**
+ * How high the notices at the top are. Their words take two lines where the screen is narrow or the letters are large; what counts its place
+ * from them would else be wrong by a line.
+ */
+const notices = reactive({ offline: 36, demo: 44, update: 44 })
+function measured(name: keyof typeof notices) {
+  let watcher: ResizeObserver | undefined
+  return (one: unknown) => {
+    watcher?.disconnect()
+    const notice = (one as { $el?: HTMLElement } | null)?.$el
+    if (!notice || typeof ResizeObserver === 'undefined') return
+    // The room for the clock of the phone is not counted: the page takes it back (app.css).
+    watcher = new ResizeObserver(() => { notices[name] = Math.round(notice.offsetHeight + (Number.parseFloat(getComputedStyle(notice).marginBottom) || 0)) })
+    watcher.observe(notice)
+  }
+}
+const seen = { offline: measured('offline'), demo: measured('demo'), update: measured('update') }
+
 const toTop = (behavior: ScrollBehavior) => { if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior }) }
 /**
  * A link inside the app opens the page afresh and at its beginning. The tabs (and the way back from the calendar)
@@ -87,15 +105,15 @@ function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'tod
 </script>
 <template>
   <UserAgreement v-if="account.session && account.agreement && !account.agreement.accepted_at" :key="account.session.token + account.agreement.version" :agreement="account.agreement" :username="account.session.username" />
-  <view v-else class="app-shell" :style="{ '--banner': `${(wardrobe.ui.demo ? 44 : 0) + (pwa.update ? 44 : 0) + (network.online ? 0 : 36)}px`, '--pinned': pwa.update ? '44px' : '0px' }">
+  <view v-else class="app-shell" :style="{ '--banner': `${(wardrobe.ui.demo ? notices.demo : 0) + (pwa.update ? notices.update : 0) + (network.online ? 0 : notices.offline)}px`, '--pinned': `${pwa.update ? notices.update : 0}px` }">
     <view class="side">
       <button class="brand" aria-label="衣序，回到今天" @click="pressTab('today')"><view class="brand-wide"><BrandMark /></view><view class="brand-small"><BrandMark mark :height="40" /></view></button>
       <view class="main-nav"><button v-for="item in tabs" :key="item.id" class="nav-item" :class="{ active: tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined" @click="pressTab(item.id)"><AppIcon :name="tab === item.id ? item.on : item.icon" /><text>{{ item.name }}</text></button></view>
     </view>
     <view class="workspace">
-      <view v-if="!network.online" class="offline-banner" role="status"><text>{{ OFFLINE_TEXT }}</text></view>
-      <view v-if="wardrobe.ui.demo" class="demo-banner"><text>这是示例衣橱，改动不会保存</text><button class="reach" @click="wardrobe.endDemo()">退出示例</button></view>
-      <view v-if="pwa.update" class="update-banner" role="status"><text>有新版本</text><button class="reach" @click="loadUpdate()">刷新</button></view>
+      <view v-if="!network.online" :ref="seen.offline" class="offline-banner" role="status"><text>{{ OFFLINE_TEXT }}</text></view>
+      <view v-if="wardrobe.ui.demo" :ref="seen.demo" class="demo-banner"><text>这是示例衣橱，改动不会保存</text><button class="reach" @click="wardrobe.endDemo()">退出示例</button></view>
+      <view v-if="pwa.update" :ref="seen.update" class="update-banner" role="status"><text>有新版本</text><button class="reach" @click="loadUpdate()">刷新</button></view>
       <view class="main">
         <view v-if="!wardrobe.ui.initialized" class="opening" role="status" aria-busy="true" aria-label="正在打开衣橱">
           <view class="opening-bar"><view class="bone opening-title" /></view>

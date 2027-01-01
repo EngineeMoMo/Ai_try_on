@@ -74,7 +74,7 @@ async function template() { try { const where = await downloadText('衣序导入
   </ModalSheet>
 </template>
 <style scoped>
-.inset { background: var(--tile); } .inset .cell { gap: 20px; } .inset .cell-main { flex: none; }
+.inset { background: var(--tile); } .inset .cell { flex-wrap: wrap; gap: 2px 20px; } .inset .cell-main { flex: none; max-width: 100%; } .inset .cell-value { flex: 1 1 calc(90px * var(--text)); }
 .counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .pill.ok { background: var(--ok-soft); color: var(--ok-ink); } .pill.bad { background: var(--error-soft); color: var(--error-ink); }
 .note { display: block; margin-bottom: 10px; }

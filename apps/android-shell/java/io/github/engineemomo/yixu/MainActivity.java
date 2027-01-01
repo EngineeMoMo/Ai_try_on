@@ -169,12 +169,13 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * The phone was switched between light and dark while the app is open. Android would build the window anew for that, and with it
-     * the page; instead the window takes the other look itself, and the web view is told once more, after the look has changed,
-     * so that the page follows.
+     * The phone was switched between light and dark while the app is open, or its font size was changed. Android would build the window
+     * anew for that, and with it the page; instead the window takes the other look itself, and the web view is told once more, after the
+     * look has changed, so that the page follows. How large the letters are the web view asks the phone only once, when it is made.
      */
     @Override public void onConfigurationChanged(Configuration now) {
         super.onConfigurationChanged(now);
+        if (web != null) web.getSettings().setTextZoom(Math.round(now.fontScale * 100));
         int mode = now.uiMode & Configuration.UI_MODE_NIGHT_MASK;
         if (mode == night) return;
         night = mode;

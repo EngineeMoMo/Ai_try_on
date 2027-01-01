@@ -26,9 +26,9 @@ const cells = computed(() => props.days.map((day, index) => {
 </template>
 <style scoped>
 .day-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.day-name { text-align: center; font-size: 12px; color: var(--muted); line-height: 24px; }
+.day-name { text-align: center; font-size: calc(12px * var(--bar-text)); color: var(--muted); line-height: 2; }
 .day { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 3px 0 4px; border-radius: 8px; }
-.day-number { width: 34px; height: 34px; border-radius: 50%; text-align: center; font-size: 16px; line-height: 34px; transition: background .15s, color .15s; }
+.day-number { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; font-size: calc(16px * var(--bar-text)); line-height: 1; transition: background .15s, color .15s; }
 .day:hover .day-number { background: var(--fill); }
 .day.today .day-number { color: var(--brand); font-weight: 600; }
 .day.selected .day-number { background: var(--ink); color: var(--white); font-weight: 600; }

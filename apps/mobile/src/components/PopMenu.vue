@@ -47,7 +47,7 @@ onBeforeUnmount(() => { release(); if (typeof document !== 'undefined') document
 .pop-menu.start { right: auto; left: 0; transform-origin: 0 0; }
 .pop-menu.up { top: auto; bottom: calc(100% + 4px); transform-origin: 100% 100%; } .pop-menu.up.start { transform-origin: 0 100%; }
 .pop-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border-radius: 8px; text-align: left; white-space: nowrap; }
-.pop-label { flex: 1; } .pop-check { width: 20px; height: 20px; }
+.pop-label { flex: 1; white-space: nowrap; } .pop-check { width: 20px; height: 20px; }
 .pop-item:hover { background: var(--tile); } .pop-item:active { background: var(--fill); }
 @keyframes pop-in { from { transform: scale(.9); opacity: 0; } }
 </style>

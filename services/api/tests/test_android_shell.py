@@ -108,6 +108,14 @@ def test_the_app_may_reach_the_network_and_nothing_else():
     assert 'loadData' not in window and 'evaluateJavascript' not in window
 
 
+def test_the_letters_follow_the_phone_while_the_app_is_open():
+    # The window stays when the font size is changed, and a web view asks for that size only when it is made: the shell has to tell it.
+    window = ET.parse(SHELL / 'AndroidManifest.xml').getroot().find('application/activity')
+    assert 'fontScale' in window.get('{http://schemas.android.com/apk/res/android}configChanges').split('|')
+    changed = java('MainActivity.java').split('void onConfigurationChanged(Configuration now) {', 1)[1].split('\n    }\n', 1)[0]
+    assert 'setTextZoom(Math.round(now.fontScale * 100))' in changed.split('return;', 1)[0]
+
+
 def test_page_and_shell_speak_of_the_same_things():
     bridge, page = java('Bridge.java'), (WEB / 'src' / 'platform' / 'shell.ts').read_text(encoding='utf-8')
     offered = re.findall(r'@JavascriptInterface public (?:synchronized )?\w+ (\w+)\(', bridge)
