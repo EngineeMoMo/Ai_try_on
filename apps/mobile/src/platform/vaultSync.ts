@@ -83,6 +83,12 @@ function localIsEmpty(state: WardrobeState = wardrobe.snapshot()): boolean {
   return !state.garments.length && !state.outfits.length && !state.plans.length && !state.wearLogs.length && !state.people.length && !state.media.length
 }
 const originNow = (): string => wardrobe.ui.data.settings.serverUrl
+/**
+ * Whether the app may change the wardrobe of its own accord now. Where it has been in the cloud, only after this device has looked there:
+ * another one may have made the same change already, and with both changed the person would have to choose between two that are alike.
+ * (A note about the cloud is also made for somebody who signed in and never switched it on. Its version is 0.)
+ */
+export const inStepWithCloud = (): boolean => !readJson<Meta>(META)?.syncedVersion || vault.status === 'idle'
 
 function persistKey(): void {
   if (remember && dek) uni.setStorageSync(DEK, JSON.stringify({ userId, origin: boundOrigin, epoch, hex: dekToHex(dek) }))

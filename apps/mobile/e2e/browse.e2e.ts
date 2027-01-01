@@ -1,10 +1,12 @@
 import { launchBrowser } from './browser'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core'
 import { button as buttonOn, closeSheet, field as fieldOn, nav as navOn, reload, settings, sheet, started, worn } from './app'
-import { startServer, type Server } from './server'
+import { startServer, WEB, type Server } from './server'
 import { solidPng } from './png'
-import { savedWardrobe } from './wardrobe'
+import { openWardrobe, savedWardrobe } from './wardrobe'
 
 /** Choosing clothes: the built-in pieces, the way to the shops, and products brought in by their link. No shop is ever contacted here: the test answers for them. */
 const PORT = 8049
@@ -181,6 +183,36 @@ describe('留在想买里的款式', () => {
       expect(await page.locator('.modal .shop-link').count(), name).toBe(3)
       await closeSheet(page)
     }
+  })
+})
+
+describe('以前的版本留下的款式', () => {
+  it('打开时换成现在的两张图，旧的从本机删掉，别的都不变；自己换过照片的不动', async () => {
+    // Without a service worker, as at a plain http address at home. What one changes about it: offline.e2e.ts.
+    const own = await browser.newPage({ serviceWorkers: 'block' }), drawn = readFileSync(new URL('../tests/fixtures/former-cutouts/black-slip-dress.webp', import.meta.url))
+    const shipped = (kind: string) => readFileSync(join(WEB, `static/catalog/black-slip-dress-${kind}.webp`)).toString('base64')
+    await openWardrobe(own, server.base, [
+      { name: '年会穿的', catalogId: 'catalog-black-slip-dress', category: 'one-pieces', colorHex: '#2B2C34', price: 399, note: '配银色的鞋', favorite: true, photo: solidPng(90, 120, [60, 60, 70]), cut: drawn },
+      { name: '自己拍的裤子', catalogId: 'catalog-charcoal-slacks', category: 'bottoms', photo: solidPng(90, 120, [50, 50, 50]) },
+    ])
+    const photoOf = async (at: number) => (await savedWardrobe(own)).garments[at]!.mediaId
+    await expect.poll(() => photoOf(0)).not.toBe('photo-0')
+    const { garments: [dress, slacks], media } = await savedWardrobe(own)
+    expect(dress).toMatchObject({ name: '年会穿的', price: 399, note: '配银色的鞋', favorite: true, updatedAt: dress!.createdAt, cutout: { enabled: true, tryOn: true } })
+    expect(slacks).toMatchObject({ mediaId: 'photo-1', cutout: null })
+    const files = () => own.evaluate(async () => {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open('yixu-media-v1'); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error) })
+      const store = database.transaction('assets').objectStore('assets'), all = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error) })
+      const [names, blobs] = await Promise.all([all(store.getAllKeys()), all(store.getAll() as IDBRequest<Blob[]>)])
+      database.close()
+      return Promise.all(names.map(async (name, at) => [String(name), btoa(String.fromCharCode(...new Uint8Array(await blobs[at]!.arrayBuffer())))] as const))
+    })
+    await expect.poll(async () => (await files()).map(([name]) => name).sort()).toEqual(media.map((one) => one.id).sort())
+    const stored = new Map(await files())
+    expect(stored.get(dress!.mediaId!)).toBe(shipped('photo')); expect(stored.get(dress!.cutout!.mediaId)).toBe(shipped('cut'))
+    await navOn(own, '衣橱')
+    await own.waitForFunction(() => { const pictures = [...document.querySelectorAll<HTMLImageElement>('.garment-picture img')]; return pictures.length === 2 && pictures.every((one) => one.complete && one.naturalWidth > 0) })
+    await own.close()
   })
 })
 

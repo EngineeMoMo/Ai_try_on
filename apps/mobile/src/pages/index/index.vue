@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { onBackPress } from '@dcloudio/uni-app'
 import { wardrobe } from '../../stores/wardrobe'
 import type { Outfit } from '../../domain/schema'
@@ -7,11 +7,12 @@ import { closeTop } from '../../platform/back'
 import { ride } from '../../platform/motion'
 import { notify, messageOf } from '../../platform/utils'
 import { adding } from '../../stores/adding'
+import { renewPieces } from '../../stores/catalog'
 import { addToStudio, openInStudio } from '../../stores/studio'
 import { fittingView, freshView, places, wardrobeView } from '../../stores/views'
 import { isCatalogId } from '../../domain/catalog'
 import { account, loadConfig, paymentReturn, restoreSession, takePaymentReturn } from '../../platform/account'
-import { wireVault } from '../../platform/vaultSync'
+import { vault, wireVault } from '../../platform/vaultSync'
 import { network, OFFLINE_TEXT, watchNetwork } from '../../platform/network'
 import { loadUpdate, pwa } from '../../platform/pwa'
 import type { IconName } from '../../components/icons'
@@ -46,7 +47,10 @@ const plannerDay = ref(''), profilePage = ref(''), fittingMode = ref<'studio' | 
 /** What lies over the page: one piece to look at (with its neighbours), its form, a look to be saved, a look to be planned. */
 const viewing = ref<{ id: string, list: string[] } | null>(null), editing = ref(''), composing = ref<string[] | null>(null), scheduling = ref<{ id: string, day: string } | null>(null)
 
-onMounted(() => { watchNetwork(); takePaymentReturn(); if (paymentReturn.state) { tab.value = 'profile'; profilePage.value = 'account' } wireVault(); void wardrobe.initialize().then(async () => { if (await loadConfig()) await restoreSession().catch(() => false) }) })
+onMounted(() => { watchNetwork(); takePaymentReturn(); if (paymentReturn.state) { tab.value = 'profile'; profilePage.value = 'account' } wireVault(); void wardrobe.initialize().then(async () => { renew(); if (await loadConfig()) await restoreSession().catch(() => false) }) })
+/** Better pictures for built-in pieces that were kept before: at the start, and when it may have had to wait, after a look into the cloud or once this build hands out its own files. */
+const renew = () => { void renewPieces() }
+watch([() => vault.lastSyncAt, () => pwa.takeovers], renew)
 onBackPress(() => closeTop())
 
 const toTop = (behavior: ScrollBehavior) => { if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior }) }

@@ -17,6 +17,8 @@ export const pwa = reactive({
   offlineReady: false,
   /** A newer build is stored on this device, and this page still runs the one before it. Loading the page again brings the new one. */
   update: false,
+  /** How often the worker of another build has taken over since the page was opened. From then on it hands out the files of that build. */
+  takeovers: 0,
 })
 let deferred: InstallPromptEvent | null = null
 
@@ -99,7 +101,7 @@ export function initPwa(): void {
   void refreshPersisted()
   // The dev server must never be cached; only the built app registers the worker.
   if (import.meta.env.PROD && pwa.secure && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.addEventListener('controllerchange', () => { checkOffline().catch(() => undefined); checkBuild().catch(() => undefined) })
+    navigator.serviceWorker.addEventListener('controllerchange', () => { pwa.takeovers++; checkOffline().catch(() => undefined); checkBuild().catch(() => undefined) })
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((registration) => {
       let looked = Date.now()
       document.addEventListener('visibilitychange', () => {

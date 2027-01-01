@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { borrowCatalog, CATALOG, CATALOG_GARMENTS, CATALOG_PICTURES, catalogItem, isCatalogId, keptPiece, withCatalog } from '../src/domain/catalog'
 import { CATEGORIES, defaultState, garmentSchema, mediaSchema, SEASONS, type Garment } from '../src/domain/schema'
 import { conditions } from '../src/domain/conditions'
+import { cutoutsOf, isCurrentCutout, isFormerCutout, maybeFormerCutout, printOf } from '../src/domain/pictureHistory'
 import { inSeason } from '../src/domain/stats'
 import { pickable, randomLook } from '../src/domain/studio'
 
@@ -62,6 +63,19 @@ describe('内置款式：目录本身', () => {
   it('每个类别都有，每个季节都凑得出一整套', () => {
     for (const category of CATEGORIES) expect(CATALOG.some((item) => item.category === category.id), category.label).toBe(true)
     for (const season of SEASONS) for (const kind of ['tops', 'bottoms', 'shoes']) expect(CATALOG_GARMENTS.some((g) => g.category === kind && inSeason(g, season)), `${season} ${kind}`).toBe(true)
+  })
+})
+
+describe('内置款式：从前发过的每一版抠图都记着，靠它认出衣橱里存着的旧图', () => {
+  it('每一件记着的最后一版就是现在这张。换了图就在末尾加上新的，前面的不能删', () => {
+    for (const item of CATALOG) { const now = printOf(readFileSync(FOLDER + item.image.split('/').pop())); expect(isCurrentCutout(item.id, now), `${item.id}：在 src/domain/pictureHistory.ts 这一件的末尾加上 ${now}`).toBe(true) }
+    expect(CATALOG.flatMap((item) => cutoutsOf(item.id)).length).toBeGreaterThanOrEqual(77)
+    for (const item of CATALOG) for (const print of cutoutsOf(item.id)) expect(print, item.id).toMatch(/^\d{4,6}:[0-9a-f]{12}$/)
+  })
+  it('认得出第一版画的图；现在这张、别的款式的图、自己的图都不算旧图', () => {
+    const drawn = printOf(readFileSync(fileURLToPath(new URL('./fixtures/former-cutouts/black-slip-dress.webp', import.meta.url)))), now = cutoutsOf('catalog-black-slip-dress').at(-1)!
+    expect([isFormerCutout('catalog-black-slip-dress', drawn), isFormerCutout('catalog-black-slip-dress', now), isFormerCutout('catalog-red-dress', drawn), isFormerCutout('catalog-black-slip-dress', '11188:000000000000'), isFormerCutout('', drawn)]).toEqual([true, false, false, false, false])
+    expect([maybeFormerCutout('catalog-black-slip-dress', 11188), maybeFormerCutout('catalog-black-slip-dress', 1118), maybeFormerCutout('catalog-black-slip-dress', Number(now.split(':')[0])), maybeFormerCutout('', 11188)]).toEqual([true, false, false, false])
   })
 })
 

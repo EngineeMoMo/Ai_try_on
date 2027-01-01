@@ -47,6 +47,8 @@
 <p>内置款式和商店：</p>
 <ul>
 <li><code>domain/catalog.ts</code> 是 28 件内置款式的清单，一件是一个 <code>CatalogItem</code>（类别、颜色、季节、场合、图片、去商店要搜的词，和可选的 <code>offers</code>）。它们不在衣橱状态里：<code>withCatalog()</code> 只在挑选和试穿时把它们和衣橱放在一起，<code>stores/catalog.ts</code> 的 <code>keepPieces()</code> 才把留下的那几件连同图片副本写进“想买”（<code>catalogId</code> 记住来源，不会重复）。编号一旦发布就不能改或重用。</li>
+<li>留下的是当天那两张图的副本，以后的版本换了图，副本还是旧的，由 <code>stores/catalog.ts</code> 的 <code>renewPieces()</code> 换成现在的。凭抠图认：<code>domain/pictureHistory.ts</code> 记着每一件发过的每一版抠图（多少字节，SHA-256 的前 12 位），存着的那张和从前的某一版对得上，就还是应用给的。手动调过的抠图是另一个文件，换过照片的没有抠图，都对不上，所以不会动。这张表只能在末尾加，不能删；换了图忘了加，单元测试会说出是哪一件、要加什么。</li>
+<li>什么时候换：打开时，和云端对过以后，新版的后台程序接手以后，各看一遍，有旧的才动手。要先确认拿到的文件真的是这一版的，因为刚更新时，上一版的后台程序还会拿出旧文件。在云端存过的衣橱，要等这台设备这次打开后和云端对过（<code>inStepWithCloud()</code>），不然两台设备各换一次，就要人选保留哪一份。编辑衣服的窗口和“调整抠图”开着时，那一件先不换（<code>holdPictures()</code>）。</li>
 <li><code>domain/shops.ts</code> 拼出和识别商店网址，全是纯函数；<code>platform/openLink.ts</code> 是唯一打开外部网站的地方，网页版用新窗口且不带来源，App 版交给系统浏览器。页面的安全策略仍然只允许连接自己的服务。</li>
 <li>在线商品以后由服务端提供同样形状的 <code>CatalogItem</code>，见 <a href="shopping.html">挑衣服与去商店购买</a>。</li>
 </ul>

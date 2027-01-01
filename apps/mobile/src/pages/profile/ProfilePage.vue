@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { wardrobe } from '../../stores/wardrobe'
 import { adding } from '../../stores/adding'
+import { renewPieces } from '../../stores/catalog'
 import { ApiError, request, setToken, hasToken, validBaseUrl, MODE_LABELS, type Provider } from '../../platform/api'
 import { BackupCanceled, exportBackup, selectBackup, stageRestore, type BackupProgress } from '../../platform/backup'
 import { confirmAction, messageOf, notify } from '../../platform/utils'
@@ -129,6 +130,7 @@ async function restore() {
     busy.value = true
     const staged = await stageRestore(file, password.value, backupHooks())
     try { wardrobe.restore(staged.state) } catch (e) { await staged.rollback(); throw e }
+    void renewPieces() // The backup may be from before the built-in pictures changed.
     notify('衣橱已恢复'); password.value = ''
   } catch (e) { notify(e instanceof BackupCanceled ? e.message : messageOf(e)) } finally { busy.value = false; progress.value = null; abort = null }
 }

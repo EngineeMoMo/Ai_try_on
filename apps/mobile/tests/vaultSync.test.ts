@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { catalogGarment, catalogItem, finishedCutout } from '../src/domain/catalog'
 import { defaultState, garmentSchema, type MediaAsset, type WardrobeState } from '../src/domain/schema'
 import { demoState } from '../src/domain/demo'
 import { CorruptData, WrongSecret, kdf, type Envelope } from '../src/platform/vaultCrypto'
@@ -13,13 +15,22 @@ class Device {
 let current: Device
 const devices: Record<string, Device> = {}
 let fallback: ((asset: MediaAsset) => Promise<Blob | null>) | null = null
+/** A file that comes with the app, and one put into the photos of the device that is in use. */
+const shipped = (path: string) => new Blob([new Uint8Array(readFileSync(new URL(path, import.meta.url)))], { type: 'image/webp' })
+let copies = 0
+function store(kind: MediaAsset['kind'], blob: Blob, name: string): MediaAsset {
+  const id = `copy-${++copies}`
+  current.photos.set(id, blob)
+  return { id, kind, storage: 'indexeddb', path: id, mime: blob.type, size: blob.size, createdAt: new Date().toISOString(), name }
+}
 
 vi.mock('../src/platform/media', () => ({
   isApp: () => false,
   isMediaProtectedFromCleanup: () => false,
   listStoredIds: async () => [...current.photos.keys()],
   readLocalBlob: async (asset: MediaAsset) => current.photos.get(asset.id) ?? null,
-  readBlob: async (asset: MediaAsset) => { const b = current.photos.get(asset.id) ?? (fallback ? await fallback(asset) : null); if (!b) throw new Error('missing'); current.photos.set(asset.id, b); return b },
+  copyBundled: async (photo: MediaAsset, cut: MediaAsset) => ({ photo: store('garment', shipped(`../src${photo.path}`), photo.name), cutout: store('cutout', shipped(`../src${cut.path}`), cut.name) }),
+  readBlob: async (asset: MediaAsset) => { if (asset.storage === 'bundled') return shipped(`../src${asset.path}`); const b = current.photos.get(asset.id) ?? (fallback ? await fallback(asset) : null); if (!b) throw new Error('missing'); current.photos.set(asset.id, b); return b },
   setBlobFallback: (fn: typeof fallback) => { fallback = fn },
   removeMedia: async (asset: MediaAsset) => { current.photos.delete(asset.id) },
   removeStoredBlob: async (id: string) => { current.photos.delete(id) },
@@ -28,6 +39,7 @@ vi.mock('../src/platform/media', () => ({
 }))
 const { wardrobe } = await import('../src/stores/wardrobe')
 const sync = await import('../src/platform/vaultSync')
+const { renewPieces } = await import('../src/stores/catalog')
 const { vault } = sync
 
 // ---- a fake server with the same rules as the real one ------------------------------------------------------------
@@ -427,5 +439,51 @@ describe('记住这台设备与改密码', () => {
   })
   it('示例数据不会被误当成真实衣橱上传', () => {
     expect(demoState().garments.length).toBeGreaterThan(0); expect(garmentSchema).toBeTruthy()
+  })
+})
+
+describe('以前留下的内置款式换新图，遇上云同步', () => {
+  const ID = 'catalog-black-slip-dress'
+  /** As the first version of the app kept it: with the picture that was drawn then. */
+  async function keepDrawn() {
+    const item = catalogItem(ID)!, photo = store('garment', new Blob([photoBytes(3) as BlobPart], { type: 'image/jpeg' }), item.name), cut = store('cutout', shipped('./fixtures/former-cutouts/black-slip-dress.webp'), `${item.name}-抠图`)
+    await wardrobe.adopt([{ ...catalogGarment(item), id: 'dress', mediaId: photo.id, cutout: finishedCutout(cut.id) }], [photo, cut]); keep()
+  }
+  const dress = () => wardrobe.ui.data.garments.find((g) => g.id === 'dress')!
+  const today = () => shipped(`../src/static/catalog/black-slip-dress-cut.webp`).size
+  const cutSize = () => wardrobe.ui.data.media.find((m) => m.id === dress().cutout!.mediaId)!.size
+
+  it('两台设备都更新了应用：先和云端对过才换，只有一台会换，另一台直接拿到，不会要人选保留哪一份', async () => {
+    use('A'); await keepDrawn(); await sync.setupVault(PW)
+    use('B'); await sync.unlockWithPassword(PW); keep()
+    const drawn = dress().cutout!.mediaId
+    use('A') // Opened again after the update, and not looked into the cloud yet.
+    await renewPieces()
+    expect(sync.inStepWithCloud()).toBe(false); expect(dress().cutout!.mediaId).toBe(drawn)
+    await sync.unlockWithPassword(PW)
+    expect(sync.inStepWithCloud()).toBe(true)
+    await renewPieces()
+    expect(dress().cutout!.mediaId).not.toBe(drawn); expect(cutSize()).toBe(today())
+    await sync.syncNow(); keep()
+    expect(vault.status).toBe('idle'); expect(server.doc!.version).toBe(2)
+    const fromA = dress()
+    use('B')
+    await renewPieces()
+    expect(dress().cutout!.mediaId).toBe(drawn)
+    await sync.unlockWithPassword(PW)
+    expect(vault.conflict).toBeNull(); expect(vault.status).toBe('idle'); expect(dress()).toEqual(fromA)
+    await renewPieces(); await sync.syncNow()
+    expect(dress()).toEqual(fromA); expect(server.doc!.version).toBe(2)
+  })
+  it('从来没有同步过的（哪怕登录着、改过衣橱）、已经停止同步的设备不用等；锁着的、连不上的先不换', async () => {
+    use('A'); await keepDrawn()
+    expect(sync.inStepWithCloud()).toBe(true)
+    await sync.setupVault(PW)
+    sync.lockVault(); expect(sync.inStepWithCloud()).toBe(false)
+    await sync.unlockWithPassword(PW); expect(sync.inStepWithCloud()).toBe(true)
+    server.offline = true; await sync.syncNow()
+    expect(vault.status).toBe('offline'); expect(sync.inStepWithCloud()).toBe(false)
+    server.offline = false; await sync.syncNow(); expect(sync.inStepWithCloud()).toBe(true)
+    await sync.stopSync(false); expect(sync.inStepWithCloud()).toBe(true)
   })
 })

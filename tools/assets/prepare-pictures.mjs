@@ -14,6 +14,10 @@
  * apps/mobile/src/domain/catalog.ts has the colour that describes the piece and, for tops, dresses and coats, the shoulders. Writes a
  * sheet of all of them (<from>/sheet.jpg, or --sheet) to look at.
  *
+ * The print at the end of each line tells this cut-out from any other. It goes to the end of that piece's line in
+ * apps/mobile/src/domain/pictureHistory.ts, behind those that are there: by them the app finds the copies of former pictures that people
+ * have kept, and gives them the new ones.
+ *
  * A picture that changes arrives one opening late on a device that used the app before: the first time, the service worker of the build
  * before (apps/mobile/public/sw.js) still hands out the file it stored under that name. A new file name avoids that, which is why the
  * photos are called <name>-photo.webp and not <name>.webp as the drawings before them were.
@@ -32,6 +36,7 @@
  */
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
+import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -200,10 +205,11 @@ try {
       console.log(`${name}  ${Math.round(picture.length * 0.75 / 1024)} KB`)
     } else {
       const made = await page.evaluate(([data, level, size, taps, wipes]) => window.garment(data, level, size, taps, wipes), [source, tolerance, working, taps[name] ?? [], wipes[name] ?? []])
+      const cut = Buffer.from(made.cut, 'base64'), print = `${cut.length}:${createHash('sha256').update(cut).digest('hex').slice(0, 12)}`
       await writeFile(join(to, `${name}-photo.webp`), Buffer.from(made.photo, 'base64'))
-      await writeFile(join(to, `${name}-cut.webp`), Buffer.from(made.cut, 'base64'))
+      await writeFile(join(to, `${name}-cut.webp`), cut)
       entries.push({ label: `${name} ${made.quality}`, pictures: [made.photo, made.cut] })
-      console.log(`${name}  photo ${Math.round(made.photo.length * 0.75 / 1024)} KB, cut-out ${made.width}x${made.height} ${Math.round(made.cut.length * 0.75 / 1024)} KB (${made.place[2]}x${made.place[3]} at ${made.place[0]},${made.place[1]} of the ${made.place[4]}x${made.place[5]} it was found on), ${made.quality}${made.reason ? ` (${made.reason})` : ''}, kept ${(made.kept * 100).toFixed(0)}%${made.wiped < 0 ? '' : `, wiped ${made.wiped} pixels by hand`}, colour ${made.colour}, shoulders ${made.shoulders.toFixed(2)}`)
+      console.log(`${name}  photo ${Math.round(made.photo.length * 0.75 / 1024)} KB, cut-out ${made.width}x${made.height} ${Math.round(made.cut.length * 0.75 / 1024)} KB (${made.place[2]}x${made.place[3]} at ${made.place[0]},${made.place[1]} of the ${made.place[4]}x${made.place[5]} it was found on), ${made.quality}${made.reason ? ` (${made.reason})` : ''}, kept ${(made.kept * 100).toFixed(0)}%${made.wiped < 0 ? '' : `, wiped ${made.wiped} pixels by hand`}, colour ${made.colour}, shoulders ${made.shoulders.toFixed(2)}, print ${print}`)
     }
   }
   const sheet = await page.evaluate(([list, across]) => window.sheet(list, across), [entries, set === 'models' ? 8 : 5])

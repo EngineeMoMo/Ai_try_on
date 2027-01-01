@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { CUTOUT_METHOD, type CutoutMark, type CutoutResult, type RgbaImage } from '../domain/cutout'
 import { MAX_MARKS } from '../domain/schema'
 import { wardrobe } from '../stores/wardrobe'
+import { holdPictures } from '../stores/catalog'
 import { forgetCutoutAttempt } from '../stores/cutouts'
 import { findGarment, loadPixels, makeCutout, previewUrl } from '../platform/cutout'
 import { mediaUrl } from '../platform/media'
@@ -50,6 +51,7 @@ onMounted(async () => {
   } catch (e) { error.value = messageOf(e); busy.value = false }
 })
 onBeforeUnmount(() => { clearTimeout(timer); version++; if (preview.value) URL.revokeObjectURL(preview.value) })
+onBeforeUnmount(holdPictures(props.garmentId))
 
 function onSlide(event: { detail: { value: number } }) { tolerance.value = event.detail.value; later() }
 type Frame = { $el: HTMLElement } | null

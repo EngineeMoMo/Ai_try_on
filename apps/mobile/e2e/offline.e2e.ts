@@ -4,9 +4,10 @@ import { createServer, request as httpRequest } from 'node:http'
 import { join, relative, sep } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core'
-import { addPhotos, button as buttonOn, closeSheet, connect, nav, settings, started } from './app'
+import { addPhotos, button as buttonOn, closeSheet, connect, edit, field, nav, reload, settings, started } from './app'
 import { solidPng } from './png'
 import { startServer, WEB, type Server } from './server'
+import { savedWardrobe } from './wardrobe'
 
 /** What a person sees when the network or the server is not there: clear sentences, local features still working, nothing silently lost. */
 const PORT = 8040
@@ -111,18 +112,23 @@ describe('装在手机上之后，电脑不在身边', () => {
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(['/', '/manifest.webmanifest'])).then(() => self.skipWaiting())))
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', () => undefined)`
-  let state: 'on' | 'broken' | 'silent' = 'on', oldWorker = false, nextBuild = false, workerRequests = 0
+  let state: 'on' | 'broken' | 'silent' = 'on', oldWorker = false, nextBuild = false, formerBuild = false, holdWorker = false, workerRequests = 0
   // A newer build on the computer: the same app, but its style sheet has another name, as a file has after any change of its content.
   // (Not the start script: the other scripts load it by its name, and under a second name the app would be started twice.)
   const STYLE = readFileSync(join(WEB, 'index.html'), 'utf8').match(/href="(\/assets\/index-[^"]+\.css)"/)![1]!, NEXT_STYLE = '/assets/index-next.css'
+  // And the build before: two of its pictures were others. Its worker hands them out until the one of this build has taken over.
+  const SLUGS = ['black-slip-dress', 'charcoal-slacks'], cutOf = (slug: string) => `/static/catalog/${slug}-cut.webp`
+  const FORMER = new Map(SLUGS.map((slug) => [cutOf(slug), readFileSync(new URL(`../tests/fixtures/former-cutouts/${slug}.webp`, import.meta.url))]))
   const proxy = createServer((request, response) => {
     if (state === 'silent') return
+    if (holdWorker && request.url === '/sw.js') { setTimeout(() => proxy.emit('request', request, response), 50); return }
     if (state === 'broken') { response.writeHead(502, { 'Content-Type': 'text/html' }); response.end('<h1>502 Bad Gateway</h1>'); return }
     if (request.url === '/sw.js') workerRequests++
     if (oldWorker && request.url === '/sw.js') { response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }); response.end(OLD_WORKER); return }
-    if (nextBuild && (request.url === '/sw.js' || request.url === '/')) {
+    if (formerBuild && FORMER.has(request.url!)) { response.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'no-cache' }); response.end(FORMER.get(request.url!)); return }
+    if ((nextBuild && request.url === '/') || ((nextBuild || formerBuild) && request.url === '/sw.js')) {
       void fetch(server.base + request.url).then(async (answer) => {
-        const text = (await answer.text()).replaceAll(STYLE, NEXT_STYLE).replace(/yixu-shell-[0-9a-f]{16}/, 'yixu-shell-' + '0'.repeat(16))
+        const text = (await answer.text()).replaceAll(STYLE, nextBuild ? NEXT_STYLE : STYLE).replace(/yixu-shell-[0-9a-f]{16}/, 'yixu-shell-' + '0'.repeat(16))
         response.writeHead(200, { 'Content-Type': answer.headers.get('content-type') ?? 'text/plain', 'Cache-Control': 'no-cache' }); response.end(text)
       })
       return
@@ -188,6 +194,32 @@ self.addEventListener('fetch', () => undefined)`
     await expect.poll(async () => (await stored(screen)).names, { timeout: 10_000 }).toEqual([expect.stringMatching(/^yixu-shell-[0-9a-f]{16}$/)])
     await dropBrowserCache(device, screen); await device.setOffline(true)
     await screen.reload(); await opened(screen)
+    await device.close()
+  })
+
+  it('更新后第一次打开，图还是旧版给的：新版一接手，以前留下的内置款式就换成现在的图；正在编辑的那件等下次打开，改的都在', async () => {
+    const { device, screen } = await phone()
+    const cuts = async () => { const { garments, media } = await savedWardrobe(screen); return garments.map((one) => media.find((file) => file.id === one.cutout!.mediaId)!.size) }
+    const former = SLUGS.map((slug) => FORMER.get(cutOf(slug))!.length), today = SLUGS.map((slug) => readFileSync(join(WEB, cutOf(slug))).length)
+    formerBuild = true
+    await screen.goto(base); await opened(screen); await install(screen); await ready(screen).waitFor()
+    await nav(screen, '挑衣服')
+    for (const name of ['黑色吊带裙', '炭灰垂感西裤']) {
+      await screen.locator('.piece-card', { hasText: name }).click()
+      await screen.locator('.tool', { hasText: '想买' }).click(); await screen.locator('.tool', { hasText: '已想买' }).waitFor()
+      await closeSheet(screen)
+    }
+    expect(await cuts()).toEqual(former)
+    formerBuild = false; holdWorker = true
+    await screen.reload(); await opened(screen)
+    await nav(screen, '衣橱'); await screen.locator('.tabs .tab', { hasText: '想买' }).click()
+    await edit(screen, screen.locator('.garment-card', { hasText: '黑色吊带裙' }))
+    holdWorker = false
+    await expect.poll(cuts, { timeout: 15_000 }).toEqual([former[0], today[1]])
+    await field(screen, '标价').fill('399'); await buttonOn(screen, '保存').click(); await screen.locator('.modal-backdrop').waitFor({ state: 'detached' })
+    await reload(screen); await opened(screen)
+    await expect.poll(cuts).toEqual(today)
+    expect((await savedWardrobe(screen)).garments[0]).toMatchObject({ name: '黑色吊带裙', price: 399 })
     await device.close()
   })
 

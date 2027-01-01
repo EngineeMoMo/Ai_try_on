@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Garment } from '../domain/schema'
 import { ACCESSORY_TYPES, CATEGORIES, COLORS, MAX_TAG_LENGTH, MAX_TAGS, OCCASIONS, SEASONS } from '../domain/schema'
 import { linkInText, linkName } from '../domain/shops'
@@ -7,6 +7,7 @@ import { collectTags, parseTags, tagKey } from '../domain/tags'
 import { cutoutSupported } from '../platform/cutout'
 import { chooseImages, croppedCopy, removeMedia } from '../platform/media'
 import { confirmAction, messageOf, notify } from '../platform/utils'
+import { holdPictures } from '../stores/catalog'
 import { cutoutState } from '../stores/cutouts'
 import { wardrobe } from '../stores/wardrobe'
 import AppIcon from './AppIcon.vue'
@@ -40,6 +41,8 @@ function toggle<T>(list: T[], value: T): T[] { return list.includes(value) ? lis
 /** The shops' apps copy a whole sentence with the address in it; only the address is kept. Other text stays as typed, so saving can say what is wrong. */
 const linkText = ref(original.productUrl)
 const link = computed(() => linkInText(linkText.value))
+
+onBeforeUnmount(holdPictures(props.id))
 
 /* ---- the photo is saved at once, the rest with the button ---- */
 const cutoutOpen = ref(false)

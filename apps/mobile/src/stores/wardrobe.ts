@@ -24,6 +24,8 @@ let maintenanceWrites = 0
 /** How often the whole wardrobe was exchanged for another one (sample, backup, cloud), so nothing is ever put back into the wrong one. */
 let exchanged = 0
 const LISTS = ['garments', 'outfits', 'plans', 'wearLogs'] as const
+/** Other pictures for a garment, stored already. `former`: the ids of the photo and the cut-out that it has now. `put` writes the new ones into it. */
+export interface PictureExchange { garmentId: string, former: [photo: string, cutout: string], fresh: MediaAsset[], put: (garment: Garment) => void }
 async function acquireWriteLock(): Promise<void> {
   if (typeof window === 'undefined' || typeof plus !== 'undefined') { canWrite = true; return }
   writeLock ??= new Promise<void>((resolve, reject) => {
@@ -265,6 +267,27 @@ export const wardrobe = {
       // A cutout belongs to one photo; a new photo needs a new cutout. The old file is picked up by the storage clean-up.
       s.media.push(asset); g.mediaId = asset.id; g.cutout = null; g.updatedAt = new Date().toISOString()
     })
+  },
+  /**
+   * Exchange the photo and the cut-out of garments for others, all at once. A garment whose pictures somebody has changed in the meantime
+   * keeps them, and so do those in `held`; the new pictures that are not needed then are removed again. This is no edit by the person: the
+   * garment keeps its dates. The former files go when the record is saved.
+   */
+  async exchangePictures(exchanges: PictureExchange[], held: readonly string[] = []): Promise<void> {
+    const find = (state: WardrobeState, one: PictureExchange) => state.garments.find((g) => g.id === one.garmentId && !held.includes(g.id) && g.mediaId === one.former[0] && g.cutout?.mediaId === one.former[1])
+    let spare = exchanges
+    try {
+      requireReal()
+      const wanted = exchanges.filter((one) => find(ui.data, one)), former = new Set(wanted.flatMap((one) => one.former))
+      await withMediaDeletionLock(former, async () => {
+        if (wanted.length) commit((s) => {
+          for (const one of wanted) { s.media.push(...one.fresh); one.put(find(s, one)!) }
+          s.media = s.media.filter((m) => !former.has(m.id))
+        })
+        spare = exchanges.filter((one) => !wanted.includes(one))
+        for (const id of former) await removeStoredBlob(id).catch(() => undefined)
+      })
+    } finally { await Promise.allSettled(spare.flatMap((one) => one.fresh).map(removeMediaWithLock)) }
   },
   createOutfit(garmentIds: string[], name: string, occasion = ui.data.settings.occasion): Outfit {
     const item = outfitSchema.parse({ id: makeId('outfit'), name: name.trim() || '我的搭配', garmentIds: [...new Set(garmentIds)], occasion, note: '', createdAt: new Date().toISOString() })
