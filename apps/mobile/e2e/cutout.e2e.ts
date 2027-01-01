@@ -242,13 +242,19 @@ describe('自动抠图：像手机拍的照片', () => {
       return { width: canvas.width, height: canvas.height, there: Uint8Array.from({ length: canvas.width * canvas.height }, (_, i) => data[i * 4 + 3]!) }
     }
     const truth = (await pixels(`data:image/png;base64,${bare}`, true)).there, part = await pixels(cut, false)
-    // The cut-out only has the part of the photo with the garment. It lies where most of it falls on cloth.
-    let best = -1, left = 0, top = 0
-    for (let y = 0; y <= height - part.height; y++) for (let x = 0; x <= width - part.width; x++) {
-      let same = 0
-      for (let i = 0; i < part.there.length; i += 97) if ((part.there[i]! > 127) === (truth[(y + Math.floor(i / part.width)) * width + x + i % part.width]! > 127)) same++
-      if (same > best) { best = same; left = x; top = y }
+    // The cut-out only has the part of the photo with the garment. It lies where most of it falls on cloth: about where every 97th pixel says so, and
+    // exactly where all of them do. A single pixel beside it, the whole outline would count as cloth that is gone.
+    let left = 0, top = 0
+    const place = (step: number, fromX: number, toX: number, fromY: number, toY: number) => {
+      let best = -1
+      for (let y = Math.max(0, fromY); y <= Math.min(height - part.height, toY); y++) for (let x = Math.max(0, fromX); x <= Math.min(width - part.width, toX); x++) {
+        let same = 0
+        for (let i = 0; i < part.there.length; i += step) if ((part.there[i]! > 127) === (truth[(y + Math.floor(i / part.width)) * width + x + i % part.width]! > 127)) same++
+        if (same > best) { best = same; left = x; top = y }
+      }
     }
+    place(97, 0, width, 0, height)
+    place(1, left - 3, left + 3, top - 3, top + 3)
     const kept = new Uint8Array(total)
     part.there.forEach((v, i) => { if (v > 127) kept[(top + Math.floor(i / part.width)) * width + left + i % part.width] = 1 })
     /** The largest patch of the marked pixels, as the one of them that lies deepest. */
@@ -303,7 +309,7 @@ describe('自动抠图：像手机拍的照片', () => {
     }
     await shot('cutout-sleeves-tapped')
     expect(now.floor).toBeLessThan(30)
-    expect(now.lost).toBeLessThan(0.003) // The same two taps used to take 0.76 % of the coat with them, and 95 pixels of floor were still there.
+    expect(now.lost).toBeLessThan(0.003) // The same two taps used to take 0.47 % of the coat with them, and 97 pixels of floor were still there.
     await save()
     await closeSheet(page)
   })
