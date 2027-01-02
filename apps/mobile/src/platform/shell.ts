@@ -19,6 +19,15 @@ interface Shell {
   drop(ticket: string): void
   /** Puts a text on the phone's clipboard. False when the phone did not take it. */
   copy(text: string): boolean
+  /** The version of the app that is installed. */
+  appVersion(): string
+  /** Starts to look for a newer version, or to fetch the one that was found. How that stands is told by updateState. */
+  lookForUpdate(): void
+  loadUpdate(): void
+  /** Hands the version that was fetched to the phone's installer. False when it is not there. */
+  installUpdate(): boolean
+  /** How it stands with a newer version, as JSON (platform/appUpdate.ts). */
+  updateState(): string
 }
 
 function shell(): Shell | null {
@@ -27,6 +36,11 @@ function shell(): Shell | null {
 }
 /** Whether the page runs inside the Android app. */
 export const inShell = (): boolean => shell() !== null
+/** The part of the shell that brings newer versions of the app (platform/appUpdate.ts). */
+export function shellUpdate(): Pick<Shell, 'appVersion' | 'lookForUpdate' | 'loadUpdate' | 'installUpdate' | 'updateState'> | null {
+  const there = shell()
+  return there && typeof there.updateState === 'function' ? there : null
+}
 
 /** Three bytes become four signs, so pieces of this size join to one text without a seam. One piece is over quickly enough for the page to stay alive between two of them. */
 const PIECE = 3 * 128 * 1024

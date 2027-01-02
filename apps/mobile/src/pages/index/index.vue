@@ -14,6 +14,7 @@ import { isCatalogId } from '../../domain/catalog'
 import { account, loadConfig, paymentReturn, restoreSession, takePaymentReturn } from '../../platform/account'
 import { vault, wireVault } from '../../platform/vaultSync'
 import { network, OFFLINE_TEXT, watchNetwork } from '../../platform/network'
+import { appUpdate, getUpdate, putOffUpdate, updateNotice, watchAppUpdate } from '../../platform/appUpdate'
 import { loadUpdate, pwa } from '../../platform/pwa'
 import type { IconName } from '../../components/icons'
 import AppIcon from '../../components/AppIcon.vue'
@@ -47,7 +48,7 @@ const plannerDay = ref(''), profilePage = ref(''), fittingMode = ref<'studio' | 
 /** What lies over the page: one piece to look at (with its neighbours), its form, a look to be saved, a look to be planned. */
 const viewing = ref<{ id: string, list: string[] } | null>(null), editing = ref(''), composing = ref<string[] | null>(null), scheduling = ref<{ id: string, day: string } | null>(null)
 
-onMounted(() => { watchNetwork(); takePaymentReturn(); if (paymentReturn.state) { tab.value = 'profile'; profilePage.value = 'account' } wireVault(); void wardrobe.initialize().then(async () => { renew(); if (await loadConfig()) await restoreSession().catch(() => false) }) })
+onMounted(() => { watchNetwork(); watchAppUpdate(); takePaymentReturn(); if (paymentReturn.state) { tab.value = 'profile'; profilePage.value = 'account' } wireVault(); void wardrobe.initialize().then(async () => { renew(); if (await loadConfig()) await restoreSession().catch(() => false) }) })
 /** Better pictures for built-in pieces that were kept before: at the start, and when it may have had to wait, after a look into the cloud or once this build hands out its own files. */
 const renew = () => { void renewPieces() }
 watch([() => vault.lastSyncAt, () => pwa.takeovers], renew)
@@ -70,6 +71,9 @@ function measured(name: keyof typeof notices) {
   }
 }
 const seen = { offline: measured('offline'), demo: measured('demo'), update: measured('update') }
+
+/** “有新版本”: of the web version, which a fresh load brings, or of the Android app. Where the app's version is shown anyway the notice is not needed. */
+const news = computed(() => pwa.update || updateNotice.value && !(tab.value === 'profile' && profilePage.value === 'about'))
 
 const toTop = (behavior: ScrollBehavior) => { if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior }) }
 /**
@@ -101,11 +105,12 @@ function fitting(id: string) { freshView('fitting'); fittingView.picked = [id]; 
 function saveOutfit(name: string, occasion: Outfit['occasion'], next: string) {
   try { const outfit = wardrobe.createOutfit(composing.value ?? [], name, occasion); composing.value = null; notify('搭配已保存'); if (next === 'plan') schedule(outfit.id) } catch (e) { notify(messageOf(e)) }
 }
+function updateApp() { navigate('profile'); profilePage.value = 'about'; void getUpdate() }
 function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'today') navigate('wardrobe'); editing.value = id } }
 </script>
 <template>
   <UserAgreement v-if="account.session && account.agreement && !account.agreement.accepted_at" :key="account.session.token + account.agreement.version" :agreement="account.agreement" :username="account.session.username" />
-  <view v-else class="app-shell" :style="{ '--banner': `${(wardrobe.ui.demo ? notices.demo : 0) + (pwa.update ? notices.update : 0) + (network.online ? 0 : notices.offline)}px`, '--pinned': `${pwa.update ? notices.update : 0}px` }">
+  <view v-else class="app-shell" :style="{ '--banner': `${(wardrobe.ui.demo ? notices.demo : 0) + (news ? notices.update : 0) + (network.online ? 0 : notices.offline)}px`, '--pinned': `${news ? notices.update : 0}px` }">
     <view class="side">
       <button class="brand" aria-label="衣序，回到今天" @click="pressTab('today')"><view class="brand-wide"><BrandMark /></view><view class="brand-small"><BrandMark mark :height="40" /></view></button>
       <view class="main-nav"><button v-for="item in tabs" :key="item.id" class="nav-item" :class="{ active: tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined" @click="pressTab(item.id)"><AppIcon :name="tab === item.id ? item.on : item.icon" /><text>{{ item.name }}</text></button></view>
@@ -113,7 +118,10 @@ function added(id: string) { adding.sheet = ''; if (id) { if (tab.value === 'tod
     <view class="workspace">
       <view v-if="!network.online" :ref="seen.offline" class="offline-banner" role="status"><text>{{ OFFLINE_TEXT }}</text></view>
       <view v-if="wardrobe.ui.demo" :ref="seen.demo" class="demo-banner"><text>这是示例衣橱，改动不会保存</text><button class="reach" @click="wardrobe.endDemo()">退出示例</button></view>
-      <view v-if="pwa.update" :ref="seen.update" class="update-banner" role="status"><text>有新版本</text><button class="reach" @click="loadUpdate()">刷新</button></view>
+      <view v-if="news" :ref="seen.update" class="update-banner" role="status">
+        <template v-if="pwa.update"><text>有新版本</text><button class="reach" @click="loadUpdate()">刷新</button></template>
+        <template v-else><text>有新版本 {{ appUpdate.next }}</text><view class="choices"><button class="reach plain" @click="putOffUpdate()">稍后</button><button class="reach" @click="updateApp()">更新</button></view></template>
+      </view>
       <view class="main">
         <view v-if="!wardrobe.ui.initialized" class="opening" role="status" aria-busy="true" aria-label="正在打开衣橱">
           <view class="opening-bar"><view class="bone opening-title" /></view>

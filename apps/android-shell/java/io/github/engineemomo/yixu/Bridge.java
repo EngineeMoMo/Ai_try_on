@@ -34,7 +34,8 @@ import java.util.Map;
  *
  * The only page that can ever call this is the one in the package: pages of other origins are not shown in the window, and the
  * rules of the page (Assets.CSP) let it run no script but its own. Even so nothing here trusts what it is told: the name of a file
- * is cleaned, a file can only go to the photos or the downloads of the phone or into the share sheet, and its size has a limit.
+ * is cleaned, a file can only go to the photos or the downloads of the phone or into the share sheet, and its size has a limit; and
+ * a newer version of the app comes from where Update gets it, the page has no say in that.
  *
  * Every method is called on a background thread of the web view, one call at a time.
  */
@@ -55,9 +56,10 @@ final class Bridge {
     }
 
     private final MainActivity window;
+    private final Update update;
     private final Map<String, Coming> coming = new LinkedHashMap<>();
 
-    Bridge(MainActivity window) { this.window = window; }
+    Bridge(MainActivity window) { this.window = window; update = Update.of(window); }
 
     /** A name as a file may have it everywhere: no folders, nothing a file system refuses, not too long, the ending kept. */
     static String clean(String title) {
@@ -212,4 +214,12 @@ final class Bridge {
         window.runOnUiThread(() -> window.share(address, type, words));
         return true;
     }
+
+    /** The version of this app, as Android knows it. */
+    @JavascriptInterface public String appVersion() { return update.version(); }
+    /** Looks for a newer version, fetches the one that was found, and hands it to the phone's installer. The first two take their time, and updateState says how they stand. */
+    @JavascriptInterface public void lookForUpdate() { update.look(); }
+    @JavascriptInterface public void loadUpdate() { update.load(); }
+    @JavascriptInterface public boolean installUpdate() { return update.install(window); }
+    @JavascriptInterface public String updateState() { return update.state(); }
 }

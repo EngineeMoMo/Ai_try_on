@@ -80,15 +80,17 @@
 <p>试穿服务商是一张注册表（<code>providers.py</code>）：每家一个适配器类加一份 <code>ProviderSpec</code>（同步/异步、单位、每次预留的费用、隐私和价格说明、已知不计费的错误码），任务、预算、worker 和前端都只按服务商编号访问，新增一家厂商不需要改它们。付费服务商各有自己的额度和账本。接入步骤和规则见 <a href="commercial-api-integration.html">接入商业试穿API</a>。</p>
 <p>三种试穿模式独立：<code>photo_tryon</code>、<code>video_tryon</code>、<code>image_to_video</code>。当前只有照片模型的本地HTTP及可选FASHN适配代码；没有模型服务/云密钥时全为不可用。本地模型服务的参考实现在 <code>services/local-models/fashn-vton/</code>（FASHN VTON v1.5，已在开发机上评估并通过真实 API + worker 的端到端任务，见 <a href="tryon-options.html">调研文档</a>）。</p>
 <h2 id="安卓安装包网页外壳">安卓安装包（网页外壳）</h2>
-<p><code>apps/android-shell</code> 把构建好的网页版装进一个安卓应用，<code>tools/android/build-apk.py</code> 打包。应用只有一个窗口，里面是手机的系统网页组件，页面从安装包里读。四个 Java 文件：</p>
+<p><code>apps/android-shell</code> 把构建好的网页版装进一个安卓应用，<code>tools/android/build-apk.py</code> 打包。应用只有一个窗口，里面是手机的系统网页组件，页面从安装包里读。五个 Java 文件：</p>
 <ul>
 <li><code>MainActivity</code>：窗口和网页组件的设置；选照片和拍照交给系统的应用；返回键、深色、全屏、通向外面的链接；页面的进程被系统收走以后重新打开。</li>
 <li><code>Assets</code>：把安装包里的文件当成 <code>https://appassets.androidplatform.net</code> 下的网页交给页面，并带上安全规则（CSP）。别的来源的页面不在这个窗口里显示。</li>
-<li><code>Bridge</code>：页面里的 <code>YixuShell</code> 对象。页面把要保存或分享的文件一段一段交过来，由它存进相册或下载，或者打开分享面板；复制文字也走这里。只有六个方法：<code>begin</code>、<code>write</code>、<code>save</code>、<code>share</code>、<code>drop</code>、<code>copy</code>。</li>
-<li><code>Files</code>：只在交给相机和分享的那一次，把应用缓存里的一个文件借给别的应用读写。</li>
+<li><code>Bridge</code>：页面里的 <code>YixuShell</code> 对象。页面把要保存或分享的文件一段一段交过来，由它存进相册或下载，或者打开分享面板；复制文字也走这里。文件和文字有六个方法：<code>begin</code>、<code>write</code>、<code>save</code>、<code>share</code>、<code>drop</code>、<code>copy</code>；更新有五个：<code>appVersion</code>、<code>lookForUpdate</code>、<code>loadUpdate</code>、<code>installUpdate</code>、<code>updateState</code>。</li>
+<li><code>Update</code>：应用的新版本。到 GitHub 的 <code>android-package</code> 分支上看 <code>latest.json</code>，把安装包下载到缓存里（先从 <code>api.github.com</code> 分段下，那边的次数用完或者连不上时，从 <code>codeload.github.com</code> 的压缩包里取），核对大小、SHA-256、包名、版本和签名，再交给手机的安装窗口。页面只能叫它开始一步、问它到哪了，从哪里下载、装什么页面说了不算。</li>
+<li><code>Files</code>：只在交给相机、分享和安装窗口的那一次，把应用缓存里的一个文件借给别的应用读写。</li>
 </ul>
-<p>网页这一头，<code>platform/shell.ts</code> 判断是不是在这层壳里（有没有 <code>YixuShell</code>），并包住上面那几个方法。在壳里的差别都从这一个文件走：<code>platform/files.ts</code> 的保存、<code>platform/lookPicture.ts</code> 的分享、<code>platform/clipboard.ts</code> 的复制；<code>platform/pwa.ts</code> 在壳里什么都不做（不用离线缓存，不用添加到主屏幕）；“我的”里不预填服务地址。其余代码不知道自己在哪里运行。</p>
-<p>页面和服务不是同一个来源，所以服务的 <code>DEFAULT_ORIGINS</code>（<code>services/api/app/config.py</code>）里有这层壳的来源。页面的安全规则和服务发给浏览器的一样，只是可以连任何 HTTPS 地址；<code>services/api/tests/test_android_shell.py</code> 核对这两份规则、应用的权限清单和两头的方法名。装在模拟器里的测试是 <code>apps/mobile/e2e/android-shell.e2e.ts</code> 和 <code>android-server.e2e.ts</code>，不在日常的测试里，做法见 <a href="android-build.html#在电脑上试装">安卓构建</a>。</p>
+<p>网页这一头，<code>platform/shell.ts</code> 判断是不是在这层壳里（有没有 <code>YixuShell</code>），并包住上面那几个方法。在壳里的差别都从这一个文件走：<code>platform/files.ts</code> 的保存、<code>platform/lookPicture.ts</code> 的分享、<code>platform/clipboard.ts</code> 的复制；<code>platform/pwa.ts</code> 在壳里什么都不做（不用离线缓存，不用添加到主屏幕）；“我的”里不预填服务地址；<code>platform/appUpdate.ts</code> 管新版本的每一步（一天查一次、提示、下载、安装），<code>components/AppUpdate.vue</code> 是“关于衣序”里的那一块。其余代码不知道自己在哪里运行。</p>
+<p>安装包由 <code>tools/android/publish-apk.py</code> 放到 GitHub 上：在这台电脑上打包、签名，推到 <code>android-package</code> 分支，并给源代码的提交打上 <code>android-v版本</code> 的标签；<code>.github/workflows/android.yml</code> 从这个提交再构建一遍，逐个文件核对以后放到发布页。做法见 <a href="android-build.html#放到-github-上手机在应用里更新">安卓构建</a>。</p>
+<p>页面和服务不是同一个来源，所以服务的 <code>DEFAULT_ORIGINS</code>（<code>services/api/app/config.py</code>）里有这层壳的来源。页面的安全规则和服务发给浏览器的一样，只是可以连任何 HTTPS 地址；<code>services/api/tests/test_android_shell.py</code> 核对这两份规则、应用的权限清单和两头的方法名。发布那一头由 <code>test_android_publish.py</code> 核对。装在模拟器里的测试是 <code>apps/mobile/e2e/android-shell.e2e.ts</code>、<code>android-server.e2e.ts</code> 和 <code>android-update.e2e.ts</code>，不在日常的测试里，做法见 <a href="android-build.html#在电脑上试装">安卓构建</a>。</p>
 <h2 id="后端">后端</h2>
 <p><code>services/api/app</code> 使用FastAPI/Pydantic2和Python标准库sqlite3，WAL、外键与事务。家庭规模采用显式SQLite schema version，而非引入额外ORM/迁移框架；当前schema v10，拒绝修改较新数据库。</p>
 <p><code>worker.py</code> 独立进程：事务领取、心跳租约、单任务串行；远端ID已知时只查状态；无法确定是否提交时暂停为<code>submission_unknown</code>。本机的免费模型例外：中断后没有账单要核对，直接标为<code>failed</code>，可以删除或重新生成，同样不会自动重提。预算台账与任务内容分离，删除任务不重置付费额度。幂等请求摘要保留，防止重放已删除的请求。</p>

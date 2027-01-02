@@ -8,4 +8,5 @@
     <string name="no_camera">没有找到相机应用</string>
     <string name="no_picker">没有找到选文件的应用</string>
     <string name="no_share">没有分享出去，请再试一次</string>
+    <string name="no_installer">这台手机不让衣序安装新版本</string>
 </resources>

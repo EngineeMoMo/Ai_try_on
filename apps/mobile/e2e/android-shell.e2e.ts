@@ -34,13 +34,13 @@ describe.skipIf(!SERIAL)('安卓应用：装在设备上的那一个', () => {
     const facts = await page.evaluate(async () => ({
       // What counts is whether a cookie stays, not what the web view says about itself: its newer versions say "enabled" and keep none.
       origin: location.origin, secure: isSecureContext, cookies: (() => { document.cookie = 'yixu-check=1; path=/; max-age=60'; return document.cookie })(),
-      shell: ['begin', 'write', 'save', 'share', 'drop', 'copy'].map((name) => typeof (window as unknown as { YixuShell?: Record<string, unknown> }).YixuShell?.[name]),
+      shell: ['begin', 'write', 'save', 'share', 'drop', 'copy', 'appVersion', 'lookForUpdate', 'loadUpdate', 'installUpdate', 'updateState'].filter((name) => typeof (window as unknown as { YixuShell?: Record<string, unknown> }).YixuShell?.[name] !== 'function'),
       workers: (await navigator.serviceWorker.getRegistrations()).length,
       rules: (await fetch('/')).headers.get('content-security-policy'),
       missing: (await fetch('/assets/nothing-here.js')).status, outside: (await fetch('/%2e%2e/AndroidManifest.xml')).status,
     }))
     expect(facts).toEqual({
-      origin: ORIGIN, secure: true, cookies: '', shell: ['function', 'function', 'function', 'function', 'function', 'function'], workers: 0,
+      origin: ORIGIN, secure: true, cookies: '', shell: [], workers: 0, // None of the shell's functions is missing.
       rules: expect.stringContaining("connect-src 'self' https:; "), missing: 404, outside: 404,
     })
     expect(facts.rules).toContain("script-src 'self'; ")

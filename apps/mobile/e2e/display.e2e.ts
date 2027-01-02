@@ -3,14 +3,14 @@ import { type Browser, type BrowserContextOptions, type Locator, type Page } fro
 import { COLORS } from '../src/domain/schema'
 import { button, closeSheet, connect, edit, nav, settings, sheet, started, still } from './app'
 import { launchBrowser } from './browser'
-import { misfits } from './fits'
+import { enlarge, misfits, resize } from './fits'
 import { photoOnFloor, solidPng } from './png'
 import { startServer, type Server } from './server'
 import { openWardrobe } from './wardrobe'
 
 /**
  * What people set on their device, and what the app makes of it: letters up to twice as large, which the Android App gets from the phone, and the contrast
- * themes of Windows. A web view enlarges the letters by itself. A browser does the same with text-size-adjust, which it only heeds on a phone.
+ * themes of Windows.
  */
 const PORT = 8053
 let server: Server, browser: Browser
@@ -29,15 +29,9 @@ const PHONE: BrowserContextOptions = { isMobile: true, hasTouch: true }
 /** A phone that is set to letters so many times as large. */
 async function phone(width: number, grown: number, height = 760): Promise<Page> {
   const page = await open({ width, height }, PHONE)
-  await page.addInitScript((size) => {
-    const add = () => { const style = document.createElement('style'); style.id = 'letters'; style.textContent = size; document.head.append(style) }
-    if (document.head) add(); else document.addEventListener('DOMContentLoaded', add)
-  }, rule(grown))
+  await enlarge(page, grown)
   return page
 }
-const rule = (grown: number) => `html, body, body * { -webkit-text-size-adjust: ${grown * 100}% !important; text-size-adjust: ${grown * 100}% !important }`
-/** The letters are set to another size while the app is open. */
-const resize = (page: Page, grown: number) => page.evaluate((size) => { document.getElementById('letters')!.textContent = size }, rule(grown))
 /** To the end of what scrolls: the sheet on top, or else the page. */
 const toEnd = (page: Page) => page.evaluate(() => { const top = [...document.querySelectorAll('.modal-content')].at(-1); if (top) top.scrollTop = 99_999; else scrollTo(0, 99_999) })
 const toTop = (page: Page) => page.evaluate(() => scrollTo(0, 0))
@@ -125,8 +119,13 @@ describe('手机的字体调大', () => {
     // The button that takes a tap back has its place from the start: if it only came with the first tap, the photos would move away under the finger.
     const undo = page.locator('.tools uni-button[aria-label="撤销"]'), before = (await page.locator('.photo-frame.original').boundingBox())!
     expect(await undo.isVisible()).toBe(false)
+    const cut = () => page.locator('.checker .photo-fill').evaluate((el) => /blob:[^"')]+/.exec((el as HTMLElement).style.backgroundImage)?.[0] ?? '')
+    await expect.poll(cut, { timeout: 10_000 }).not.toBe(''); const first = await cut()
     await page.mouse.click(before.x + before.width / 2, before.y + before.height / 2); await undo.waitFor()
     expect(await page.locator('.photo-frame.original').boundingBox()).toEqual(before)
+    // The sheet takes the address of its picture back when it closes. Closed before the picture was read, the browser would note that it found none.
+    await expect.poll(cut, { timeout: 10_000 }).not.toBe(first)
+    await page.evaluate(async (address) => { const picture = new Image(); picture.src = address; await picture.decode() }, await cut())
     await page.keyboard.press('Escape'); await sheet(page, '调整抠图').waitFor({ state: 'detached' }); await closeSheet(page)
 
     await nav(page, '试衣间'); await page.locator('.mode-tabs .tab', { hasText: 'AI 试穿' }).click(); await page.locator('.job-row').nth(3).waitFor()

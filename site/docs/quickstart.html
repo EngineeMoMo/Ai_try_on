@@ -75,7 +75,7 @@
 <p>手机访问自己的 <code>localhost</code> 不等于电脑。真实手机应连接受信任HTTPS的私有API；当前服务启动脚本只绑定loopback，避免默认暴露私人照片。局域网部署需单独配置TLS与配对，不建议直接公网转发8000端口。</p>
 <pre><code class="language-bash">npm run build:app
 </code></pre>
-<p>上面只编译App资源，编出来的不是安装包。能装到手机上的安卓安装包是另一条路，用 <code>python tools/android/build-apk.py</code> 打，见 <a href="android-build.html">安卓构建</a>。</p>
+<p>上面只编译App资源，编出来的不是安装包。能装到手机上的安卓安装包是另一条路：做好的在 <a href="https://github.com/EngineeMoMo/Ai_try_on/releases/latest">GitHub 的发布页</a>，自己打用 <code>python tools/android/build-apk.py</code>，见 <a href="android-build.html">安卓构建</a>。</p>
 <h2 id="6-测试">6. 测试</h2>
 <pre><code class="language-bash">npm run typecheck
 </code></pre>

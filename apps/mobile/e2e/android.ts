@@ -79,6 +79,8 @@ export function night(dark: boolean): void {
  * The first time anything takes the whole screen on a phone, Android itself explains how to leave it (“Viewing full screen”), and until
  * its button is tapped that explanation has the keys: back does not reach the app. On the test phone it counts as read, as it is on a
  * phone that has ever played a video over the whole screen.
+ *
+ * It does not ask GitHub for a newer version: GitHub counts how often it is asked from here, and answers sixty times an hour.
  */
 export function freshApp(): void {
   adb('shell', 'am', 'force-stop', PACKAGE)
@@ -86,7 +88,26 @@ export function freshApp(): void {
   forget()
   night(false)
   adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed')
+  if (!NORMAL) updatesFrom('https://127.0.0.1:9')
   adb('shell', 'am', 'start', '-W', '-n', WINDOW)
+}
+/** Where the app looks for a newer version of itself from its next start on. Only a package built for testing heeds this. */
+export const updatesFrom = (place: string): void => { adb('shell', `run-as ${PACKAGE} sh -c 'mkdir -p files && (echo ${place}; echo ${place}/archive) > files/update-from.txt'`) }
+
+/** What is on the phone's screen, whosever window it is: each part with its words, the name its maker gave it and its middle. Empty while the screen is moving. */
+export function onScreen(): Array<{ text: string, id: string, switch: boolean, x: number, y: number }> {
+  let said: string
+  try { adb('shell', 'uiautomator', 'dump', '/data/local/tmp/yixu-screen.xml'); said = adb('shell', 'cat', '/data/local/tmp/yixu-screen.xml') } catch { return [] }
+  return [...said.matchAll(/<node [^>]*>/g)].map(([node]) => {
+    const value = (key: string) => new RegExp(` ${key}="([^"]*)"`).exec(node)?.[1] ?? '', [left, top, right, bottom] = (value('bounds').match(/\d+/g) ?? []).map(Number) as [number, number, number, number]
+    return { text: value('text'), id: value('resource-id'), switch: value('checkable') === 'true', x: Math.round((left + right) / 2), y: Math.round((top + bottom) / 2) }
+  })
+}
+/** Presses a part of the phone's own windows, which the page's tool does not reach, as soon as it is there. */
+export async function press(what: string, is: (part: ReturnType<typeof onScreen>[number]) => boolean, patience = 30_000): Promise<void> {
+  let found: ReturnType<typeof onScreen>[number] | undefined
+  await until(what, () => !!(found = onScreen().find(is)), patience)
+  adb('shell', 'input', 'tap', String(found!.x), String(found!.y))
 }
 
 /**
@@ -116,13 +137,17 @@ async function helpOldWebView(page: Page): Promise<void> {
  * Light or dark is left to the phone: the tool would otherwise hold the page at light.
  */
 export async function attach(problems: string[], own: string[] = []): Promise<{ device: AndroidDevice, page: Page }> {
-  const device = (await android.devices({ port: Number(process.env.ANDROID_ADB_SERVER_PORT || 5037), omitDriverInstall: true })).find((one) => one.serial() === SERIAL)
-  if (!device) throw new Error(`adb does not list ${SERIAL}.`)
-  const page = await (await device.webView({ pkg: PACKAGE })).page()
+  let device: AndroidDevice | undefined
+  // The tool asks every phone that adb lists, and one whose adb is starting anew right then gives no answer.
+  const list = () => android.devices({ port: Number(process.env.ANDROID_ADB_SERVER_PORT || 5037), omitDriverInstall: true }).catch(() => [])
+  await until(`adb lists ${SERIAL}`, async () => !!(device = (await list()).find((one) => one.serial() === SERIAL)), 20_000)
+  const page = await (await device!.webView({ pkg: PACKAGE })).page()
   await page.emulateMedia({ colorScheme: null })
   await helpOldWebView(page)
+  // A normal package asks GitHub and nobody else, once a day. Here it has done so today.
+  if (NORMAL) await page.evaluate(() => localStorage.setItem('yixu:update-looked', JSON.stringify({ type: 'number', data: Date.now() })))
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`))
   page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`) })
   page.on('request', (request) => { if (![ORIGIN, ...own].some((place) => request.url().startsWith(`${place}/`)) && !/^(data|blob):/.test(request.url())) problems.push(`request to another place: ${request.url()}`) })
-  return { device, page }
+  return { device: device!, page }
 }

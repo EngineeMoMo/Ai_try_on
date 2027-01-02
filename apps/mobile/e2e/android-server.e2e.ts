@@ -4,35 +4,28 @@
  * (Assets.java). Here the app on the device talks to the real API with the real worker, over HTTPS as a phone does; only the photo
  * model is a stand-in.
  *
- * Besides what e2e/android.ts says, this needs
- * - an emulator on which adb can be root (a plain "default" system image): the test server's certificate is signed by an authority
- *   that is made here for two days and put on the device for the time of the test. A package built for testing trusts such an
- *   authority; a normal package does not;
- * - openssl, as YIXU_OPENSSL or on the PATH (Git for Windows has one in mingw64\bin).
- * Without them the tests here are skipped, and say why.
+ * Besides what e2e/android.ts says, this needs an emulator and openssl for a test certificate (e2e/authority.ts). Without them the
+ * tests here are skipped, and say why.
  *
  * With a normal package (YIXU_ANDROID_NORMAL=1, see e2e/android.ts) one thing is asked instead: that it does not take the
  * authority that was put on the device by hand.
  */
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { createServer, request as ask, type Server as Plain } from 'node:http'
 import { createServer as createSecure, type Server as Secure } from 'node:https'
-import { tmpdir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type AndroidDevice, type Page } from 'playwright-core'
-import { NORMAL, ORIGIN, SERIAL, adb, attach, freshApp, root } from './android'
+import { NORMAL, ORIGIN, SERIAL, attach, freshApp } from './android'
 import { button, field, nav, settings, started } from './app'
+import { Authority, HOST } from './authority'
 import { solidPng } from './png'
 import { PYTHON, ROOT, startServer, type Server } from './server'
 import { openWardrobe, savedWardrobe } from './wardrobe'
 import { OLD_SERVER } from '../src/platform/shell'
 
 const PORT = 8051, OLD_PORT = 8052, MODEL_PORT = 9103
-/** The computer the emulator runs on, as the emulator's phone sees it. */
-const HOST = '10.0.2.2', BASE = `https://${HOST}:${PORT + 400}`, OLD_BASE = `https://${HOST}:${OLD_PORT + 400}`, NOBODY = `https://${HOST}:8459`
-const AUTHORITIES = '/data/misc/user/0/cacerts-added'
+const BASE = `https://${HOST}:${PORT + 400}`, OLD_BASE = `https://${HOST}:${OLD_PORT + 400}`, NOBODY = `https://${HOST}:8459`
 const RESULT = solidPng(60, 90, [200, 80, 80])
 const sent: Array<{ category: string, bytes: number }> = []
 const model = createServer(async (request, response) => {
@@ -45,20 +38,10 @@ const model = createServer(async (request, response) => {
 })
 
 let server: Server | undefined, old: Server | undefined, worker: ChildProcess | undefined, device: AndroidDevice | undefined, page: Page
-let work = '', authority = '', unavailable = ''
+let authority: Authority | undefined, unavailable = ''
 const FOR_TESTING = 'only with a package built for testing'
 const fronts: Secure[] = [], problems: string[] = []
 
-/** An authority and a certificate for HOST signed by it, both good for two days. Gives back the name under which Android files the authority. */
-function certificates(folder: string): string {
-  const openssl = (...args: string[]) => execFileSync(process.env.YIXU_OPENSSL || 'openssl', args, { cwd: folder, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, OPENSSL_CONF: join(folder, 'openssl.cnf') } })
-  writeFileSync(join(folder, 'openssl.cnf'), '[req]\ndistinguished_name = name\nprompt = no\n[name]\nCN = unused\n')
-  writeFileSync(join(folder, 'server.ext'), `subjectAltName = IP:${HOST}\nbasicConstraints = CA:FALSE\nkeyUsage = digitalSignature, keyEncipherment\nextendedKeyUsage = serverAuth\n`)
-  openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'ca.key', '-out', 'ca.pem', '-days', '2', '-subj', '/CN=Yixu test authority', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign')
-  openssl('req', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'server.key', '-out', 'server.csr', '-subj', `/CN=${HOST}`)
-  openssl('x509', '-req', '-in', 'server.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-out', 'server.pem', '-days', '2', '-extfile', 'server.ext')
-  return openssl('x509', '-in', 'ca.pem', '-noout', '-subject_hash_old').trim()
-}
 /** What stands in front of a server on the internet: it speaks HTTPS and hands every request on unchanged. */
 function front(port: number, to: number, key: Buffer, cert: Buffer): Promise<Secure> {
   const secure = createSecure({ key, cert }, (request, response) => {
@@ -81,19 +64,16 @@ async function connectTo(base: string, token: string): Promise<string> {
 
 describe.skipIf(!SERIAL)('安卓应用：连上试穿服务', () => {
   beforeAll(async () => {
-    if (!(await root(true))) { unavailable = 'adb cannot be root on this device, so the test authority cannot be put on it. Use an emulator with a "default" system image.'; return }
-    work = mkdtempSync(join(tmpdir(), 'yixu-android-tls-'))
-    try { authority = certificates(work) } catch (error) { unavailable = `openssl did not make the test certificates (${String(error).split('\n')[0]}). Set YIXU_OPENSSL to an openssl program.`; return }
-    const key = readFileSync(join(work, 'server.key')), cert = readFileSync(join(work, 'server.pem'))
+    authority = await Authority.trusted()
+    unavailable = authority.unavailable
+    if (unavailable) return
+    const { key, cert } = authority
     await listening(model, MODEL_PORT)
     server = await startServer(PORT, { YIXU_LOCAL_MODEL_URL: `http://127.0.0.1:${MODEL_PORT}` })
     worker = spawn(PYTHON, ['-m', 'app.worker'], { cwd: join(ROOT, 'services/api'), stdio: 'ignore', windowsHide: true, env: { ...process.env, YIXU_DATA_DIR: server.dataDir, YIXU_ACCESS_TOKEN: server.token, YIXU_LOCAL_MODEL_URL: `http://127.0.0.1:${MODEL_PORT}`, PYTHONPATH: join(ROOT, 'services/api') } })
     // A server as it was before there was an Android app: it answers the pages it serves itself and the development server, nobody else.
     old = await startServer(OLD_PORT, { YIXU_ALLOWED_ORIGINS: 'http://localhost:5173,http://127.0.0.1:5173' })
     fronts.push(await front(PORT + 400, PORT, key, cert), await front(OLD_PORT + 400, OLD_PORT, key, cert))
-    adb('shell', `mkdir -p ${AUTHORITIES}`)
-    adb('push', join(work, 'ca.pem'), `${AUTHORITIES}/${authority}.0`)
-    adb('shell', `chown system:system ${AUTHORITIES} ${AUTHORITIES}/${authority}.0 && chmod 755 ${AUTHORITIES} && chmod 644 ${AUTHORITIES}/${authority}.0 && restorecon -R ${AUTHORITIES}`)
     freshApp()
     ;({ device, page } = await attach(problems, [BASE, OLD_BASE, NOBODY]))
     page.setDefaultTimeout(20_000)
@@ -101,13 +81,11 @@ describe.skipIf(!SERIAL)('安卓应用：连上试穿服务', () => {
   }, 180_000)
   afterAll(async () => {
     await device?.close()
-    if (authority) { try { adb('shell', `rm -f ${AUTHORITIES}/${authority}.0`) } catch { /* the device is gone */ } }
-    await root(false).catch(() => false)
+    await authority?.forget()
     worker?.kill()
     for (const one of fronts) { one.closeAllConnections(); one.close() }
     model.closeAllConnections(); model.close()
     server?.stop(); old?.stop()
-    if (work && dirname(resolve(work)).toLowerCase() === resolve(tmpdir()).toLowerCase() && basename(work).startsWith('yixu-android-tls-')) rmSync(work, { recursive: true, force: true })
   }, 60_000)
 
   it('一个还不认识安卓应用的服务：说的是服务要更新，不是连不上', async (test) => {

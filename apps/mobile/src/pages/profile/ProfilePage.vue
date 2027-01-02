@@ -10,6 +10,7 @@ import { chooseImages, isApp, storageEstimate } from '../../platform/media'
 import { pwa, promptInstall, requestPersistence } from '../../platform/pwa'
 import { downloadText } from '../../platform/files'
 import { OLD_SERVER, inShell, refusedByServer } from '../../platform/shell'
+import { appUpdate } from '../../platform/appUpdate'
 import { holdBack } from '../../platform/back'
 import { garmentsToCsv } from '../../domain/csv'
 import { conditions } from '../../domain/conditions'
@@ -18,6 +19,7 @@ import { formatBytes, type MediaAudit } from '../../domain/mediaAudit'
 import { account, loadConfig, resetAccount, restoreSession } from '../../platform/account'
 import AccountPanel from '../../components/AccountPanel.vue'
 import AppIcon from '../../components/AppIcon.vue'
+import AppUpdate from '../../components/AppUpdate.vue'
 import AssetImage from '../../components/AssetImage.vue'
 import PageBar from '../../components/PageBar.vue'
 import type { IconName } from '../../components/icons'
@@ -32,7 +34,7 @@ const service = computed(() => wardrobe.ui.data.settings.serverUrl ? (hasToken()
 const groups = computed<Page[][]>(() => [
   [{ id: 'service', name: '试穿服务', icon: 'server', value: service.value }, ...(account.config?.accounts ? [{ id: 'account', name: '账号与云存储', icon: 'cloud' as const, value: account.session?.username ?? '未登录' }] : []), { id: 'people', name: '本人照片', icon: 'camera', value: wardrobe.ui.data.people.length ? `${wardrobe.ui.data.people.length} 份` : '' }],
   [{ id: 'backup', name: '备份与导出', icon: 'download' }, { id: 'storage', name: '存储空间', icon: 'storage', value: usage.value && !wardrobe.ui.demo ? formatBytes(usage.value.usage) : '' }, ...(isApp() || inShell() ? [] : [{ id: 'install', name: '添加到主屏幕', icon: 'phone' as const, value: pwa.standalone || pwa.installed ? '已添加' : '' }])],
-  [{ id: 'about', name: '关于衣序', icon: 'info' }],
+  [{ id: 'about', name: '关于衣序', icon: 'info', value: appUpdate.next ? '有新版本' : appUpdate.version }],
 ])
 const pages = computed(() => [{ id: 'me', name: '个人资料', icon: 'user' as IconName }, ...groups.value.flat()])
 const shown = computed(() => pages.value.find((item) => item.id === props.page) ?? pages.value[0]!)
@@ -180,7 +182,7 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
 
       <view v-else-if="shown.id === 'service'" class="form">
         <text class="panel-copy">试穿在你自己的电脑上生成。在电脑上启动服务，再把地址和口令填到这里。</text>
-        <view class="field"><text class="field-label">服务地址</text><input v-model="server" class="field-input" maxlength="512" placeholder="https://" aria-label="试穿服务地址" /><text class="panel-note">手机上不能填 localhost，要填电脑在局域网里的 HTTPS 地址。</text></view>
+        <view class="field"><text class="field-label">服务地址</text><input v-model="server" class="field-input" maxlength="512" placeholder="https://" aria-label="试穿服务地址" /><text class="panel-note">手机上要填电脑的 HTTPS 地址，不能填 localhost。</text></view>
         <view class="field"><text class="field-label">访问口令</text><input v-model="token" class="field-input" password maxlength="256" :placeholder="hasToken() ? '已填写，不改就留空' : '启动服务时生成的那一串'" aria-label="服务访问口令" /><text class="panel-note">关闭页面后要重新填。云厂商的 API Key 不要填在这里。</text></view>
         <button class="primary" :disabled="busy" @click="connect">{{ busy ? '连接中' : '保存并连接' }}</button>
         <view v-if="connection" class="notice connection" :class="{ error: !connected }" role="status">{{ connection }}</view>
@@ -226,7 +228,8 @@ async function install() { const outcome = await promptInstall(); if (outcome ==
       </view>
 
       <view v-else class="form">
-        <text class="section-title">隐私</text><text class="panel-copy">不登录也能用。衣服、照片和计划存在这台设备上，只有生成试穿时，选中的图片才会发送到你自己的试穿服务。试穿失败不会改用云端服务，也不会自动付费。</text>
+        <AppUpdate v-if="appUpdate.version" />
+        <text class="section-title">隐私</text><text class="panel-copy">不登录也能用。衣服、照片和计划存在这台设备上，只有生成试穿时，选中的图片才会发送到你自己的试穿服务。试穿失败不会改用云端服务，也不会自动付费。{{ appUpdate.version ? '每天向 GitHub 查一次有没有新版本，不带你的任何信息。' : '' }}</text>
         <text class="section-title">AI 试穿</text><text class="panel-copy">图片由模型生成，只能看搭配效果，不代表尺码、垂感和花纹。</text>
         <text class="section-title">内置款式和示例模特</text><text class="panel-copy">图片由 AI 生成，不是商品照片，也不是真人。去商店会打开京东、天猫、淘宝或亚马逊自己的页面，衣序不收佣金，也不知道你买了什么。</text>
       </view>

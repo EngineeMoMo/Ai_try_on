@@ -102,6 +102,8 @@ describe('官网可以单独发布', () => {
     expect(links.length).toBeGreaterThan(10)
     for (const link of links) {
       if (link.startsWith('#')) expect(places.has(link.slice(1)), link).toBe(true)
+      // Out of the repository only to its own page on GitHub, where the Android package is.
+      else if (/^https?:/.test(link)) expect(link).toMatch(/^https:\/\/github\.com\/EngineeMoMo\/Ai_try_on\//)
       else expect(existsSync(resolve(folder, link.split('#')[0]!)), link).toBe(true)
     }
   })

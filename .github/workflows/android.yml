@@ -1,0 +1,104 @@
+name: Android
+
+# On every push to master: builds the Android package from the source. Nothing is published then. It shows that the package can be
+# built, and notes one line that stands for everything in it (tools/android/publish-apk.py prints the same line).
+#
+# A package for phones is built and signed on its owner's computer, where the key is, and is uploaded with a tag on the commit it was
+# built from (tools/android/publish-apk.py --push). The package built here is then held against it, and only when both hold the same
+# files is the uploaded one put on the page for releases. The key never comes here: this one is signed with a key made on the spot.
+
+on:
+  push:
+    branches: [master]
+    tags: ['android-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      package: ${{ steps.package.outputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
+      - name: Build the package, and hold the uploaded one against it
+        id: package
+        env:
+          BUILD_TOOLS: '36.0.0'
+        run: |
+          set -eu
+          # Reading a job's log needs a signed-in account. When a command fails, its last lines are also put on the run's page.
+          attempt() {
+            if "$@" > "$RUNNER_TEMP/said.log" 2>&1 < /dev/null; then
+              cat "$RUNNER_TEMP/said.log"
+            else
+              status=$?
+              cat "$RUNNER_TEMP/said.log"
+              echo "::error title=Failed at: $1 $2::$(tail -n 12 "$RUNNER_TEMP/said.log" | sed -e 's/%/%25/g' | tr '\r\n' '  ' | cut -c1-1500)"
+              exit "$status"
+            fi
+          }
+          # GitHub's machines come with Google's build tools, under terms that GitHub has agreed to. Only a missing version is added.
+          for part in "build-tools;$BUILD_TOOLS" 'platforms;android-34'; do
+            [ -d "$ANDROID_HOME/${part/;//}" ] || attempt "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$part"
+          done
+          export JAVA_HOME="$JAVA_HOME_17_X64" PYTHONUTF8=1
+          attempt python tools/android/build-apk.py --sdk "$ANDROID_HOME" --build-tools "$BUILD_TOOLS" --out "$RUNNER_TEMP/own.apk"
+          attempt python tools/android/publish-apk.py --files "$RUNNER_TEMP/own.apk"
+          echo "::notice title=Files in the Android package::$(cat "$RUNNER_TEMP/said.log")"
+
+          [ "$GITHUB_REF_TYPE" = tag ] || exit 0
+          attempt git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+          mkdir "$RUNNER_TEMP/uploaded"
+          git archive origin/android-package | tar -x -C "$RUNNER_TEMP/uploaded"
+          attempt test -f "$RUNNER_TEMP/uploaded/yixu-${GITHUB_REF_NAME#android-v}.apk"
+          attempt python tools/android/publish-apk.py --compare "$RUNNER_TEMP/uploaded" "$RUNNER_TEMP/own.apk" "$GITHUB_SHA"
+          echo "package=$(git rev-parse origin/android-package)" >> "$GITHUB_OUTPUT"
+
+  # The right to write is only here, where nothing from elsewhere runs: no npm, no build.
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.build.outputs.package }}
+          persist-credentials: false
+      - name: Put the package on the page for releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#android-v}"
+          # The page has a title of its own, so the first heading is left out.
+          tail -n +3 README.md > "$RUNNER_TEMP/notes.md"
+          if ! gh release create "$GITHUB_REF_NAME" "yixu-$version.apk" --verify-tag --latest --title "衣序 $version（安卓）" --notes-file "$RUNNER_TEMP/notes.md" > "$RUNNER_TEMP/said.log" 2>&1; then
+            cat "$RUNNER_TEMP/said.log"
+            echo "::error title=The release was not made::$(tail -n 12 "$RUNNER_TEMP/said.log" | sed -e 's/%/%25/g' | tr '\r\n' '  ' | cut -c1-900)"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/said.log"

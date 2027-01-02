@@ -42,7 +42,8 @@ import java.util.regex.Pattern;
  * The whole app: one window with a web view that shows the web app out of this package. Everything a person sees and does is the
  * web app (apps/mobile). This class does what a browser would do around a page and a bare web view does not:
  * the picker and the camera behind a file input, the back key, links that lead out of the app, light and dark with the phone,
- * a video over the whole screen, and a page whose process the system took away. Saving, sharing and copying is in Bridge.
+ * a video over the whole screen, and a page whose process the system took away. Saving, sharing and copying is in Bridge, a newer
+ * version of the app in Update.
  */
 public final class MainActivity extends Activity {
     /**
@@ -330,5 +331,14 @@ public final class MainActivity extends Activity {
         send.setClipData(ClipData.newUri(getContentResolver(), heading, file));
         if (!heading.isEmpty()) send.putExtra(Intent.EXTRA_TITLE, heading);
         try { startActivity(Intent.createChooser(send, null)); } catch (RuntimeException failed) { Toast.makeText(this, R.string.no_share, Toast.LENGTH_SHORT).show(); }
+    }
+
+    /**
+     * Opens the phone's own installer with a newer version of this app. It asks the person, and the first time it leads to the setting that
+     * lets this app ask for that. It is a task of its own: this app ends when it is replaced, and the installer has to stay to say so. Called by Update.
+     */
+    void install(Uri file) {
+        Intent open = new Intent(Intent.ACTION_VIEW).setDataAndType(file, Files.type(".apk")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(open); } catch (RuntimeException none) { Toast.makeText(this, R.string.no_installer, Toast.LENGTH_SHORT).show(); }
     }
 }

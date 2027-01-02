@@ -1,5 +1,20 @@
 import { type Page } from 'playwright-core'
 
+const rule = (grown: number) => `html, body, body * { -webkit-text-size-adjust: ${grown * 100}% !important; text-size-adjust: ${grown * 100}% !important }`
+/**
+ * Letters so many times as large as written, on every page that is opened from now on, as a web view shows them where the phone is set to larger ones.
+ * They are that large before the app starts: one that finds them larger afterwards only heeds it with the next picture on the screen. A browser does
+ * this with text-size-adjust, which it only heeds on a phone.
+ */
+export async function enlarge(page: Page, grown: number): Promise<void> {
+  await page.addInitScript((size) => {
+    const add = () => { if (document.head) { const style = document.createElement('style'); style.id = 'letters'; style.textContent = size; document.head.append(style) } return !!document.head }
+    if (!add()) new MutationObserver((_, watch) => { if (add()) watch.disconnect() }).observe(document, { childList: true, subtree: true })
+  }, rule(grown))
+}
+/** The letters are set to another size while the app is open. */
+export const resize = (page: Page, grown: number): Promise<void> => page.evaluate((size) => { document.getElementById('letters')!.textContent = size }, rule(grown))
+
 /**
  * What does not fit on the screen as it is now, one line for every fault, and nothing when all is well: words that are cut off, that stand over each other,
  * outside their button or beyond the edge of the screen, short words broken in two, and a page that is wider than the screen.

@@ -77,7 +77,7 @@ API和worker必须使用同一个数据目录。默认 `services/api/.data`；�
 npm run build:app
 ```
 
-上面只编译App资源，编出来的不是安装包。能装到手机上的安卓安装包是另一条路，用 `python tools/android/build-apk.py` 打，见 [安卓构建](android-build.md)。
+上面只编译App资源，编出来的不是安装包。能装到手机上的安卓安装包是另一条路：做好的在 [GitHub 的发布页](https://github.com/EngineeMoMo/Ai_try_on/releases/latest)，自己打用 `python tools/android/build-apk.py`，见 [安卓构建](android-build.md)。
 
 ## 6. 测试
 

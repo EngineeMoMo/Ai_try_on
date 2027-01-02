@@ -54,16 +54,19 @@
 
 ## 安卓安装包（网页外壳）
 
-`apps/android-shell` 把构建好的网页版装进一个安卓应用，`tools/android/build-apk.py` 打包。应用只有一个窗口，里面是手机的系统网页组件，页面从安装包里读。四个 Java 文件：
+`apps/android-shell` 把构建好的网页版装进一个安卓应用，`tools/android/build-apk.py` 打包。应用只有一个窗口，里面是手机的系统网页组件，页面从安装包里读。五个 Java 文件：
 
 - `MainActivity`：窗口和网页组件的设置；选照片和拍照交给系统的应用；返回键、深色、全屏、通向外面的链接；页面的进程被系统收走以后重新打开。
 - `Assets`：把安装包里的文件当成 `https://appassets.androidplatform.net` 下的网页交给页面，并带上安全规则（CSP）。别的来源的页面不在这个窗口里显示。
-- `Bridge`：页面里的 `YixuShell` 对象。页面把要保存或分享的文件一段一段交过来，由它存进相册或下载，或者打开分享面板；复制文字也走这里。只有六个方法：`begin`、`write`、`save`、`share`、`drop`、`copy`。
-- `Files`：只在交给相机和分享的那一次，把应用缓存里的一个文件借给别的应用读写。
+- `Bridge`：页面里的 `YixuShell` 对象。页面把要保存或分享的文件一段一段交过来，由它存进相册或下载，或者打开分享面板；复制文字也走这里。文件和文字有六个方法：`begin`、`write`、`save`、`share`、`drop`、`copy`；更新有五个：`appVersion`、`lookForUpdate`、`loadUpdate`、`installUpdate`、`updateState`。
+- `Update`：应用的新版本。到 GitHub 的 `android-package` 分支上看 `latest.json`，把安装包下载到缓存里（先从 `api.github.com` 分段下，那边的次数用完或者连不上时，从 `codeload.github.com` 的压缩包里取），核对大小、SHA-256、包名、版本和签名，再交给手机的安装窗口。页面只能叫它开始一步、问它到哪了，从哪里下载、装什么页面说了不算。
+- `Files`：只在交给相机、分享和安装窗口的那一次，把应用缓存里的一个文件借给别的应用读写。
 
-网页这一头，`platform/shell.ts` 判断是不是在这层壳里（有没有 `YixuShell`），并包住上面那几个方法。在壳里的差别都从这一个文件走：`platform/files.ts` 的保存、`platform/lookPicture.ts` 的分享、`platform/clipboard.ts` 的复制；`platform/pwa.ts` 在壳里什么都不做（不用离线缓存，不用添加到主屏幕）；“我的”里不预填服务地址。其余代码不知道自己在哪里运行。
+网页这一头，`platform/shell.ts` 判断是不是在这层壳里（有没有 `YixuShell`），并包住上面那几个方法。在壳里的差别都从这一个文件走：`platform/files.ts` 的保存、`platform/lookPicture.ts` 的分享、`platform/clipboard.ts` 的复制；`platform/pwa.ts` 在壳里什么都不做（不用离线缓存，不用添加到主屏幕）；“我的”里不预填服务地址；`platform/appUpdate.ts` 管新版本的每一步（一天查一次、提示、下载、安装），`components/AppUpdate.vue` 是“关于衣序”里的那一块。其余代码不知道自己在哪里运行。
 
-页面和服务不是同一个来源，所以服务的 `DEFAULT_ORIGINS`（`services/api/app/config.py`）里有这层壳的来源。页面的安全规则和服务发给浏览器的一样，只是可以连任何 HTTPS 地址；`services/api/tests/test_android_shell.py` 核对这两份规则、应用的权限清单和两头的方法名。装在模拟器里的测试是 `apps/mobile/e2e/android-shell.e2e.ts` 和 `android-server.e2e.ts`，不在日常的测试里，做法见 [安卓构建](android-build.md#在电脑上试装)。
+安装包由 `tools/android/publish-apk.py` 放到 GitHub 上：在这台电脑上打包、签名，推到 `android-package` 分支，并给源代码的提交打上 `android-v版本` 的标签；`.github/workflows/android.yml` 从这个提交再构建一遍，逐个文件核对以后放到发布页。做法见 [安卓构建](android-build.md#放到-github-上手机在应用里更新)。
+
+页面和服务不是同一个来源，所以服务的 `DEFAULT_ORIGINS`（`services/api/app/config.py`）里有这层壳的来源。页面的安全规则和服务发给浏览器的一样，只是可以连任何 HTTPS 地址；`services/api/tests/test_android_shell.py` 核对这两份规则、应用的权限清单和两头的方法名。发布那一头由 `test_android_publish.py` 核对。装在模拟器里的测试是 `apps/mobile/e2e/android-shell.e2e.ts`、`android-server.e2e.ts` 和 `android-update.e2e.ts`，不在日常的测试里，做法见 [安卓构建](android-build.md#在电脑上试装)。
 
 ## 后端
 `services/api/app` 使用FastAPI/Pydantic2和Python标准库sqlite3，WAL、外键与事务。家庭规模采用显式SQLite schema version，而非引入额外ORM/迁移框架；当前schema v10，拒绝修改较新数据库。

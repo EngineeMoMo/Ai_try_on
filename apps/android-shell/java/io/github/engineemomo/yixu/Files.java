@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * Single files that pass between this app and another one, each for one use:
  * <ul>
  * <li>shots/NAME.jpg: an empty file that the phone's camera app writes the photo into, and that the page then reads;</li>
- * <li>out/NAME/TITLE: a file that the page made and that is being shared; the app that receives it reads it under its title.</li>
+ * <li>out/NAME/TITLE: a file that the page made and that is being shared, or a newer version of this app on its way to the phone's installer; the app that receives it reads it under its title.</li>
  * </ul>
  * They lie in the app's cache. Another app reaches one only through the address it was handed, for as long as Android lets it use
  * that address; nothing can list them or ask for one on its own. What is older than a day is deleted at the next start.

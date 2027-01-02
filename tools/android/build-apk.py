@@ -92,11 +92,11 @@ def tool(folder: Path, name: str) -> Path:
 class Sdk:
     """The parts of the Android SDK that a build needs."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, version: str = '') -> None:
         hint = '先运行 tools/android/get-sdk.py，或者用 --sdk 指到已经装好的 Android SDK。'
-        versions = sorted((path for path in (root / 'build-tools').glob('*') if (path / 'lib' / 'd8.jar').is_file()), key=lambda path: [int(part) if part.isdigit() else 0 for part in re.split(r'[.\-]', path.name)])
+        versions = sorted((path for path in (root / 'build-tools').glob(version or '*') if (path / 'lib' / 'd8.jar').is_file()), key=lambda path: [int(part) if part.isdigit() else 0 for part in re.split(r'[.\-]', path.name)])
         if not versions:
-            raise Failed(f'{root} 里没有 build-tools。{hint}')
+            raise Failed(f'{root} 里没有 build-tools{" " + version if version else ""}。{hint}')
         self.tools = versions[-1]
         self.platform = root / 'platforms' / f'android-{TARGET_SDK}' / 'android.jar'
         if not self.platform.is_file():
@@ -186,6 +186,18 @@ def stored_whole(package: Path, name: str) -> bool:
         return archive.getinfo(name).compress_type == zipfile.ZIP_STORED
 
 
+def examine(sdk: Sdk, jdk: Jdk, package: Path) -> dict[str, str | int | bool]:
+    """What a finished package says about itself, and who signed it. A package whose signature does not fit what is in it ends here."""
+    signed = run([jdk.java, '-Duser.language=en', '-jar', sdk.apksigner, 'verify', '--verbose', '--print-certs', '--min-sdk-version', str(MIN_SDK), package], '核对签名')
+    badge = run([sdk.aapt2, 'dump', 'badging', package], '读出包的信息')
+    named = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badge, re.MULTILINE)
+    certificates = re.findall(r'certificate SHA-256 digest: ([0-9a-f]{64})', signed)
+    lowest = re.search(r"^(?:minS|s)dkVersion:'(\d+)'", badge, re.MULTILINE)
+    if not named or not lowest or len(certificates) != 1:
+        raise Failed(f'读不出这个包是谁的、哪个版本：{package}')
+    return {'package': named.group(1), 'code': int(named.group(2)), 'version': named.group(3), 'android': int(lowest.group(1)), 'certificate': certificates[0], 'debuggable': 'application-debuggable' in badge}
+
+
 def build(args: argparse.Namespace) -> Path:
     identifier = app_id(args.app_id)
     name, code = web_version()
@@ -200,7 +212,7 @@ def build(args: argparse.Namespace) -> Path:
     keys = ROOT / '.data' / 'android'
     if args.debuggable and args.keystore and args.keystore.resolve() == key_files(keys)[0].resolve():
         raise Failed('测试用的包不用正式的钥匙签名。去掉 --keystore，它会用自己的测试钥匙。')
-    sdk, jdk = Sdk(args.sdk.resolve()), Jdk()
+    sdk, jdk = Sdk(args.sdk.resolve(), args.build_tools or ''), Jdk()
     kind = 'debug' if args.debuggable else 'release'
     work = clean(ROOT / '.cache' / 'android' / 'build' / kind)
     out = (args.out or ROOT / 'artifacts' / 'android' / f'yixu-{name}{"-debug" if args.debuggable else ""}.apk').resolve()
@@ -216,19 +228,21 @@ def build(args: argparse.Namespace) -> Path:
     run(link + (['--debug-mode'] if args.debuggable else []) + [work / 'res.zip'], '打包资源')
 
     say('2/6 代码')
-    sources = sorted((SHELL / 'java').rglob('*.java')) + sorted((work / 'gen').rglob('*.java'))
+    # In the same order on every system: Windows by itself sorts names without regard to capitals.
+    sources = sorted((SHELL / 'java').rglob('*.java'), key=Path.as_posix) + sorted((work / 'gen').rglob('*.java'), key=Path.as_posix)
     (work / 'classes').mkdir()
     # Java 8 is the language that both every JDK from 11 on and Android's tools take without further preparation.
     run([jdk.javac, '-J-Duser.language=en', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-bootclasspath', f'{sdk.platform}{os.pathsep}{sdk.lambdas}', '-Xlint:-options', '-nowarn', '-d', work / 'classes', *sources], '编译 Java')
     (work / 'dex').mkdir()
     run([jdk.java, '-Duser.language=en', '-cp', sdk.d8, 'com.android.tools.r8.D8', '--debug' if args.debuggable else '--release', '--min-api', str(MIN_SDK), '--lib', sdk.platform,
-         '--output', work / 'dex', *sorted((work / 'classes').rglob('*.class'))], '转成 Android 的代码格式')
+         '--output', work / 'dex', *sorted((work / 'classes').rglob('*.class'), key=Path.as_posix)], '转成 Android 的代码格式')
 
     say('3/6 装进一个包')
     shutil.copyfile(work / 'base.apk', work / 'unsigned.apk')
     with zipfile.ZipFile(work / 'unsigned.apk', 'a') as package:
         code_file = zipfile.ZipInfo('classes.dex', date_time=(1980, 1, 1, 0, 0, 0))
-        code_file.compress_type, code_file.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+        # Python would otherwise write down which system this is, and a package built on another one would differ by that.
+        code_file.compress_type, code_file.external_attr, code_file.create_system = zipfile.ZIP_DEFLATED, 0o644 << 16, 3
         package.writestr(code_file, (work / 'dex' / 'classes.dex').read_bytes())
     # Android (from version 11) installs no package whose table of resources is squeezed.
     if not stored_whole(work / 'unsigned.apk', 'resources.arsc'):
@@ -245,23 +259,19 @@ def build(args: argparse.Namespace) -> Path:
     else:
         (store, password), alias = signing_key(jdk, keys, args.debuggable), KEY_ALIAS
     out.parent.mkdir(parents=True, exist_ok=True)
-    signer = [jdk.java, '-Duser.language=en', '-jar', sdk.apksigner]
-    run(signer + ['sign', '--ks', store, '--ks-key-alias', alias, '--ks-pass', f'file:{password}', '--min-sdk-version', str(MIN_SDK), '--out', out, work / 'aligned.apk'], '签名')
+    run([jdk.java, '-Duser.language=en', '-jar', sdk.apksigner, 'sign', '--ks', store, '--ks-key-alias', alias, '--ks-pass', f'file:{password}', '--min-sdk-version', str(MIN_SDK), '--out', out, work / 'aligned.apk'], '签名')
     Path(f'{out}.idsig').unlink(missing_ok=True)
 
     say('6/6 核对')
     run([sdk.zipalign, '-c', '-p', '4', out], '核对对齐')
-    signed = run(signer + ['verify', '--verbose', '--print-certs', '--min-sdk-version', str(MIN_SDK), out], '核对签名')
-    certificate = re.search(r'certificate SHA-256 digest: ([0-9a-f]+)', signed)
-    badge = run([sdk.aapt2, 'dump', 'badging', out], '读出包的信息')
-    if f"package: name='{identifier}' versionCode='{code}' versionName='{name}'" not in badge:
-        raise Failed(f'包里写的名字或版本和要的不一样：\n{badge.splitlines()[0]}')
-    if ('application-debuggable' in badge) != bool(args.debuggable):
-        raise Failed('包是不是可调试的，和要的不一样。')
+    found = examine(sdk, jdk, out)
+    wanted = {'package': identifier, 'code': code, 'version': name, 'android': MIN_SDK, 'debuggable': bool(args.debuggable)}
+    if {key: found[key] for key in wanted} != wanted:
+        raise Failed(f'包里写的和要的不一样：{found}')
     say('')
     say(f'好了：{out}')
     say(f'  大小 {out.stat().st_size / 1024 / 1024:.1f} MB，SHA-256 {hashlib.sha256(out.read_bytes()).hexdigest()}')
-    say(f'  能装在 Android {MIN_ANDROID} 及以上的手机上。签名证书的 SHA-256：{certificate.group(1) if certificate else "读不出来"}')
+    say(f'  能装在 Android {MIN_ANDROID} 及以上的手机上。签名证书的 SHA-256：{found["certificate"]}')
     if args.debuggable:
         say('  这是测试用的包：能从电脑上看到页面里的内容。不要拿它日常使用。它用另一把钥匙签名，装不到正式的包上面。')
     return out
@@ -274,6 +284,7 @@ def main() -> None:
         pass
     parser = argparse.ArgumentParser(description='把网页应用装进 Android 安装包（APK）。先运行 npm run build。')
     parser.add_argument('--sdk', type=Path, default=ROOT / '.cache' / 'android' / 'sdk', help='Android SDK 的位置（默认是 get-sdk.py 放的地方）')
+    parser.add_argument('--build-tools', help='用 SDK 里哪个版本的 build-tools（默认用最新的）')
     parser.add_argument('--web', type=Path, default=ROOT / 'apps' / 'mobile' / 'dist' / 'build' / 'h5', help='构建好的网页应用')
     parser.add_argument('--out', type=Path, help='安装包写到哪里（默认在 artifacts/android/）')
     parser.add_argument('--app-id', default=DEFAULT_APP_ID, help=f'包名，Android 靠它认应用（默认 {DEFAULT_APP_ID}）。换了包名就是另一个应用')

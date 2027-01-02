@@ -49,7 +49,7 @@
         <a class="btn primary" href="#start">开始使用</a>
         <a class="btn" href="manual/">使用手册</a>
       </div>
-      <p class="fine">家庭自用的开发版，在电脑和手机的浏览器里使用，还没有安卓安装包。</p>
+      <p class="fine">家庭自用的开发版，在电脑和手机的浏览器里使用，也有安卓安装包。</p>
     </div>
     <div class="hero-shots">
       <picture><source srcset="assets/shots/wardrobe-dark.webp" media="(prefers-color-scheme: dark)"><img class="wide" src="assets/shots/wardrobe.webp" width="1320" height="860" alt="电脑上的衣橱页面：左边是导航，右边按类别排列衣服的照片"></picture>
@@ -159,7 +159,7 @@
         <h3>还没做好</h3>
         <ul>
           <li>AI 试穿的效果验证<small>一张约 20 多秒。衣服试过内置款式和十几张真实的手机照片，人像只用过示例照片和示例模特，还没有用真实的本人照片验证。</small></li>
-          <li>安卓安装包<small>只生成了应用资源，还缺打包工具、应用 ID、签名和真机验证。</small></li>
+          <li>安卓安装包的真机验证<small>能安装、能在应用里更新，都是在电脑上的模拟器里试的。</small></li>
           <li>在应用里直接看到商店的商品<small>需要各家商店联盟的账号和审核，见<a href="docs/shopping.html">购物说明</a>。</small></li>
           <li>原视频换装、照片变成动态<small>还没有接入模型。</small></li>
           <li>自动识别类别和颜色<small>现在要自己选。</small></li>
@@ -186,8 +186,8 @@ npm run dev</code></pre>
         <div><p>在电脑上启动服务，通过 Tailscale 或 Caddy 提供 HTTPS 地址，手机打开后添加到主屏幕。还没有在真机上验证过，步骤见<a href="manual/#phone">使用手册</a>。</p></div>
       </li>
       <li>
-        <div><h3>安卓安装包</h3><span class="fine">还没有发布</span></div>
-        <div><p>请不要从别的地方下载自称“衣序”的安装包。</p></div>
+        <div><h3>安卓安装包</h3><span class="fine">Android 10 或更新</span></div>
+        <div><p>在 <a href="https://github.com/EngineeMoMo/Ai_try_on/releases/latest">GitHub 的发布页</a>下载。装好以后有新版本时，应用里会提示，点一下就更新。还没有在真机上验证过。请不要从别的地方下载自称“衣序”的安装包。</p></div>
       </li>
     </ul>
   </section>
@@ -195,7 +195,7 @@ npm run dev</code></pre>
 
 <footer>
   <div class="wrap">
-    <p>衣序开发版 0.1.0。图中的衣服和模特由 AI 生成，不是商品照片，也不是真人；穿着记录是虚构的。</p>
+    <p>衣序开发版 0.2.0。图中的衣服和模特由 AI 生成，不是商品照片，也不是真人；穿着记录是虚构的。</p>
     <ul class="links"><li><a href="manual/">使用手册</a></li><li><a href="docs/privacy.html">隐私说明</a></li><li><a href="docs/verification.html">验收记录</a></li></ul>
   </div>
 </footer>

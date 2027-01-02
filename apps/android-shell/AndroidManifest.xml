@@ -3,7 +3,9 @@
   The Android app is the web app (apps/mobile, built for the browser) inside one window. tools/android/build-apk.py puts the package
   name in the place of ${applicationId} and gives the version numbers and the lowest and the target Android version to the packer.
 
-  What the app may do is all here: reach the network (the try-on server the person fills in) and see whether there is a network.
+  What the app may do is all here: reach the network (the try-on server the person fills in, and GitHub for a newer version of the app),
+  see whether there is a network, and ask the phone to install that newer version. Android asks the person each time, and lets the app
+  ask at all only after they have allowed it once in the settings; Update.java hands over nothing but this app itself, signed as it is.
   No camera permission: taking a photo is done by the phone's camera app, which hands the picture back. No storage permission:
   a file the page saves is handed to the phone's own store of photos and downloads.
 -->
@@ -11,6 +13,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!--
       The wardrobe stays on the phone: it is in no backup of the system and is not carried to a new phone by the system. The way to

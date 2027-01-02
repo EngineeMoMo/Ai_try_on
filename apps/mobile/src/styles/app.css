@@ -39,6 +39,7 @@ body .uni-input-placeholder { max-width: 100%; text-overflow: ellipsis; }
 /* Both at once are rare; a line keeps them apart then. */
 .demo-banner + .update-banner { box-shadow: 0 -1px 0 var(--wash); }
 .demo-banner button, .update-banner button { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 28px; padding: 0 12px; border-radius: 6px; background: var(--wash); font-weight: 600; white-space: nowrap; }
+.update-banner .choices { display: flex; gap: 8px; } .update-banner .plain { background: none; font-weight: 400; }
 
 /* ---- the bar at the top of every page ---- */
 .page-bar { position: sticky; top: var(--pinned); z-index: 20; display: flex; align-items: center; gap: 8px; min-height: var(--bar); background: var(--white); }

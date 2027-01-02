@@ -70,9 +70,10 @@ def test_the_server_answers_the_apps_page_by_default(world, monkeypatch, tmp_pat
     assert Settings.from_env().origins == ('https://wardrobe.example',)
 
 
-def test_the_app_may_reach_the_network_and_nothing_else():
+def test_the_app_may_reach_the_network_and_ask_for_its_own_update_and_nothing_else():
     manifest = ET.parse(SHELL / 'AndroidManifest.xml').getroot()
-    assert sorted(node.get(ANDROID + 'name') for node in manifest.iter('uses-permission')) == ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.INTERNET']
+    # The last one lets the app hand a package to the phone's installer, which asks the person each time.
+    assert sorted(node.get(ANDROID + 'name') for node in manifest.iter('uses-permission')) == ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.INTERNET', 'android.permission.REQUEST_INSTALL_PACKAGES']
     assert not [node.tag for node in manifest.iter() if node.tag in ('uses-permission-sdk-23', 'permission', 'service', 'receiver', 'queries')]
     application = manifest.find('application')
     # Nothing of the wardrobe goes into the phone's backups, plain http is refused, and whether a package can be debugged is decided by the build alone.
@@ -120,7 +121,7 @@ def test_page_and_shell_speak_of_the_same_things():
     bridge, page = java('Bridge.java'), (WEB / 'src' / 'platform' / 'shell.ts').read_text(encoding='utf-8')
     offered = re.findall(r'@JavascriptInterface public (?:synchronized )?\w+ (\w+)\(', bridge)
     asked = re.findall(r'^  (\w+)\(.*\): \w+$', page.split('interface Shell {', 1)[1].split('\n}', 1)[0], re.MULTILINE)
-    assert sorted(offered) == sorted(asked) == ['begin', 'copy', 'drop', 'save', 'share', 'write']
+    assert sorted(offered) == sorted(asked) == ['appVersion', 'begin', 'copy', 'drop', 'installUpdate', 'loadUpdate', 'lookForUpdate', 'save', 'share', 'updateState', 'write']
     # The page can put a text on the clipboard and can never read it.
     assert 'setPrimaryClip' in bridge and 'getPrimaryClip' not in bridge
     assert 'addJavascriptInterface(bridge, "YixuShell")' in java('MainActivity.java') and 'YixuShell' in page
@@ -129,6 +130,33 @@ def test_page_and_shell_speak_of_the_same_things():
     # A piece is whole groups of three bytes, so that every piece is base64 that stands on its own.
     piece = re.search(r'const PIECE = ([0-9 *]+)\n', page)
     assert piece and eval(piece.group(1)) % 3 == 0  # noqa: S307 - digits, spaces and * only, by the pattern
+
+
+def test_an_update_comes_from_github_alone_and_is_checked_before_it_is_installed():
+    update, page = java('Update.java'), (WEB / 'src' / 'platform' / 'appUpdate.ts').read_text(encoding='utf-8')
+    # Two hosts of GitHub, over https alone. The stand-in for tests is asked only by a package built for testing.
+    places = [constant(update, 'PROJECT'), constant(update, 'ARCHIVE')]
+    assert [place.split('/')[2] for place in places] == ['api.github.com', 'codeload.github.com'] and re.findall(r'https?://[\w./-]+', re.sub(r'^\s*(/?\*|//).*$', '', update, flags=re.MULTILINE)) == places
+    assert '!"https".equals(address.getProtocol()) || !host.equals(address.getHost())' in update and 'setInstanceFollowRedirects(false)' in update
+    stand_in = update.split('private static String[] places(Context app) {', 1)[1].split('\n    }\n', 1)[0].split('\n')
+    assert [line.strip() for line in stand_in[1:3]] == ['String[] real = { PROJECT, ARCHIVE };', 'if ((app.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) return real;']
+    # What is asked says nothing about the phone: two headers of our own, and the range.
+    assert sorted(re.findall(r'setRequestProperty\("([\w-]+)"', update)) == ['Accept', 'Accept-Encoding', 'Range', 'User-Agent'] and 'setRequestProperty("User-Agent", "Yixu")' in update
+    # Nothing reaches the installer unchecked: "ready" is only said after check(), and check() wants every byte, this app's name, a higher number and the same signature.
+    bring = update.split('private String bring() throws Exception {', 1)[1].split('\n    }\n', 1)[0]
+    assert bring.index('pieces(now);') < bring.index('whole(now);') < bring.index('check(now);') < bring.index('return "ready";') and update.count('"ready"') == 2
+    check = update.split('private void check(Coming now) throws Exception {', 1)[1].split('\n    }\n', 1)[0]
+    for part in ('now.file.length() == now.offer.size', 'sha256(now.file).equals(now.offer.sha256)', 'own.packageName.equals(inside.packageName)', 'inside.getLongVersionCode() == now.offer.code',
+                 'now.offer.code > own.getLongVersionCode()', 'signers(own).equals(signers(inside))', 'now.file.delete();'):
+        assert part in check, part
+    assert 'if (!at.equals("ready")) return false;' in update.split('synchronized boolean install(MainActivity window) {', 1)[1]
+    # The phone's own installer puts it in place. The app never does that by itself.
+    window = java('MainActivity.java')
+    assert 'new Intent(Intent.ACTION_VIEW).setDataAndType(file, Files.type(".apk"))' in window and 'PackageInstaller' not in window + update
+    # Every reason the shell can give has its sentence in the page, and the page has no sentence for a reason that is never given.
+    given = set(re.findall(r'new Trouble\("(\w+)"\)', update)) | set(re.findall(r'reason = "(\w+)"', update)) | set(re.findall(r'\? "(none|busy)"', update)) | set(re.findall(r': "(network)"', update))
+    told = set(re.findall(r"^  (\w+): '", page.split('const TROUBLE', 1)[1].split('\n}', 1)[0], re.MULTILINE))
+    assert given == told == {'network', 'busy', 'none', 'old', 'foreign', 'full', 'wrong'}
 
 
 def test_icon_and_colours_are_the_web_apps():
@@ -162,7 +190,7 @@ def test_the_build_tool_checks_what_it_is_given(tmp_path):
     assert build_apk.DEFAULT_APP_ID == build_apk.JAVA_PACKAGE == 'io.github.engineemomo.yixu'
     assert f'android:name="{build_apk.JAVA_PACKAGE}.MainActivity"' in manifest and f'android:name="{build_apk.JAVA_PACKAGE}.Files"' in manifest
     sources = sorted((SHELL / 'java').rglob('*.java'))
-    assert [path.name for path in sources] == ['Assets.java', 'Bridge.java', 'Files.java', 'MainActivity.java']
+    assert [path.name for path in sources] == ['Assets.java', 'Bridge.java', 'Files.java', 'MainActivity.java', 'Update.java']
     for path in sources:
         assert path.parent == JAVA and path.read_text(encoding='utf-8').startswith(f'package {build_apk.JAVA_PACKAGE};\n')
     # The version is the web app's, so the two cannot drift apart.
