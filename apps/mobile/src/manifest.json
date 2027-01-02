@@ -2,8 +2,8 @@
   "name": "衣序",
   "appid": "",
   "description": "私人衣橱、穿搭规划与AI试穿",
-  "versionName": "0.2.0",
-  "versionCode": "200",
+  "versionName": "0.2.1",
+  "versionCode": "201",
   "transformPx": false,
   "vueVersion": "3",
   "app-plus": {

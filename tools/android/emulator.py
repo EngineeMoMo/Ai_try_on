@@ -1,7 +1,7 @@
 """A test phone on this computer: Google's Android emulator with a system image that get-sdk.py --for-testing fetched.
 
     python tools/android/emulator.py run   [--android 34]     starts the phone and stays until it is closed (Ctrl+C); it shows no window
-    python tools/android/emulator.py ready [--android 34] [--apk artifacts/android/yixu-0.2.0-debug.apk]
+    python tools/android/emulator.py ready [--android 34] [--apk artifacts/android/yixu-0.2.1-debug.apk]
                                                               waits until Android is up, installs the package, prints what the tests need
     python tools/android/emulator.py stop  [--android 34]
 

@@ -126,6 +126,41 @@ describe('安卓应用里的“有新版本”', () => {
     await page.context().close()
   }, 60_000)
 
+  it('以前找到过的，打开就提示，不用等它去查；写着还要下载多少；每天自己查的时候，提示一直在', async () => {
+    const page = await open({ width: 390, height: 844 }, PHONE)
+    await notice(page).waitFor()
+    await play(page, { said: { at: 'found', loaded: 1_000_000 }, calls: [] })
+    await page.reload(); await started(page)
+    await notice(page).getByText('有新版本 0.3.0').waitFor({ timeout: 1000 })
+    await settings(page, '关于衣序')
+    await about(page).getByText('现在是 0.2.0，还要下载 2.5 MB。').waitFor()
+    await button(page, '更新').waitFor()
+    expect(await calls(page)).toEqual([])
+
+    // The other day the app looks by itself. That is not seen, and neither is that GitHub cannot be reached.
+    await page.evaluate(() => localStorage.removeItem('yixu:update-looked'))
+    await play(page, { look: [{ at: 'looking' }] })
+    await page.reload(); await started(page); await notice(page).waitFor({ timeout: 1000 })
+    await page.evaluate(() => { const seen = window as unknown as { gone: number }; seen.gone = 0; const look = () => { if (!document.querySelector('.update-banner')) seen.gone++; requestAnimationFrame(look) }; look() })
+    await page.waitForFunction(() => (window as unknown as { played: Played }).played.calls.includes('look'))
+    await page.waitForTimeout(700); await play(page, { said: { at: 'failed', why: 'network', loaded: 1_000_000 } }); await page.waitForTimeout(700)
+    expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(0)
+    await settings(page, '关于衣序')
+    await about(page).getByText('还要下载 2.5 MB').waitFor()
+    expect(await about(page).locator('.error').count()).toBe(0)
+
+    // All of it is here since another day: one tap leads to the phone's installer, and there is no word of a download.
+    await play(page, { said: { at: 'found', loaded: 3_638_571 }, calls: [], load: [{ at: 'loading', loaded: 3_638_571 }, { at: 'loading', loaded: 3_638_571 }, { at: 'ready', loaded: 3_638_571 }] })
+    await page.evaluate(() => localStorage.setItem('yixu:update-looked', JSON.stringify({ type: 'number', data: Date.now() })))
+    await page.reload(); await started(page); await settings(page, '关于衣序')
+    await about(page).getByText('现在是 0.2.0，已经下载好了。').waitFor()
+    await button(page, '安装').click()
+    for (let n = 0; n < 3; n++) { expect(await about(page).getByText('正在下载').count()).toBe(0); await page.waitForTimeout(100) }
+    await page.waitForFunction(() => (window as unknown as { played: Played }).played.calls.includes('install'))
+    expect(await calls(page)).toEqual(['load', 'install'])
+    await page.context().close()
+  }, 60_000)
+
   it('没有下载完的说明白，能再试，也能去 GitHub 的页面上用浏览器下载', async () => {
     const page = await open({ width: 390, height: 844 }, PHONE)
     await notice(page).waitFor()
@@ -165,6 +200,7 @@ describe('安卓应用里的“有新版本”', () => {
     await notice(page).waitFor(); await look('提示')
     await nav(page, '我的'); await look('我的')
     await settings(page, '关于衣序'); await button(page, '更新').waitFor(); await look('有新版本')
+    await play(page, { said: { at: 'found', loaded: 1_000_000 } }); await page.reload(); await started(page); await settings(page, '关于衣序'); await about(page).getByText('还要下载').waitFor(); await look('下了一部分')
     await play(page, { load: [{ at: 'loading', loaded: 1_000_000 }] })
     await button(page, '更新').click(); await about(page).getByText('27%').waitFor(); await look('正在下载')
     await play(page, { said: { at: 'failed', why: 'network', loaded: 1_000_000 } })

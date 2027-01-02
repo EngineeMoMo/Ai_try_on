@@ -133,11 +133,11 @@ describe.skipIf(!SERIAL)('安卓应用：装在设备上的那一个', () => {
     night(false)
     await until('the light look', async () => !(await dark()))
     const wide = () => page.evaluate(() => innerWidth > innerHeight)
+    const turn = (to: '0' | '1') => adb('shell', 'settings', 'put', 'system', 'user_rotation', to)
     adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
-    adb('shell', 'settings', 'put', 'system', 'user_rotation', '1')
-    // An emulator that is busy can take its time to turn the screen: once in some fifteen runs ten seconds were not enough.
-    await until('the screen on its side', wide, 30_000)
-    adb('shell', 'settings', 'put', 'system', 'user_rotation', '0')
+    // A moment after the look has changed, Android itself writes this setting back. What was asked for in that moment is lost, so it is asked again.
+    await until('the screen on its side', async () => { if (!(await wide())) { turn('1'); await sleep(700) } return wide() }, 30_000)
+    turn('0')
     await until('the screen upright', async () => !(await wide()), 30_000)
     expect(await marked()).toBe(true)
   })

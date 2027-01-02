@@ -59,7 +59,7 @@
 - `MainActivity`：窗口和网页组件的设置；选照片和拍照交给系统的应用；返回键、深色、全屏、通向外面的链接；页面的进程被系统收走以后重新打开。
 - `Assets`：把安装包里的文件当成 `https://appassets.androidplatform.net` 下的网页交给页面，并带上安全规则（CSP）。别的来源的页面不在这个窗口里显示。
 - `Bridge`：页面里的 `YixuShell` 对象。页面把要保存或分享的文件一段一段交过来，由它存进相册或下载，或者打开分享面板；复制文字也走这里。文件和文字有六个方法：`begin`、`write`、`save`、`share`、`drop`、`copy`；更新有五个：`appVersion`、`lookForUpdate`、`loadUpdate`、`installUpdate`、`updateState`。
-- `Update`：应用的新版本。到 GitHub 的 `android-package` 分支上看 `latest.json`，把安装包下载到缓存里（先从 `api.github.com` 分段下，那边的次数用完或者连不上时，从 `codeload.github.com` 的压缩包里取），核对大小、SHA-256、包名、版本和签名，再交给手机的安装窗口。页面只能叫它开始一步、问它到哪了，从哪里下载、装什么页面说了不算。
+- `Update`：应用的新版本。到 GitHub 的 `android-package` 分支上看 `latest.json`，把安装包下载到缓存里（先从 `api.github.com` 分段下，那边的次数用完或者连不上时，从 `codeload.github.com` 的压缩包里取），核对大小、SHA-256、包名、版本和签名，再交给手机的安装窗口。查到的 `latest.json` 和下到的每一段存在缓存的 `update` 文件夹里，应用关掉再打开还认得；每次都重新核对，装上新版本以后清空。下载时窗口让屏幕一直亮着；Android 15 起应用不在屏幕上就没有网络，所以窗口告诉它离开和回来，断了就等回来再接着下。页面只能叫它开始一步、问它到哪了，从哪里下载、装什么页面说了不算。
 - `Files`：只在交给相机、分享和安装窗口的那一次，把应用缓存里的一个文件借给别的应用读写。
 
 网页这一头，`platform/shell.ts` 判断是不是在这层壳里（有没有 `YixuShell`），并包住上面那几个方法。在壳里的差别都从这一个文件走：`platform/files.ts` 的保存、`platform/lookPicture.ts` 的分享、`platform/clipboard.ts` 的复制；`platform/pwa.ts` 在壳里什么都不做（不用离线缓存，不用添加到主屏幕）；“我的”里不预填服务地址；`platform/appUpdate.ts` 管新版本的每一步（一天查一次、提示、下载、安装），`components/AppUpdate.vue` 是“关于衣序”里的那一块。其余代码不知道自己在哪里运行。

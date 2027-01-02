@@ -146,9 +146,12 @@ def test_an_update_comes_from_github_alone_and_is_checked_before_it_is_installed
     bring = update.split('private String bring() throws Exception {', 1)[1].split('\n    }\n', 1)[0]
     assert bring.index('pieces(now);') < bring.index('whole(now);') < bring.index('check(now);') < bring.index('return "ready";') and update.count('"ready"') == 2
     check = update.split('private void check(Coming now) throws Exception {', 1)[1].split('\n    }\n', 1)[0]
-    for part in ('now.file.length() == now.offer.size', 'sha256(now.file).equals(now.offer.sha256)', 'own.packageName.equals(inside.packageName)', 'inside.getLongVersionCode() == now.offer.code',
-                 'now.offer.code > own.getLongVersionCode()', 'signers(own).equals(signers(inside))', 'now.file.delete();'):
+    for part in ('whole.length() == now.offer.size', 'sha256(whole).equals(now.offer.sha256)', 'own.packageName.equals(inside.packageName)', 'inside.getLongVersionCode() == now.offer.code',
+                 'now.offer.code > own.getLongVersionCode()', 'signers(own).equals(signers(inside))', 'whole.delete();'):
         assert part in check, part
+    # What is kept from an earlier day is weighed like an answer that has just come, and nothing but that file, once it was checked, is handed over.
+    assert 'known = weigh(about.readFully());' in update and 'found = weigh(said);' in update
+    assert 'synchronized (this) { ticket = name; } return; }' in check and re.findall(r'Files\.outAddress\(app, (\w+),', update) == ['ticket'] and update.count('ticket = ') == 2
     assert 'if (!at.equals("ready")) return false;' in update.split('synchronized boolean install(MainActivity window) {', 1)[1]
     # The phone's own installer puts it in place. The app never does that by itself.
     window = java('MainActivity.java')
@@ -157,6 +160,20 @@ def test_an_update_comes_from_github_alone_and_is_checked_before_it_is_installed
     given = set(re.findall(r'new Trouble\("(\w+)"\)', update)) | set(re.findall(r'reason = "(\w+)"', update)) | set(re.findall(r'\? "(none|busy)"', update)) | set(re.findall(r': "(network)"', update))
     told = set(re.findall(r"^  (\w+): '", page.split('const TROUBLE', 1)[1].split('\n}', 1)[0], re.MULTILINE))
     assert given == told == {'network', 'busy', 'none', 'old', 'foreign', 'full', 'wrong'}
+
+
+def test_a_download_goes_on_when_the_app_was_left_in_the_middle():
+    # From Android 15 on a phone cuts the connections of an app that nobody sees. The window says when it is left and when it is back,
+    # and the screen stays on for as long as a package is on its way, and not a moment longer.
+    update, window = java('Update.java'), java('MainActivity.java')
+    for event, said in (('onStart', 'entered'), ('onStop', 'left')):
+        assert f'Update.of(this).{said}(this);' in re.search(rf'protected void {event}\(\) \{{(.*)\}}\n', window).group(1)
+    assert 'front.stayLit(at.equals("loading"))' in update and update.count('stayLit') == 1
+    # With a flag of the window. What a view asks for stays on for good once the app was left and came back meanwhile (tried on Android 13 and 16).
+    assert window.count('FLAG_KEEP_SCREEN_ON') == 1 and not re.search(r'\w\.setKeepScreenOn', window)
+    assert update.count('light();') == 3  # When a step begins, when it ends, and when the window is back.
+    # No service and no alarm: nothing of the app runs on behind the person's back.
+    assert not re.search(r'\b(?:Service|JobScheduler|AlarmManager|WakeLock|DownloadManager)\b', update + window)
 
 
 def test_icon_and_colours_are_the_web_apps():

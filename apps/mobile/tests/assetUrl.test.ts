@@ -34,6 +34,17 @@ it('还在读取时保存，不会从头再读一遍', async () => {
   expect(src.value).toBe('blob:late')
 })
 
+it('还在读取的照片不算没有：只有真的没有这张照片时才这样说', async () => {
+  let finish!: (url: string) => void
+  media.mediaUrl.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+  const id = ref<string | null>('a')
+  const { src, failed, missing } = useAssetUrl(() => id.value); await settle()
+  expect([src.value, failed.value, missing.value]).toEqual(['', false, false])
+  finish('blob:a'); await settle()
+  expect([src.value, missing.value]).toEqual(['blob:a', false])
+  for (const none of [null, 'deleted']) { id.value = none; expect(missing.value).toBe(true) }
+})
+
 it('读取失败的照片在下一次保存或同步后重试；显示时才发现坏掉的也一样', async () => {
   media.mediaUrl.mockRejectedValueOnce(new Error('offline'))
   const { src, failed } = useAssetUrl(() => 'a'); await settle()

@@ -98,6 +98,28 @@ describe('季节和气温跟着日历走', () => {
   })
 })
 
+describe('照片还在读取时', () => {
+  it('有照片的衣服先空着，读出来就显示，不会写着“还没有照片”；没拍过照片的马上说明', async () => {
+    const page = await open([{ name: '有照片的', photo: solidPng(60, 80, [200, 90, 90]) }, { name: '没拍过的' }])
+    // From here on no photo is read before the test says so, as on a slow phone.
+    await page.addInitScript(() => {
+      const read = window.createImageBitmap, slow = window as unknown as { goOn: () => void }, wait = new Promise<void>((done) => { slow.goOn = done })
+      window.createImageBitmap = (async (...given: Parameters<typeof read>) => { await wait; return read(...given) }) as typeof read
+    })
+    await reload(page)
+    await nav(page, '衣橱')
+    const tile = (name: string) => page.locator('.garment-card', { hasText: name }).locator('.garment-picture')
+    await tile('没拍过的').getByText('还没有照片').waitFor()
+    await page.waitForTimeout(300)
+    expect(await tile('有照片的').innerText()).toBe('')
+    expect(await tile('有照片的').locator('img').count()).toBe(0)
+    await page.evaluate(() => (window as unknown as { goOn: () => void }).goOn())
+    await tile('有照片的').locator('img').waitFor()
+    expect(await tile('没拍过的').innerText()).toBe('还没有照片')
+    await page.context().close()
+  })
+})
+
 describe('几百件衣服的衣橱', () => {
   const many: Piece[] = Array.from({ length: 90 }, (_, index) => ({ name: `衣服${String(index + 1).padStart(2, '0')}`, category: index < 60 ? 'tops' : 'bottoms', photo: solidPng(60, 80, [index * 2, 90, 200 - index]) }))
   const cards = (page: Page) => page.locator('.garment-card').count()

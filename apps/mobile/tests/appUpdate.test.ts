@@ -77,9 +77,54 @@ describe('安卓应用的新版本：页面这一边', () => {
     expect(shell.calls).toEqual(['look', 'look'])
     expect(next.appUpdate).toMatchObject({ step: 'found', next: '0.3.0', size: 4_000_000, notes: ['一', '二'], problem: '' })
     expect(next.updateNotice.value).toBe(true)
-    // What was found stays known, and is not asked for again.
-    await vi.advanceTimersByTimeAsync(48 * HOUR); await next.comesBack()
+    // What was found stays there, and once a day it is looked whether there is a still newer one.
+    await vi.advanceTimersByTimeAsync(23 * HOUR); await next.comesBack()
     expect(shell.calls).toEqual(['look', 'look'])
+    shell.look = [{ ...FOUND, at: 'looking' }, { ...FOUND, version: '0.3.1' }]
+    await vi.advanceTimersByTimeAsync(HOUR); await next.comesBack()
+    expect(shell.calls).toEqual(['look', 'look', 'look'])
+    expect(next.appUpdate).toMatchObject({ step: 'found', next: '0.3.1' })
+  })
+
+  it('以前找到过的版本，一打开就提示，不用先查；每天查的时候提示不会收起来，连不上也还在', async () => {
+    shell.say({ ...FOUND, loaded: 1_000_000 }); stored.set('yixu:update-looked', Date.now() - 23 * HOUR)
+    const { appUpdate, updateNotice, comesBack } = await start(), still = () => [appUpdate.step, appUpdate.next, appUpdate.loaded, appUpdate.problem, updateNotice.value]
+    expect(still()).toEqual(['found', '0.3.0', 1_000_000, '', true])
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(shell.calls).toEqual([])
+
+    const before = { ...FOUND, loaded: 1_000_000 }, seen: unknown[] = []
+    shell.look = [{ ...before, at: 'looking' }, { ...before, at: 'looking' }, { ...before, at: 'looking' }, { ...before, at: 'failed', why: 'network' }]
+    await vi.advanceTimersByTimeAsync(HOUR); page.back.forEach((listener) => listener())
+    for (let n = 0; n < 10; n++) { seen.push(still()); await vi.advanceTimersByTimeAsync(150) }
+    expect(shell.calls).toEqual(['look'])
+    expect(new Set(seen.map(String))).toEqual(new Set([String(['found', '0.3.0', 1_000_000, '', true])]))
+    // GitHub has it no more: then there is nothing to put up a notice for.
+    shell.look = [{ at: 'looking' }, { at: 'failed', why: 'none' }]
+    await vi.advanceTimersByTimeAsync(HOUR); await comesBack()
+    expect(shell.calls).toEqual(['look', 'look'])
+    expect(still()).toEqual(['', '', 0, '', false])
+  })
+
+  it('应用正好自己在查的时候点“更新”：等它查完就下载；查出来没有新版本了，就不下', async () => {
+    const before = { ...FOUND, loaded: 1_000_000 }
+    shell.say(before)
+    shell.look = [{ ...before, at: 'looking' }, { ...before, at: 'looking' }, { ...before, at: 'failed', why: 'network' }]; shell.load = [{ ...before, at: 'loading' }, { ...before, at: 'ready' }]
+    const one = await start()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect([shell.calls, one.appUpdate.step]).toEqual([['look'], 'found'])
+    const end = one.getUpdate()
+    expect(one.appUpdate.step).toBe('looking')
+    await vi.advanceTimersByTimeAsync(2000); await end
+    expect(shell.calls).toEqual(['look', 'load', 'install'])
+    expect(one.appUpdate).toMatchObject({ step: 'ready', problem: '' })
+
+    shell.say(before); shell.calls.length = 0; shell.look = [{ ...before, at: 'looking' }, { at: 'current' }]
+    const other = await start()
+    await vi.advanceTimersByTimeAsync(3000)
+    const nothing = other.getUpdate(); await vi.advanceTimersByTimeAsync(2000); await nothing
+    expect(shell.calls).toEqual(['look'])
+    expect(other.appUpdate).toMatchObject({ step: 'current', next: '' })
   })
 
   it('自己查的时候连不上，什么也不说，一小时以后回到应用时再试', async () => {
@@ -206,14 +251,22 @@ describe('安卓应用的新版本：页面这一边', () => {
     expect(shell.calls).toEqual(['look', 'load', 'install'])
   })
 
-  it('页面重新打开时，接上外壳正在下载的那一个；上次没成的不提', async () => {
+  it('页面重新打开时，接上外壳正在下载的那一个；上次没成的，版本还在，不提出了什么错', async () => {
     shell.say({ ...FOUND, at: 'loading', loaded: 1 })
     const { appUpdate } = await start()
     expect(appUpdate).toMatchObject({ step: 'loading', next: '0.3.0' })
     shell.say({ ...FOUND, at: 'ready' }); await vi.advanceTimersByTimeAsync(400)
     expect(appUpdate.step).toBe('ready')
     expect(shell.calls).toEqual([])
-    shell.say({ ...FOUND, at: 'failed', why: 'network' })
+    shell.say({ ...FOUND, at: 'failed', why: 'network', loaded: 5 })
+    expect((await start()).appUpdate).toMatchObject({ step: 'found', next: '0.3.0', loaded: 5, problem: '' })
+    shell.say({ at: 'failed', why: 'network' })
     expect((await start()).appUpdate).toMatchObject({ step: '', next: '', problem: '' })
+    // It was looking, for what it found before: that stays, and what comes of the look is taken over.
+    shell.say({ ...FOUND, at: 'looking' })
+    const again = await start()
+    expect(again.appUpdate).toMatchObject({ step: 'found', next: '0.3.0' })
+    shell.say({ ...FOUND, version: '0.3.1' }); await vi.advanceTimersByTimeAsync(400)
+    expect(again.appUpdate.next).toBe('0.3.1')
   })
 })

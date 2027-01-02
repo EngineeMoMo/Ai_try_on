@@ -12,9 +12,10 @@ export const findPicture = (id: string | null | undefined): MediaAsset | undefin
 /**
  * The address of a photo. Every save replaces the whole wardrobe state, so a photo that is on screen stays there until
  * its own record changes; only one that could not be read is tried again. `small`: for a list, where the small copy of the photo is enough.
+ * Reading takes a moment, and there is no address yet then; `missing` is only said of a photo that there is none of.
  */
-export function useAssetUrl(mediaId: () => string | null | undefined, small = false): { src: Ref<string>, failed: Ref<boolean> } {
-  const src = ref(''), failed = ref(false)
+export function useAssetUrl(mediaId: () => string | null | undefined, small = false): { src: Ref<string>, failed: Ref<boolean>, missing: Ref<boolean> } {
+  const src = ref(''), failed = ref(false), missing = computed(() => !findPicture(mediaId()))
   let version = 0, shown = ''
   watch([mediaId, assets], async () => {
     const asset = findPicture(mediaId())
@@ -25,5 +26,5 @@ export function useAssetUrl(mediaId: () => string | null | undefined, small = fa
     if (!asset) return
     try { const url = await (small ? smallUrl(asset) : mediaUrl(asset)); if (current === version) src.value = url } catch { if (current === version) failed.value = true }
   }, { immediate: true })
-  return { src, failed }
+  return { src, failed, missing }
 }

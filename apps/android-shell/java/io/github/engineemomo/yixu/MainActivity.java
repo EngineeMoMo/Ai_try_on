@@ -18,6 +18,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
@@ -185,8 +186,8 @@ public final class MainActivity extends Activity {
         if (web != null) web.dispatchConfigurationChanged(now);
     }
 
-    @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); }
-    @Override protected void onStop() { if (web != null) web.onPause(); super.onStop(); }
+    @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); Update.of(this).entered(this); }
+    @Override protected void onStop() { Update.of(this).left(this); if (web != null) web.onPause(); super.onStop(); }
     @Override protected void onDestroy() { close(); super.onDestroy(); }
 
     /**
@@ -331,6 +332,15 @@ public final class MainActivity extends Activity {
         send.setClipData(ClipData.newUri(getContentResolver(), heading, file));
         if (!heading.isEmpty()) send.putExtra(Intent.EXTRA_TITLE, heading);
         try { startActivity(Intent.createChooser(send, null)); } catch (RuntimeException failed) { Toast.makeText(this, R.string.no_share, Toast.LENGTH_SHORT).show(); }
+    }
+
+    /**
+     * Whether the screen stays on although nobody touches it. A flag of the window, not setKeepScreenOn of a view: when an app is left and
+     * comes back, Android writes what its views wish for into the window, and there it stays when they no longer do. Called by Update.
+     */
+    void stayLit(boolean lit) {
+        int flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        runOnUiThread(() -> { if (lit) getWindow().addFlags(flag); else getWindow().clearFlags(flag); });
     }
 
     /**

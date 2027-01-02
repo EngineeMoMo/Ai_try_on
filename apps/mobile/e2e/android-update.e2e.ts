@@ -19,6 +19,7 @@ import { crc32, deflateRawSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type AndroidDevice, type Page } from 'playwright-core'
 import { NORMAL, ORIGIN, PACKAGE, SERIAL, WINDOW, adb, attach, freshApp, inFront, onScreen, press, root, sha256, sleep, until, updatesFrom } from './android'
+import { formatBytes } from '../src/domain/mediaAudit'
 import { nav, settings, started, still } from './app'
 import { Authority, HOST } from './authority'
 import { misfits } from './fits'
@@ -64,9 +65,11 @@ said = subprocess.run(signer + ['verify', '--print-certs', str(package)], check=
 print('certificate', re.search(r'certificate SHA-256 digest: ([0-9a-f]{64})', said).group(1))
 `
 
-/** Has the app ask this computer in the place of GitHub, and starts it. Only a package built for testing heeds the file. */
-function begin(): void {
+/** Has the app ask this computer in the place of GitHub, and starts it: with what it found and fetched before, or as if there had been nothing. Only a package built for testing heeds the file. */
+function begin(anew = false): void {
   adb('shell', 'am', 'force-stop', PACKAGE)
+  if (anew) adb('shell', `run-as ${PACKAGE} rm -rf cache/update`)
+  asked.length = 0
   updatesFrom(`https://${HOST}:${PORT}`)
   adb('shell', 'am', 'start', '-W', '-n', WINDOW)
 }
@@ -75,6 +78,19 @@ const version = () => adb('shell', 'dumpsys', 'package', PACKAGE).match(/version
 /** As if the app had last looked on another day: the next start of the page looks again. */
 const nextDay = async () => { await page.evaluate(() => localStorage.removeItem('yixu:update-looked')); await page.reload(); await started(page) }
 const pieces = () => asked.filter((one) => one.range)
+/** How many bytes of the package were asked for. What had come of a piece when its connection broke counts once. */
+function fetched(): number {
+  const firsts = new Map<number, number>()
+  for (const { range } of pieces()) { const piece = Math.floor(range![0] / (512 * 1024)); firsts.set(piece, Math.min(firsts.get(piece) ?? Infinity, range![0])) }
+  return [...firsts].reduce((sum, [piece, from]) => sum + Math.min((piece + 1) * 512 * 1024, content.length) - from, 0)
+}
+/** The test's tool lets go of the page: while it looks into one, Chrome keeps the phone's screen on. */
+const letGo = async () => { await device!.close(); await sleep(1000) }
+const lookInto = async () => { ({ device, page } = await attach(problems)); page.setDefaultTimeout(20_000) }
+/** Whether the app's window keeps the phone's screen on, once the tool has let go. */
+const lit = () => /\bfl=([^\n]*)/.exec(adb('shell', 'dumpsys', 'window', 'windows').split(/^ *Window #/m).find((one) => one.split('\n')[0]!.includes(WINDOW)) ?? '')![1]!.includes('KEEP_SCREEN_ON')
+/** What the app keeps of a newer version. */
+const keeps = () => adb('shell', `run-as ${PACKAGE} ls cache/update`).split(/\s+/).filter(Boolean)
 /** How the app says it stands with the newer version, and how many bytes of it it has. */
 const state = () => page.evaluate(() => JSON.parse((window as unknown as { YixuShell: { updateState(): string } }).YixuShell.updateState()) as { at: string, loaded: number })
 const at = async () => (await state()).at, loaded = async () => (await state()).loaded
@@ -86,13 +102,16 @@ const installer = () => /packageinstaller/i.test(inFront())
 const yes = (part: ReturnType<typeof onScreen>[number]) => /:id\/button1$/.test(part.id)
 /** The installer first makes its own copy of the package. Only then does it ask, and only then does it heed a key. */
 const question = () => until('the question of the phone’s installer', () => installer() && onScreen().some(yes), 30_000)
+const appInFront = () => until('the app in front', () => inFront().includes(PACKAGE)).catch((late: Error) => { throw new Error(`${late.message}. In front is ${inFront()}`) })
+/** When the phone asks, the person says no this time. Between its windows the installer has none for a moment. */
+const notNow = async () => { if (inFront().includes(PACKAGE)) return; await question(); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await appInFront() }
+/** The newer version found, and its button there. */
+const findIt = async () => { await settings(page, '关于衣序'); await look(); await button(page, '更新').waitFor() }
 /** The phone's installer and its settings without the windows that something broken off has left: they would lie under the new ones. */
 const tidy = () => { for (const name of ['com.android.packageinstaller', 'com.google.android.packageinstaller', 'com.android.settings']) adb('shell', 'am', 'force-stop', name) }
-/** The app as it is after the phone was off: what it knew of GitHub is gone, what it stored is there. */
-async function restart(): Promise<void> {
-  await device!.close(); begin()
-  ;({ device, page } = await attach(problems)); page.setDefaultTimeout(20_000)
-  await started(page)
+/** The app as it is after the phone was off. */
+async function restart(anew = false): Promise<void> {
+  await device!.close(); begin(anew); await lookInto(); await started(page)
 }
 
 describe.skipIf(!SERIAL)('安卓应用：更新自己', () => {
@@ -209,6 +228,7 @@ describe.skipIf(!SERIAL)('安卓应用：更新自己', () => {
       expect(pieces().length).toBeGreaterThanOrEqual(Math.ceil(bytes.length / (512 * 1024)))
       expect(inFront()).toContain(PACKAGE)
       expect(adb('shell', `run-as ${PACKAGE} ls cache/out`).trim()).toBe('')
+      expect(keeps()).toEqual(['latest.json'])
     }
   })
 
@@ -227,20 +247,77 @@ describe.skipIf(!SERIAL)('安卓应用：更新自己', () => {
     await button(page, '再试一次').click()
     await until('the installer of the phone', installer, 60_000)
     // Every byte that is still missing is asked for; what came before the break is not.
-    const firsts = new Map<number, number>()
-    for (const { range } of pieces()) { const piece = Math.floor(range![0] / (512 * 1024)); firsts.set(piece, Math.min(firsts.get(piece) ?? Infinity, range![0])) }
-    const missing = [...firsts].reduce((sum, [piece, from]) => sum + Math.min((piece + 1) * 512 * 1024, newer.length) - from, 0)
-    expect(missing).toBe(newer.length - got)
+    expect(fetched()).toBe(newer.length - got)
     for (const { headers } of pieces()) expect(headers['accept-encoding']).toBe('identity')
+  })
+
+  it('下载的时候屏幕不会自己关；离开应用，手机断了它的网：先等着，回来自己接着下，不说出了错', async (test) => {
+    if (unavailable || NORMAL) test.skip(unavailable || FOR_TESTING)
+    offer(newer); await notNow(); await restart(true); await findIt()
+    await letGo(); expect(lit()).toBe(false); await lookInto()
+    breaksAfter = 100_000; asked.length = 0
+    await button(page, '更新').click()
+    await until('something to come', async () => await loaded() > 300_000, 30_000)
+    // From here on without the tool, as on anybody's phone. What Chrome asks for because of it would stay with the window for good once the app was left and came back.
+    await letGo(); expect(lit()).toBe(true)
+    // A phone with Android 15 or later cuts the app off a few seconds after it was left. Here the other side does that, for all phones.
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+    await until('another window in front', () => !inFront().includes(PACKAGE))
+    silent = true
+    for (let last = -1, since = Date.now(); Date.now() - since < 5000; await sleep(200)) if (asked.length !== last) { last = asked.length; since = Date.now() }
+    silent = false; breaksAfter = 0; asked.length = 0
+    await sleep(3000)
+    expect(asked).toEqual([]) // It does not go on trying while nobody sees it.
+    adb('shell', 'am', 'start', '-W', '-n', WINDOW); await appInFront()
+    await until('the next piece', () => pieces().length > 0) // By itself: nobody tapped anything.
+    await until('the installer of the phone', installer, 60_000)
+    expect(fetched()).toBeLessThan(newer.length - 300_000)
+    await notNow(); expect(lit()).toBe(false)
+    await lookInto(); expect([await at(), await about().locator('.error').count()]).toEqual(['ready', 0])
+  })
+
+  it('下载到一半关掉应用：再打开马上提示，不用先问 GitHub，接着下；下好了没装，下次打开也不用重下', async (test) => {
+    if (unavailable || NORMAL) test.skip(unavailable || FOR_TESTING)
+    // Another version than the one that was put off, or there would be no notice.
+    offer(newer, { version: '9.9.10' })
+    await notNow(); await restart(true); await findIt()
+    breaksAfter = 100_000
+    await button(page, '更新').click()
+    await until('a part of it', async () => await loaded() > 700_000, 30_000)
+    await restart()
+    await notice().getByText('有新版本 9.9.10').waitFor({ timeout: 3000 })
+    await settings(page, '关于衣序')
+    const got = await loaded()
+    expect(got).toBeGreaterThan(700_000)
+    await about().getByText(`现在是 ${installed}，还要下载 ${formatBytes(newer.length - got)}。`).waitFor()
+    await sleep(4000); expect(asked).toEqual([]) // By then it would have looked by itself.
+    breaksAfter = 0
+    await button(page, '更新').click()
+    await until('the installer of the phone', installer, 60_000)
+    expect(fetched()).toBe(newer.length - got)
+    await notNow(); await restart()
+    await notice().waitFor({ timeout: 3000 }); await settings(page, '关于衣序')
+    await about().getByText(`现在是 ${installed}，已经下载好了。`).waitFor()
+    await button(page, '安装').click()
+    await until('the installer of the phone', installer, 30_000)
+    expect(asked).toEqual([])
+  })
+
+  it('手机把缓存清掉了：说要重新下载，再点一下就从头下', async (test) => {
+    if (unavailable || NORMAL) test.skip(unavailable || FOR_TESTING)
+    await notNow()
+    adb('shell', `run-as ${PACKAGE} sh -c 'rm -rf cache/out/* cache/update'`)
+    await button(page, '安装').click()
+    await about().getByText(`现在是 ${installed}，要下载 ${formatBytes(newer.length)}。`).waitFor()
+    await button(page, '更新').click()
+    await until('the installer of the phone', installer, 60_000)
+    expect(fetched()).toBe(newer.length)
   })
 
   it('GitHub 说查得太多的时候走另一条路：从整个分支的压缩包里查、从里面取，断了再来，不算两遍', async (test) => {
     if (unavailable || NORMAL) test.skip(unavailable || FOR_TESTING)
-    await question(); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-    await until('the app in front again', () => inFront().includes(PACKAGE))
-    breaksAfter = 0; allowance = 0
-    await restart(); await settings(page, '关于衣序'); asked.length = 0
-    await look(); await button(page, '更新').waitFor()
+    offer(newer); await notNow(); breaksAfter = 0; allowance = 0
+    await restart(true); await findIt()
     expect(asked.map((one) => one.path)).toEqual(['/contents/latest.json?ref=android-package', '/archive'])
     // A few pieces come the first way, and then there were too many questions. The archive breaks off once.
     allowance = 3; broken = [1_500_000]; asked.length = 0
@@ -253,10 +330,7 @@ describe.skipIf(!SERIAL)('安卓应用：更新自己', () => {
 
   it('手机自己的安装窗口：不装就退回来，再点“安装”不用重下；第一次要先允许；装好以后是新版本，衣橱还在', async (test) => {
     if (unavailable || NORMAL) test.skip(unavailable || FOR_TESTING)
-    await question()
-    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-    await until('the app in front again', () => inFront().includes(PACKAGE))
-    await button(page, '安装').waitFor()
+    await notNow(); await button(page, '安装').waitFor()
     await openWardrobe(page, ORIGIN, [{ name: '更新以前的白衬衫', photo: solidPng(60, 80, [240, 240, 236]) }])
     asked.length = 0
     await settings(page, '关于衣序'); await button(page, '安装').click()
@@ -277,6 +351,8 @@ describe.skipIf(!SERIAL)('安卓应用：更新自己', () => {
     ;({ device, page } = await attach(problems)); await started(page)
     await nav(page, '衣橱')
     await page.locator('.garment-card', { hasText: '更新以前的白衬衫' }).waitFor()
+    // What was kept for the update has served its purpose.
+    expect([await notice().count(), keeps()]).toEqual([0, []])
     await settings(page, '关于衣序')
     await about().getByText('版本 9.9.9').waitFor()
   })

@@ -1,6 +1,7 @@
 /**
  * A newer version of the Android app. The shell looks for it on GitHub, fetches it and checks it (apps/android-shell/java/.../Update.java),
- * and the phone's own installer puts it in the place of this one. Here are the steps as the page starts them and shows them.
+ * and the phone's own installer puts it in the place of this one. Here are the steps as the page starts them and shows them. What was
+ * found and fetched the shell keeps, so the page has it again when the app is opened the next time.
  *
  * In a browser there is nothing of this: its page comes from the server, and pwa.ts says when that has a newer one.
  */
@@ -43,19 +44,31 @@ const HOUR = 60 * 60_000, DAY = 24 * HOUR
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Asks the shell how it stands. */
-function read(): Step {
-  let said: Report
-  try { said = JSON.parse(shellUpdate()!.updateState()) as Report } catch { said = { at: 'failed', why: 'wrong' } }
+function ask(): Report { try { return JSON.parse(shellUpdate()!.updateState()) as Report } catch { return { at: 'failed', why: 'wrong' } } }
+/** Puts on the page what it said. */
+function show(said: Report): Step {
   const next = said.version ?? '', why = said.why ?? 'wrong'
   Object.assign(appUpdate, { next, size: said.size ?? 0, loaded: said.loaded ?? 0, notes: said.notes ?? [], problem: said.at !== 'failed' ? '' : next && why === 'network' ? BROKEN_OFF : TROUBLE[why] ?? TROUBLE.wrong })
   return appUpdate.step = said.at
 }
+/** The newer version that is known, without a word about a look that goes on or about what went wrong. */
+const known = (said: Report): Report => said.version ? { ...said, at: said.at === 'loading' || said.at === 'ready' ? said.at : 'found' } : { at: '' }
 
+/** A look that nobody asked for is only seen in what it finds. Until then the page stays as it is. */
+let quiet = false
 let running: Promise<Step> | null = null
-async function toTheEnd(): Promise<Step> { for (;;) { const step = read(); if (step !== 'looking' && step !== 'loading') return step; await wait(300) } }
+async function toTheEnd(): Promise<Step> {
+  for (;;) {
+    const said = ask(), over = said.at !== 'looking' && said.at !== 'loading'
+    if (!quiet) show(said); else if (over) show(said.at === 'failed' ? known(said) : said)
+    if (over) return said.at
+    await wait(300)
+  }
+}
 /** One step of the shell, from its start to its end. Who asks for one while another is going on gets the end of that one. */
-function take(start: () => void): Promise<Step> {
-  if (running) return running
+function take(start: () => void, quietly = false): Promise<Step> {
+  quiet = quietly
+  if (running) { show(ask()); return running }
   start()
   const end = running = toTheEnd()
   // A step can be over at once. So the place is only cleared afterwards, when the promise has been put there.
@@ -63,23 +76,20 @@ function take(start: () => void): Promise<Step> {
   return end
 }
 
-/** When it was last looked, and whether that was because the person wants to know: whatever comes of it is said then. */
-let tried = -HOUR, wanted = false
+let tried = -HOUR
 export async function lookForUpdate(): Promise<void> {
   const there = shellUpdate()
   if (!there) return
-  wanted = true
   tried = Date.now()
-  try { if (await take(() => there.lookForUpdate()) !== 'failed') uni.setStorageSync(LOOKED, Date.now()) } finally { wanted = false }
+  if (await take(() => there.lookForUpdate()) !== 'failed') uni.setStorageSync(LOOKED, Date.now())
 }
 
-/** Once a day, without being asked. When GitHub cannot be reached nothing is said, and it is tried again later. */
+/** Once a day, without being asked, also when a newer version is known already: there may be a still newer one. When GitHub cannot be reached it is tried again later. */
 async function lookQuietly(): Promise<void> {
   const there = shellUpdate(), now = Date.now(), ago = Math.abs(now - (Number(uni.getStorageSync(LOOKED)) || 0))
-  if (!there || running || appUpdate.next || !network.online || document.visibilityState !== 'visible' || ago < DAY || Math.abs(now - tried) < HOUR) return
+  if (!there || running || appUpdate.step === 'ready' || !network.online || document.visibilityState !== 'visible' || ago < DAY || Math.abs(now - tried) < HOUR) return
   tried = now
-  if (await take(() => there.lookForUpdate()) !== 'failed') uni.setStorageSync(LOOKED, now)
-  else if (!wanted) Object.assign(appUpdate, { step: '', next: '', problem: '' })
+  if (await take(() => there.lookForUpdate(), true) !== 'failed') uni.setStorageSync(LOOKED, now)
 }
 
 let getting = false
@@ -90,10 +100,12 @@ export async function getUpdate(): Promise<void> {
   getting = true
   try {
     // After a failure it is asked once more which one is the newest: another may have taken the place of the one that could not be had.
-    if (appUpdate.step === 'failed' && await take(() => there.lookForUpdate()) !== 'found') return
+    if (appUpdate.step === 'failed') { if (await take(() => there.lookForUpdate()) !== 'found') return }
+    // The app is just looking by itself: that has to end first. When it comes to nothing, the version that is known will do.
+    else if (running) { await take(() => undefined); if (!appUpdate.next) return }
     if (appUpdate.step !== 'ready' && await take(() => there.loadUpdate()) !== 'ready') return
     // Nothing opens by itself over another app. Who left meanwhile finds the button when they come back.
-    if (document.visibilityState === 'visible' && !there.installUpdate()) read()
+    if (document.visibilityState === 'visible' && !there.installUpdate()) show(ask())
   } finally { getting = false }
 }
 
@@ -108,8 +120,10 @@ export function watchAppUpdate(): void {
   if (!there) return
   appUpdate.version = there.appVersion()
   appUpdate.later = String(uni.getStorageSync(LATER) || '')
-  // A page that had to be opened anew finds what the shell was at.
-  if (['found', 'loading', 'ready'].includes(read())) { if (appUpdate.step === 'loading') void take(() => undefined) } else Object.assign(appUpdate, { step: '', next: '', problem: '' })
+  // What was found before is there at once. And a page that had to be opened anew goes on with what the shell is at.
+  const said = ask()
+  show(known(said))
+  if (said.at === 'looking' || said.at === 'loading') void take(() => undefined, said.at === 'looking')
   // The start of the app comes first.
   setTimeout(() => void lookQuietly(), 3000)
   document.addEventListener('visibilitychange', () => void lookQuietly())
