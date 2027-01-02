@@ -221,6 +221,32 @@ def test_only_what_the_network_did_is_tried_again(monkeypatch):
     assert len(tried) == 1
 
 
+def test_it_is_only_done_when_the_phones_are_told(monkeypatch):
+    about, waited = {'version': '0.3.0', 'code': 300, 'notes': ['一']}, []
+    monkeypatch.setattr(publish_apk.time, 'sleep', waited.append)
+
+    def github(*answers) -> None:
+        waited.clear()
+        left = list(answers)
+
+        def ask(url: str, times: int = 4):
+            assert url == publish_apk.address() and times == 1
+            answer = left.pop(0) if len(left) > 1 else left[0]
+            if isinstance(answer, Failed):
+                raise answer
+            return answer
+        monkeypatch.setattr(publish_apk, 'ask', ask)
+    github(about)
+    assert publish_apk.given_out(dict(about)) and waited == [20]
+    # Nothing yet, the version from before, or no answer at all: it asks again.
+    github(None, {**about, 'version': '0.2.0', 'code': 200}, Failed('连不上 GitHub'), about)
+    assert publish_apk.given_out(about) and len(waited) == 4
+    # Three minutes, and few enough questions for somebody who may ask sixty times an hour.
+    for never in (None, {**about, 'code': 200}, Failed('GitHub 说查得太多了')):
+        github(never)
+        assert not publish_apk.given_out(about) and sum(waited) == 180 and len(waited) < 10
+
+
 @pytest.fixture
 def project(tmp_path, monkeypatch):
     """A working folder with one commit, and GitHub: a repository in a folder whose path ends like the real address."""

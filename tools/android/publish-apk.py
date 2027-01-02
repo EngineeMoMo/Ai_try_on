@@ -151,10 +151,10 @@ def address() -> str:
     return ''.join(re.search(rf'\b{name} = "([^"]+)"', source).group(1) for name in ('PROJECT', 'NEWEST'))
 
 
-def ask(url: str) -> dict | None:
+def ask(url: str, times: int = 4) -> dict | None:
     """What GitHub answers to somebody who is not signed in, as the phones are not. None when it has no such thing."""
     request = urllib.request.Request(url, headers={'Accept': 'application/vnd.github.raw+json', 'User-Agent': 'Yixu'})
-    for attempt in range(4):
+    for attempt in range(times):
         try:
             with urllib.request.urlopen(request, timeout=WAIT) as answer:  # noqa: S310 - https addresses at GitHub, all from this file and Update.java
                 return json.load(answer)
@@ -240,6 +240,18 @@ def upload(package: str, source: str, before: str, name: str) -> None:
     again(lambda: git('push', '--atomic', f'--force-with-lease={BRANCH}:{before}', REMOTE, f'{package}:{BRANCH}', f'{source}:{TAG}{name}', patience=600))
 
 
+def given_out(about: dict) -> bool:
+    """Whether the phones are told of the new version. Not at once: on 2027-01-02, 18 seconds after the upload, GitHub still knew of no package."""
+    for _ in range(9):
+        time.sleep(20)
+        try:
+            if ask(address(), times=1) == about:
+                return True
+        except Failed:
+            pass  # What the network does now changes nothing about the upload.
+    return False
+
+
 def publish(push: bool, trailer: str) -> None:
     name, code = version()
     notes = changes(name, (build_apk.SHELL / 'CHANGES.md').read_text(encoding='utf-8'))
@@ -272,8 +284,12 @@ def publish(push: bool, trailer: str) -> None:
     say('上传')
     made = single_commit(files, f'衣序 {name} 的安卓安装包\n\n用 {commit} 构建。\n' + (f'\n{trailer}\n' if trailer else ''))
     upload(made, commit, before, name)
-    say(f'好了。手机上的衣序从现在起查得到 {name}。')
-    say(f'GitHub 正在用同一份源代码核对，十分钟左右以后放到 https://github.com/{PROJECT}/releases/latest')
+    say('传上去了，等 GitHub 给出新版本')
+    if given_out(about):
+        say(f'好了。手机上的衣序现在查得到 {name}。')
+    else:
+        say(f'三分钟里还没有查到 {name}。安装包已经在 GitHub 上，过一会儿在手机上点“检查更新”再看。')
+    say(f'GitHub 正在用同一份源代码核对，通过以后放到 https://github.com/{PROJECT}/releases/latest，一般几分钟。')
 
 
 def compare(folder: Path, own: Path, commit: str) -> dict:

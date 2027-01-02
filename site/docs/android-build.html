@@ -127,6 +127,7 @@
 <li><p>没有问题就上传：</p>
 <pre><code class="language-powershell">python tools\android\publish-apk.py --push
 </code></pre>
+<p>传完以后，GitHub 要过一会儿才给出新版本。脚本每 20 秒问一次，查得到了才说“好了”，最多等三分钟。</p>
 </li>
 </ol>
 <p>有没提交的改动、提交不在 <code>master</code> 上、GitHub 上的检查没有通过、版本号没有变大、钥匙不是原来那一把，脚本都会停下来说明，不会上传。</p>
@@ -230,6 +231,14 @@
 </ul>
 </li>
 </ul>
+<p>2027-01-02 发布 0.2.0 以后，又从真的 GitHub 更新了两次。起点是一个专为这次打的 0.1.9，用的是同一把钥匙，没有给出去：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>模拟器</th><th>走哪条路</th><th>下载和核对</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>Android 13</td><td>第一条，<code>api.github.com</code></td><td>33.5 秒</td><td>是 0.2.0，装上的文件和发布的逐字节相同；衣服、照片和设置都在</td></tr>
+<tr><td>Android 12L</td><td>在模拟器里挡住 <code>api.github.com</code>，走第二条，<code>codeload.github.com</code></td><td>110 秒</td><td>同上</td></tr>
+</tbody>
+</table></div>
 <p>另外用手试过（Android 14 和 Android 10）：从相册选照片、拍照，照片都回到应用里，添加成了衣服；弹出键盘时正在填的那一格没有被挡住；一个 200 MB 的文件存进“下载”，大小一个字节不差；同一个版本再装一遍、新版本盖在旧版本上，衣橱都还在；版本号更小的包、别的钥匙签的包，手机都拒绝。</p>
 <p>有两次没有通过，都不是应用的毛病，原样记在这里：</p>
 <ul>
