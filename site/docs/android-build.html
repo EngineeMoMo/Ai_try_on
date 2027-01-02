@@ -118,7 +118,7 @@
 <ol>
 <li><p>在 <code>apps/mobile/src/manifest.json</code> 里改版本，两个数一起改。比如 <code>versionName</code> 改成 0.2.2，<code>versionCode</code> 就改成 202。</p>
 </li>
-<li><p>在 <code>apps/android-shell/CHANGES.md</code> 里写这一版改了什么，一行一件事。手机上会显示这几行。</p>
+<li><p>在 <code>apps/android-shell/CHANGES.md</code> 里写这一版改了什么，一行一件事。手机上会显示这几行。看到它们的是还没有更新的手机，所以跟更新本身有关的改动，要写明从下次更新起。</p>
 </li>
 <li><p>提交，推到 GitHub 的 <code>master</code>，等那里的检查跑完，大约 12 分钟。</p>
 </li>
@@ -253,6 +253,16 @@
 <tr><td>Android 16</td><td>第二条</td><td>点了“更新”就放着，手机设成 30 秒熄屏</td><td>屏幕没有关，下载没有断</td></tr>
 <tr><td>Android 14</td><td>第一条</td><td>按电源键，关屏 30 秒</td><td>后台接着下，没有断</td></tr>
 <tr><td>Android 14</td><td>第一条</td><td>下到一半，应用被关掉</td><td>再打开马上提示，“关于衣序”里写着“还要下载 2.9 MB”</td></tr>
+</tbody>
+</table></div>
+<p>发布 0.2.1 以后，又从发布过的 0.2.0 更新过去。用的还是 0.2.0 里的下载：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>模拟器</th><th>走哪条路</th><th>下载和核对</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>Android 16</td><td>第一条</td><td>46.5 秒</td><td>是 0.2.1，装上的文件和发布的逐字节相同；衣服、照片和设置都在；0.2.0 留在缓存里的下载文件也清掉了</td></tr>
+<tr><td>Android 13</td><td>挡住 <code>api.github.com</code>，走第二条</td><td>172 秒</td><td>同上</td></tr>
+<tr><td>Android 13</td><td>不挡地址，那会儿网络很慢</td><td>182 秒</td><td>同上</td></tr>
+<tr><td>Android 16</td><td>第一条，中途关屏 30 秒</td><td>断在 706 KB，写着“没有下载完”</td><td>点“再试一次”从那里接着下，56 秒下完</td></tr>
 </tbody>
 </table></div>
 <p>另外用手试过（Android 14 和 Android 10）：从相册选照片、拍照，照片都回到应用里，添加成了衣服；弹出键盘时正在填的那一格没有被挡住；一个 200 MB 的文件存进“下载”，大小一个字节不差；同一个版本再装一遍、新版本盖在旧版本上，衣橱都还在；版本号更小的包、别的钥匙签的包，手机都拒绝。</p>
